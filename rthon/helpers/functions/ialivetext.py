@@ -1,13 +1,16 @@
 import math
 import time
 
-import heroku3
+try:
+    import heroku3
+except ImportError:
+    heroku3 = None
 import requests
 
 from ...Config import Config
 from .utils import get_readable_time
 
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY)
+Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
 heroku_api = "https://api.heroku.com"
 
 # UniBorg Telegram
@@ -31,7 +34,8 @@ def check_data_base_heal_th():
 
     try:
         # to check database we will execute raw query
-        SESSION.execute("SELECT 1")
+        from sqlalchemy import text
+        SESSION.execute(text("SELECT 1"))
     except Exception as e:
         output = f"❌ {e}"
         is_database_working = False

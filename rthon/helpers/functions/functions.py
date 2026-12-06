@@ -6,16 +6,18 @@ from textwrap import wrap
 from uuid import uuid4
 
 import requests
-from googletrans import Translator
+try:
+    from googletrans import Translator
+except ImportError:
+    Translator = None
 
 from ..utils.extdl import install_pip
 from ..utils.utils import runcmd
 
 try:
     from imdb import IMDb
-except ModuleNotFoundError:
-    install_pip("IMDbPY")
-    from imdb import IMDb
+except ImportError:
+    IMDb = None
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
 from telethon.errors.rpcerrorlist import YouBlockedUserError
@@ -25,7 +27,7 @@ from ...Config import Config
 from ...sql_helper.globals import gvarstatus
 from ..resources.states import states
 
-imdb = IMDb()
+imdb = IMDb() if IMDb else None
 
 mov_titles = [
     "long imdb title",
