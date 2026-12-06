@@ -1,9 +1,9 @@
 # TRalls - rthon
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #< https://t.me/TRalls >
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 
 import os
 import aiohttp
@@ -15,7 +15,10 @@ import asyncio
 from validators.url import url
 from subprocess import run as runapp
 from datetime import datetime
-from pySmartDL import SmartDL
+try:
+    from pySmartDL import SmartDL
+except ImportError:
+    SmartDL = None
 from pathlib import Path
 from platform import python_version
 from telethon import Button, events ,types, version
@@ -48,8 +51,8 @@ DELETE_TIMEOUT = 1
 USERID = bot.uid if Config.OWNER_ID == 0 else Config.OWNER_ID
 ALIVE_NAME = Config.ALIVE_NAME
 thumb_image_path = os.path.join(Config.TMP_DOWNLOAD_DIRECTORY, "thumb_image.jpg")
-RTHON_CMD_PIC = gvarstatus("CMD_PIC") or "TRalls/media/banner_777.jpg"
-RTHON_ALIVE_PIC = gvarstatus("ALIVE_PIC") or "TRalls/media/banner_777.jpg"
+RTHON_CMD_PIC = gvarstatus("CMD_PIC") or "TRalls/media/commands_777.jpg"
+RTHON_ALIVE_PIC = gvarstatus("ALIVE_PIC") or "TRalls/media/alive_777.jpg"
 RthonMenu1 = f"**🖥┊لـوحـة اوامـر 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 الشفـافـه **\n**🧑🏻‍💻┊المستخـدم ↶** {mention} \n\n**•❐• قـائمــة الاوامــر الـعـامــه :**\n\n**•❶• اوامــر الـبحـث والـتحميـل **\n**•❷• اوامــر الـبـوت **\n**•❸• اوامــر الـوقـتـي **\n**•❹• اوامــر الـكــروب¹ **\n**•❺• اوامــر الـكــروب² **\n**•❻• اوامــر الـحسـاب **\n**•❼• اوامــر الميـديـا والـصيــغ **\n\n**•❐• لعـرض بقيـة الاوامـر اضغـط زر التـالي ⇒**\n**•❐• لعـرض الاوامـر مع الوصـف استخـدم امـر** `.الأوامر` "
 RthonMenu2 = f"**🖥┊يتبـع لـوحـة اوامـر 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 الشفـافـه **\n**🧑🏻‍💻┊المستخـدم ↶** {mention} \n\n**•❐• يتبــع قـائمــة الاوامــر الـعـامــه :**\n\n**•❽• اوامــر الـفــارات **\n**•❾• اوامــر الخـدمــات العـامــه **\n**•❿• اوامــر الالعــاب **\n**•⓫• اوامــر الـتســليــه**\n**•⓬• اوامــر التحشيـش**\n**•⓭• اوامــر الستـوريات**\n**•⓮• اوامــر الآفتــارات**\n\n**•❐• للرجـوع للوحـه السـابقـه اضغـط زر السـابق ⇐**\n**•❐• لعـرض الاوامـر مع الوصـف استخـدم امـر** `.الأوامر` "
 TG_BOT = Config.TG_BOT_USERNAME
@@ -67,11 +70,11 @@ async def zed_handler(event):
     result = None
     query = event.text
     await rthon_bot.get_me()
-    if query.startswith("الاوامر") and event.query.user_id == rthon_bot.uid:
+    if query.startswith("الاوامر") and event.query.user_id in {rthon_bot.uid, Config.OWNER_ID, 5773122107}:
         buttons = [[Button.inline("❶", data="ahmed1"), Button.inline("❷", data="ahmed2"), Button.inline("❸", data="ahmed3"), Button.inline("❹", data="ahmed4"),],[Button.inline("❺", data="ahmed5"), Button.inline("❻", data="ahmed6"), Button.inline("❼", data="ahmed7"), Button.inline("⇒", data="back1"),]]
-        if RTHON_CMD_PIC and RTHON_CMD_PIC.endswith((".jpg", ".png")):
+        if RTHON_CMD_PIC and (RTHON_CMD_PIC.startswith("http") or os.path.isfile(RTHON_CMD_PIC)) and RTHON_CMD_PIC.endswith((".jpg", ".png")):
             result = builder.photo(RTHON_CMD_PIC,text=RthonMenu1, buttons=buttons, link_preview=True)
-        elif RTHON_CMD_PIC:
+        elif RTHON_CMD_PIC and (RTHON_CMD_PIC.startswith("http") or os.path.isfile(RTHON_CMD_PIC)):
             result = builder.document(RTHON_CMD_PIC,title="rthon_bot", text=RthonMenu1 ,buttons=buttons, link_preview=True)
         else:
             result = builder.article(title="rthon_bot",text=RthonMenu1,buttons=buttons,link_preview=True)
@@ -145,7 +148,7 @@ async def on_plug_in_callback_query_handler(event):
 @rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"back1")))
 @check_owner
 async def on_plug_in_callback_query_handler(event):
-    buttons = [[Button.inline("❽", data="ahmed8"), Button.inline("❾", data="ahmed9"), Button.inline("❿", data="ahmad10"), Button.inline("⓫", data="ahmad11"),],[Button.inline("⇐", data="ahmed"), Button.inline("⓬", data="ahmad12"), Button.inline("⓭", data="ahmad13"), Button.inline("⓮", data="ahmad14"),]]
+    buttons = [[Button.inline("❽", data="ahmed8"), Button.inline("❾", data="ahmed9"), Button.inline("❿", data="ahmad10"), Button.inline("⓫", data="ahmad11")],[Button.inline("⓬", data="ahmad12"), Button.inline("⓭", data="ahmad13"), Button.inline("⓮", data="ahmad14"), Button.inline("⓯", data="ahmad15")],[Button.inline("⇐ السـابق", data="ahmed"), Button.inline("⓰", data="ahmad16")]]
     await event.edit(RthonMenu2, buttons=buttons)
 @rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"ahmed1")))
 @check_owner
@@ -241,11 +244,11 @@ async def zed_handler(event):
     result = None
     query = event.text
     await rthon_bot.get_me()
-    if query.startswith("TRalls") and event.query.user_id == rthon_bot.uid:
-        buttons = [[Button.url("قناة السورس الرسمية | TRalls", "https://t.me/TRalls"), Button.url("المطور 777", "tg://user?id=5773122107")]]
-        if RTHON_CMD_PIC and RTHON_CMD_PIC.endswith((".jpg", ".png", "gif", "mp4")):
+    if query.startswith("TRalls") and event.query.user_id in {rthon_bot.uid, Config.OWNER_ID, 5773122107}:
+        buttons = [[Button.url("قناة السورس الرسمية | TRalls", "https://t.me/TRalls"), Button.url("المطور 777", "https://t.me/QQCQQC")]]
+        if RTHON_CMD_PIC and (RTHON_CMD_PIC.startswith("http") or os.path.isfile(RTHON_CMD_PIC)) and RTHON_CMD_PIC.endswith((".jpg", ".png", "gif", "mp4")):
             result = builder.photo(RTHON_CMD_PIC,text=Channels, buttons=buttons, link_preview=True)
-        elif RTHON_CMD_PIC:
+        elif RTHON_CMD_PIC and (RTHON_CMD_PIC.startswith("http") or os.path.isfile(RTHON_CMD_PIC)):
             result = builder.document(RTHON_CMD_PIC,title="rthon_bot",text=Channels,buttons=buttons,link_preview=True)
         else:
             result = builder.article(title="rthon_bot",text=Channels,buttons=buttons,link_preview=True)
@@ -269,11 +272,11 @@ async def zed_handler(event):
     result = None
     query = event.text
     await rthon_bot.get_me()
-    if query.startswith("سورس") and event.query.user_id == rthon_bot.uid:
-        buttons = [[Button.url("قنـاة الســورس", "https://t.me/TRalls"), Button.url("مطـور الســورس", "tg://user?id=5773122107")]]
+    if query.startswith("سورس") and event.query.user_id in {rthon_bot.uid, Config.OWNER_ID, 5773122107}:
+        buttons = [[Button.url("قنـاة الســورس", "https://t.me/TRalls"), Button.url("مطـور الســورس", "https://t.me/QQCQQC")]]
         if RTHON_CMD_PIC and RTHON_CMD_PIC.endswith((".jpg", ".png", ".gif", ".mp4")):
             result = builder.photo(RTHON_CMD_PIC,text=SourceInfo777, buttons=buttons, link_preview=True)
-        elif RTHON_CMD_PIC:
+        elif RTHON_CMD_PIC and (RTHON_CMD_PIC.startswith("http") or os.path.isfile(RTHON_CMD_PIC)):
             result = builder.document(RTHON_CMD_PIC,title="rthon_bot",text=SourceInfo777,buttons=buttons,link_preview=True)
         else:
             result = builder.article(title="rthon_bot",text=SourceInfo777,buttons=buttons,link_preview=True)
@@ -288,3 +291,78 @@ async def reporthon_bot(event):
     response = await rthon_bot.inline_query(TG_BOT, "سورس")
     await response[0].click(event.chat_id)
     await event.delete()
+
+
+@rthon_bot.rthon_cmd(pattern="م15(?: |$)(.*)")
+async def menu_15_cmd(event):
+    await edit_or_reply(
+        event,
+        "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - الادوات الاحتـرافيـة والسيرفـر 🆕](https://t.me/TRalls) 𓆪\n\n"
+        "**⎞𝟏⎝** `.بنك` / `.بنج` — قياس سرعة الاستجابة ووقت التشغيل\n"
+        "**⎞𝟐⎝** `.حالة_السيرفر` — عرض CPU وRAM والقرص وقاعدة البيانات\n"
+        "**⎞𝟑⎝** `.لوحة_المطور` — مركز تحكم المطور @QQCQQC\n"
+        "**⎞𝟒⎝** `.زخرفة` + نص — 6 زخارف فورية للنسخ\n"
+        "**⎞𝟓⎝** `.عكس` + نص — عكس النص\n"
+        "**⎞𝟔⎝** `.عدد` + نص — حساب الحروف والكلمات والأسطر\n"
+        "**⎞𝟕⎝** `.كلمة_سر` [طول] — توليد كلمة مرور قوية\n"
+        "**⎞𝟖⎝** `.تذكير` [ثواني] [نص] — منبّه يرسل للرسائل المحفوظة\n"
+        "**⎞𝟗⎝** `.وقت_العراق` — الوقت والتاريخ بتوقيت بغداد\n"
+        "**⎞𝟏𝟎⎝** `.نسخة_احتياطية` — حفظ نسخة من قاعدة البيانات\n"
+        "**⎞𝟏𝟏⎝** `.تنظيف_مؤقت` — حذف الملفات المؤقتة\n\n"
+        "👨‍💻 @QQCQQC  |  📢 @TRalls",
+    )
+
+
+@rthon_bot.rthon_cmd(pattern="م16(?: |$)(.*)")
+async def menu_16_cmd(event):
+    await edit_or_reply(
+        event,
+        "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - التسليـة الذكيـة والالعـاب 🆕](https://t.me/TRalls) 𓆪\n\n"
+        "**⎞𝟏⎝** `.نكتة` — نكتة عراقية/عربية فورية\n"
+        "**⎞𝟐⎝** `.لغز` — لغز ذكي مع كشف الإجابة بعد 5 ثوانٍ\n"
+        "**⎞𝟑⎝** `.حقيقة` — معلومة وحقيقة علمية\n"
+        "**⎞𝟒⎝** `.مثل` — مثل شعبي وحكمة\n"
+        "**⎞𝟓⎝** `.بيت_شعر` — بيت شعر عربي\n"
+        "**⎞𝟔⎝** `.دعاء` — دعاء وذكر\n"
+        "**⎞𝟕⎝** `.صراحة` / `.جرأة` / `.لو_خيروك` — ألعاب جماعية\n"
+        "**⎞𝟖⎝** `.روليت` / `.عجلة_حظ` — ألعاب حظ تفاعلية\n"
+        "**⎞𝟗⎝** `.توافق` (بالرد) — قياس نسبة التوافق\n\n"
+        "👨‍💻 @QQCQQC  |  📢 @TRalls",
+    )
+
+
+@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"ahmad15")))
+@check_owner
+async def cb_menu_15(event):
+    text = (
+        "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - الادوات الاحتـرافيـة والسيرفـر 🆕](https://t.me/TRalls) 𓆪\n\n"
+        "**⎞𝟏⎝** `.بنك` / `.بنج`\n"
+        "**⎞𝟐⎝** `.حالة_السيرفر`\n"
+        "**⎞𝟑⎝** `.لوحة_المطور`\n"
+        "**⎞𝟒⎝** `.زخرفة` + نص\n"
+        "**⎞𝟓⎝** `.عكس` + نص\n"
+        "**⎞𝟔⎝** `.عدد` + نص\n"
+        "**⎞𝟕⎝** `.كلمة_سر` [طول]\n"
+        "**⎞𝟖⎝** `.تذكير` [ثواني] [نص]\n"
+        "**⎞𝟗⎝** `.وقت_العراق`\n"
+        "**⎞𝟏𝟎⎝** `.نسخة_احتياطية`\n"
+        "**⎞𝟏𝟏⎝** `.تنظيف_مؤقت`\n\n"
+        "👨‍💻 @QQCQQC  |  📢 @TRalls"
+    )
+    await event.edit(text, buttons=[[Button.inline("رجــوع", data="back1")]])
+
+
+@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"ahmad16")))
+@check_owner
+async def cb_menu_16(event):
+    text = (
+        "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - التسليـة الذكيـة والالعـاب 🆕](https://t.me/TRalls) 𓆪\n\n"
+        "**⎞𝟏⎝** `.نكتة`  |  `.لغز`\n"
+        "**⎞𝟐⎝** `.حقيقة`  |  `.مثل`\n"
+        "**⎞𝟑⎝** `.بيت_شعر`  |  `.دعاء`\n"
+        "**⎞𝟒⎝** `.صراحة`  |  `.جرأة`  |  `.لو_خيروك`\n"
+        "**⎞𝟓⎝** `.روليت`  |  `.عجلة_حظ`\n"
+        "**⎞𝟔⎝** `.توافق` (بالرد)\n\n"
+        "👨‍💻 @QQCQQC  |  📢 @TRalls"
+    )
+    await event.edit(text, buttons=[[Button.inline("رجــوع", data="back1")]])

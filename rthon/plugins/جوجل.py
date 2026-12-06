@@ -8,8 +8,12 @@ from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 from PIL import Image
-from search_engine_parser import BingSearch, GoogleSearch, YahooSearch
-from search_engine_parser.core.exceptions import NoResultsOrTrafficError
+try:
+    from search_engine_parser import BingSearch, GoogleSearch, YahooSearch
+    from search_engine_parser.core.exceptions import NoResultsOrTrafficError
+except ImportError:
+    BingSearch = GoogleSearch = YahooSearch = None
+    NoResultsOrTrafficError = Exception
 
 from rthon import BOTLOG, BOTLOG_CHATID, rthon_bot
 

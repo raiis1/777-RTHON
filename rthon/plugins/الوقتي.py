@@ -1,13 +1,13 @@
 # @TRalls-Thon - 777
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #< https://t.me/TRalls >
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 #كـود الصورة الوقتيه كتـابتي وتعديلـي من زمان ومتعوب عليها 
 #+ كـود زخـرفة الصورة الوقتيه
 #+ دددي لا ابلـع حســابك بـانـد بطـعـم الليمــون 🍋😹🤘
-#777 | TRalls يـ ولــد - حقــوق لـ التــاريـخ ®
+#@QQCQQC | @TRalls يـ ولــد - حقــوق لـ التــاريـخ ®
 #هههههههههههههههههههههههههههههههههههههههههههههههههه
 
 import asyncio

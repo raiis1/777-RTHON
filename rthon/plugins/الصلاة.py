@@ -1,6 +1,6 @@
 """ Command: اوقات الصلاة لعواصم الدول باللغـة العربيـة
 Credit: @TRalls
-@TRalls - كتـابـة الملـف :  777 | TRalls"""
+@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
 
 import json
 import requests

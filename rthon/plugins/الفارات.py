@@ -1,21 +1,24 @@
 # TRalls
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 
 """ وصـف الملـف : اوامـر اضـافة الفـارات باللغـة العربيـة كـاملة ولا حـرف انكلـش🤘 تخمـط اذكـر المصـدر يولـد
 اضـافة فـارات صـورة ( الحمايـة - الفحـص - الوقتـي ) بـ امـر واحـد فقـط
 حقـوق للتـاريخ : @TRalls
-@TRalls - كتـابـة الملـف :  777 | TRalls"""
+@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
 #777_الهيبـه يولـد هههههههههههههههههههههههههه
 
 import asyncio
 import math
 import os
 
-import heroku3
+try:
+    import heroku3
+except ImportError:
+    heroku3 = None
 import requests
 import urllib3
 from datetime import datetime
@@ -32,7 +35,7 @@ from ..Config import Config
 from ..core.managers import edit_delete, edit_or_reply
 from ..sql_helper.globals import addgvar, delgvar, gvarstatus
 
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY)
+Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
 heroku_api = "https://api.heroku.com"
 HEROKU_APP_NAME = Config.HEROKU_APP_NAME
 HEROKU_API_KEY = Config.HEROKU_API_KEY
@@ -96,7 +99,7 @@ async def variable(event):
     reply = await event.get_reply_message()
     vinfo = reply.text
     zed = await edit_or_reply(event, "**✾╎جـاري اضـافة الفـار الـى بـوتك ...**")
-    # All Rights Reserved for "TRalls" "777 | TRalls"
+    # All Rights Reserved for "TRalls" "@QQCQQC | @TRalls"
     if input_str == "كليشة الفحص" or input_str == "كليشه الفحص":
         variable = "ALIVE_TEMPLATE"
         await asyncio.sleep(1.5)
@@ -389,7 +392,7 @@ async def variable(event):
     input_str = event.text[5:]
     heroku_var = app.config()
     zed = await edit_or_reply(event, "**✾╎جـاري حـذف الفـار مـن بـوتك 🚮...**")
-    # All Rights Reserved for "TRalls" "777 | TRalls"
+    # All Rights Reserved for "TRalls" "@QQCQQC | @TRalls"
     if input_str == "كليشة الفحص" or input_str == "كليشه الفحص":
         variable = "ALIVE_TEMPLATE"
         await asyncio.sleep(1.5)
@@ -944,7 +947,7 @@ async def variable(event):
     vmsr = "Africa/Cairo"
     heroku_var = app.config()
     zed = await edit_or_reply(event, "**✾╎جـاري أعـداد المنطقـه الزمنيـه لـ TRalls 🌐...**")
-    # All Rights Reserved for "TRalls" "777 | TRalls"
+    # All Rights Reserved for "TRalls" "@QQCQQC | @TRalls"
     if input_str == "العراق" or input_str == "عراق":
         variable = "TZ"
         await asyncio.sleep(1.5)

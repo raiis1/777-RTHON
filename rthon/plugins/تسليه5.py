@@ -99,7 +99,7 @@ async def _(event):
         "😧",
         "😡",
         "😢",
-        "__**[مطور السورس]**__(tg://user?id=5773122107)",
+        "__**[مطور السورس]**__(https://t.me/QQCQQC)",
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)

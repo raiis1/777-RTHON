@@ -5,7 +5,10 @@
 import os
 
 # imported from uniborg
-from justwatch import JustWatch, justwatchapi
+try:
+    from justwatch import JustWatch, justwatchapi
+except ImportError:
+    JustWatch = justwatchapi = None
 from pySmartDL import SmartDL
 
 from rthon import rthon_bot
@@ -19,9 +22,8 @@ plugin_category = "الادوات"
 
 moviepath = os.path.join(os.getcwd(), "temp", "moviethumb.jpg")
 
-justwatchapi.__dict__["HEADER"] = {
-    "User-Agent": "JustWatch client (github.com/dawoudt/JustWatchAPI)"
-}
+if justwatchapi:
+    justwatchapi.__dict__["HEADER"] = {"User-Agent": "JustWatch client"}
 
 
 def get_stream_data(query):

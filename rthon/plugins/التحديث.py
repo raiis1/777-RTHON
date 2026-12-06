@@ -5,7 +5,10 @@ import sys
 from asyncio.exceptions import CancelledError
 from time import sleep
 
-import heroku3
+try:
+    import heroku3
+except ImportError:
+    heroku3 = None
 import urllib3
 from git import Repo
 from git.exc import GitCommandError, InvalidGitRepositoryError, NoSuchPathError
@@ -30,7 +33,7 @@ LOGS = logging.getLogger(__name__)
 
 HEROKU_APP_NAME = Config.HEROKU_APP_NAME or None
 HEROKU_API_KEY = Config.HEROKU_API_KEY or None
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY)
+Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
 OLD_RTHON = Config.OLD_RTHON
 heroku_api = "https://api.heroku.com"
 
@@ -270,7 +273,7 @@ async def upstream(event):
             f"I guess you are on selfhost. For self host you need to use `{cmdhd}update now`",
         )
     event = await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⪼ يتم تنصيب التحديث  انتظر 🌐 𓆰،**")
-    off_repo = "https://github.com/TRalls/777-RTHON"
+    off_repo = "https://github.com/raiis1/777-RTHON"
     os.chdir("/app")
     try:
         txt = (

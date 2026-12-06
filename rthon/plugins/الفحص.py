@@ -37,7 +37,7 @@ async def amireallyalive(event):
     _, check_sgnirts = check_data_base_heal_th()
     Z_EMOJI = gvarstatus("ALIVE_EMOJI") or "✥┊"
     ALIVE_TEXT = gvarstatus("ALIVE_TEXT") or "** بـوت  TRalls TRalls  يعمـل .. بنجـاح ☑️ 𓆩 **"
-    RTHON_IMG = gvarstatus("ALIVE_PIC")
+    RTHON_IMG = gvarstatus("ALIVE_PIC") or "TRalls/media/alive_777.jpg"
     zed_caption = gvarstatus("ALIVE_TEMPLATE") or zed_temp
     caption = zed_caption.format(
         ALIVE_TEXT=ALIVE_TEXT,
@@ -78,7 +78,8 @@ zed_temp = """{ALIVE_TEXT}
 **{Z_EMOJI} إصـدار البـايثون :** `{pyver}`
 **{Z_EMOJI} الوقـت :** `{uptime}`
 **{Z_EMOJI} المسـتخدم:** {mention}
-**{Z_EMOJI} قنـاة السـورس :** [اضغـط هنـا](https://t.me/TRalls)"""
+**{Z_EMOJI} المطـور :** [@QQCQQC](https://t.me/QQCQQC)
+**{Z_EMOJI} قنـاة السـورس :** [@TRalls](https://t.me/TRalls)"""
 
 
 @rthon_bot.rthon_cmd(

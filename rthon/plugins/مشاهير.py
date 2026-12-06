@@ -1,10 +1,10 @@
 # TRalls
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
-#الملـف حقـوق وكتابـة 777 | TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
+#الملـف حقـوق وكتابـة @QQCQQC | @TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
 #الملـف متعـوب عليه تخمـط اذكر المصـدر
 #تخمـط بـدون مصـدر اهينـك
 

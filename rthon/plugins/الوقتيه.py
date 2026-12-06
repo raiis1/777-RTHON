@@ -1,21 +1,24 @@
 # TRalls
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 
 """ وصـف الملـف : اوامـر تغييـر زخـارف البروفايـل والاسـم الوقـتي باللغـة العربيـة كـاملة ولا حـرف انكلـش🤘 تخمـط اذكـر المصـدر يولـد
 زخـارف ممطـروقـه بـ امـر واحـد فقـط
 حقـوق للتـاريخ : @TRalls
-@TRalls - كتـابـة الملـف :  777 | TRalls"""
+@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
 #777_الهيبـه يولـد هههههههههههههههههههههههههه
 
 import asyncio
 import math
 import os
 
-import heroku3
+try:
+    import heroku3
+except ImportError:
+    heroku3 = None
 import requests
 import urllib3
 from datetime import datetime
@@ -32,7 +35,7 @@ from ..Config import Config
 from ..core.managers import edit_delete, edit_or_reply
 from ..sql_helper.globals import addgvar, delgvar, gvarstatus
 
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY)
+Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
 heroku_api = "https://api.heroku.com"
 HEROKU_APP_NAME = Config.HEROKU_APP_NAME
 HEROKU_API_KEY = Config.HEROKU_API_KEY
@@ -70,7 +73,7 @@ RTHON_VP_cmd = (
     "**✾╎لـ رؤيـة زغـارف البروفايـل الوقتـي ↶**  [⦇  اضـغـط هنــا  ⦈](t.me/TRalls) \n\n"
     "**✾╎لـ رؤيـة زغـارف الاســم الوقتـي ↶**  [⦇  اضـغـط هنــا  ⦈](t.me/TRalls) \n\n\n"
     "🛃 سيتـم اضـافة المزيـد من الزغـارف بالتحديثـات الجـايـه\n\n"
-    "\n𓆩 [777 | TRalls](tg://user?id=5773122107) 𓆪"
+    "\n𓆩 [@QQCQQC | @TRalls](https://t.me/QQCQQC) 𓆪"
 )
 
 
@@ -92,7 +95,7 @@ async def variable(event):
     input_str = event.pattern_match.group(1)
     heroku_var = app.config()
     zed = await edit_or_reply(event, "**✾╎جـاري اضـافة زخـرفـة الوقتيـه لـ بوتـك 💞🦾 . . .**")
-    # All Rights Reserved for "@TRalls-Thon" "777 | TRalls"
+    # All Rights Reserved for "@TRalls-Thon" "@QQCQQC | @TRalls"
     if input_str == "1":
         variable = "DEFAULT_PIC"
         zinfo = "rthon/helpers/styles/RThon.ttf"
@@ -266,7 +269,7 @@ async def hhh777(event):
     input_str = event.pattern_match.group(1)
     heroku_var = app.config()
     zed = await edit_or_reply(event, "**✾╎جـاري اضـافة زخـرفـة الوقتيـه لـ بوتـك 💞🦾 . . .**")
-    # All Rights Reserved for "@TRalls-Thon" "777 | TRalls"
+    # All Rights Reserved for "@TRalls-Thon" "@QQCQQC | @TRalls"
     if input_str == "1":
         variable = "ZI_FN"
         zinfo = "𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟬"

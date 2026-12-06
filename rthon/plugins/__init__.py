@@ -3,10 +3,19 @@ import os
 import re
 import time
 
-import heroku3
-import lottie
+try:
+    import heroku3
+except ImportError:
+    heroku3 = None
+try:
+    import lottie
+except ImportError:
+    lottie = None
 import requests
-import spamwatch as spam_watch
+try:
+    import spamwatch as spam_watch
+except ImportError:
+    spam_watch = None
 from validators.url import url
 
 from .. import *
@@ -24,7 +33,7 @@ LOGS = logging.getLogger(__name__)
 USERID = rthon_bot.uid if Config.OWNER_ID == 0 else Config.OWNER_ID
 ALIVE_NAME = Config.ALIVE_NAME
 
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY)
+Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
 heroku_api = "https://api.heroku.com"
 HEROKU_APP_NAME = Config.HEROKU_APP_NAME
 HEROKU_API_KEY = Config.HEROKU_API_KEY

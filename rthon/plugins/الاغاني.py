@@ -7,7 +7,10 @@ import io
 import os
 from pathlib import Path
 
-from ShazamAPI import Shazam
+try:
+    from ShazamAPI import Shazam
+except ImportError:
+    Shazam = None
 from telethon import types
 from telethon.errors.rpcerrorlist import YouBlockedUserError
 from telethon.tl.functions.contacts import UnblockRequest as unblock

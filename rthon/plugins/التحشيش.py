@@ -816,7 +816,7 @@ async def permalink(mention):
     if user.id == 5773122107:
         return await edit_or_reply(mention, f"**╮ ❐ لك هـذا مطـور . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
     if user.id == 5773122107:
-        return await edit_or_reply(mention, f"**╮ ❐ لك هـذا 777 | TRalls . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
+        return await edit_or_reply(mention, f"**╮ ❐ لك هـذا @QQCQQC | @TRalls . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
     tag = user.first_name.replace("\u2060", "") if user.first_name else user.username
     owsf = random.choice(wasf)
     await edit_or_reply(mention, f"**- {owsf}**")
