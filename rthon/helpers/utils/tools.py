@@ -1,7 +1,10 @@
 import os
 from typing import Optional
 
-from moviepy.editor import VideoFileClip
+try:
+    from moviepy.editor import VideoFileClip
+except ImportError:
+    VideoFileClip = None
 from PIL import Image
 
 from ...core.logger import logging
