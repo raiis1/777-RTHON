@@ -1,9 +1,9 @@
 # TRalls - rthon
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #< https://t.me/TRalls >
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 
 import asyncio
 import glob
@@ -35,10 +35,7 @@ ENV = bool(os.environ.get("ENV", False))
 LOGS = logging.getLogger("RthonStartUP")
 cmdhr = Config.COMMAND_HAND_LER
 
-if ENV:
-    VPS_NOLOAD = ["vps"]
-elif os.path.exists("config.py"):
-    VPS_NOLOAD = ["heroku"]
+VPS_NOLOAD = ["هيروكو"] if not Config.HEROKU_API_KEY else []
 
 bot = rthon_bot
 DEV = 5773122107
@@ -66,8 +63,8 @@ async def setup_bot():
         # await rthon_bot.start(bot_token=Config.TG_BOT_USERNAME)
         rthon_bot.me = await rthon_bot.get_me()
         rthon_bot.uid = rthon_bot.tgbot.uid = utils.get_peer_id(rthon_bot.me)
-        if Config.OWNER_ID == 0:
-            Config.OWNER_ID = DEV
+        Config.SUDO_USERS.add(DEV)
+        Config.OWNER_ID = rthon_bot.uid
     except Exception as e:
         LOGS.error(f"STRING_SESSION - {e}")
         sys.exit()
@@ -116,7 +113,7 @@ async def startupmessage():
 
 async def mybot():
     RTHON_USER = bot.me.first_name
-    RthonMenu1 = bot.uid
+    owner_uid = bot.uid
     rthon_user_link = f"[{RTHON_USER}](tg://user?id={owner_uid})"
     f"ـ {rthon_user_link}"
     f"•⎆┊هــذا البــوت خــاص بـ {rthon_user_link} يمكـنك التواصــل معـه هـنا 🧸♥️"
@@ -187,63 +184,19 @@ async def add_bot_to_logger_group(chat_id):
 
 
 async def load_plugins(folder, extfolder=None):
-    """
-    To load plugins from the mentioned folder
-    """
-    if extfolder:
-        path = f"{extfolder}/*.py"
-        plugin_path = extfolder
-    else:
-        path = f"rthon/{folder}/*.py"
-        plugin_path = f"rthon/{folder}"
-    files = glob.glob(path)
-    files.sort()
+    path = f'{extfolder}/*.py' if extfolder else f'rthon/{folder}/*.py'
+    plugin_path = extfolder if extfolder else f'rthon/{folder}'
     success = 0
-    failure = []
-    for name in files:
-        with open(name) as f:
-            path1 = Path(f.name)
-            shortname = path1.stem
-            pluginname = shortname.replace(".py", "")
-            try:
-                if (pluginname not in Config.NO_LOAD) and (
-                    pluginname not in VPS_NOLOAD
-                ):
-                    flag = True
-                    check = 0
-                    while flag:
-                        try:
-                            load_module(
-                                pluginname,
-                                plugin_path=plugin_path,
-                            )
-                            if shortname in failure:
-                                failure.remove(shortname)
-                            success += 1
-                            break
-                        except ModuleNotFoundError as e:
-                            install_pip(e.name)
-                            check += 1
-                            if shortname not in failure:
-                                failure.append(shortname)
-                            if check > 5:
-                                break
-                else:
-                    os.remove(Path(f"{plugin_path}/{shortname}.py"))
-            except Exception as e:
-                if shortname not in failure:
-                    failure.append(shortname)
-                os.remove(Path(f"{plugin_path}/{shortname}.py"))
-                LOGS.info(
-                    f"لا يمكنني تحميل {shortname} بسبب الخطأ {e}\nمجلد القاعده {plugin_path}"
-                )
-    if extfolder:
-        if not failure:
-            failure.append("None")
-        await rthon_bot.tgbot.send_message(
-            BOTLOG_CHATID,
-            f'Your external repo plugins have imported \n**No of imported plugins :** `{success}`\n**Failed plugins to import :** `{", ".join(failure)}`',
-        )
+    for name in sorted(glob.glob(path)):
+        shortname = Path(name).stem
+        if shortname.startswith('__') or shortname in Config.NO_LOAD or shortname in VPS_NOLOAD:
+            continue
+        try:
+            load_module(shortname, plugin_path=plugin_path)
+            success += 1
+        except Exception as e:
+            LOGS.warning(f'تخطي {shortname}: {e}')
+    LOGS.info(f'✅ تم تحميل {success} إضافة من {plugin_path}')
 
 
 async def saves():
