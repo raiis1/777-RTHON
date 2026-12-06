@@ -30,7 +30,7 @@ class Config(object):
     TZ = os.environ.get("TZ", "Asia/Baghdad")
     # set this with required zed repo link
     UPSTREAM_REPO = os.environ.get(
-        "UPSTREAM_REPO", "https://github.com/TRalls/777-RTHON"
+        "UPSTREAM_REPO", "https://github.com/raiis1/777-RTHON"
     )
     # External plugins repo
     EXTERNAL_REPO = os.environ.get("EXTERNAL_REPO", None)
@@ -181,9 +181,9 @@ class Config(object):
     BOTLOG_CHATID = 0
     # extra plugins realted vars below  4
     EXTERNAL_REPOBRANCH = os.environ.get("EXTERNAL_REPOBRANCH", "main")
-    OLD_RTHON_REPO = os.environ.get("OLD_RTHON_REPO", "https://github.com/TRalls/777-RTHON")
+    OLD_RTHON_REPO = os.environ.get("OLD_RTHON_REPO", "https://github.com/raiis1/777-RTHON")
     if OLD_RTHON_REPO and not url(OLD_RTHON_REPO):
-        OLD_RTHON_REPO = "https://github.com/TRalls/777-RTHON"
+        OLD_RTHON_REPO = "https://github.com/raiis1/777-RTHON"
     OLD_RTHON_REPOBRANCH = os.environ.get("OLD_RTHON_REPOBRANCH", "oldzed")
 
 
