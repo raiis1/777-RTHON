@@ -94,7 +94,7 @@ async def very(event):  # sourcery no-metrics
         urllib.request.urlretrieve(LOGO_FONT, "temp/logo.ttf")
     font = ImageFont.truetype("temp/logo.ttf", int(LOGO_FONT_SIZE))
     image_widthz, image_heightz = img.size
-    w, h = draw.textsize(text, font=font)
+    _bb = draw.textbbox((0, 0), str(text), font=font); w, h = _bb[2] - _bb[0], _bb[3] - _bb[1]
     h += int(h * 0.21)
     try:
         draw.text(

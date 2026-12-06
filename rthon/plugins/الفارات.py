@@ -20,12 +20,35 @@ try:
 except ImportError:
     heroku3 = None
 import requests
-import urllib3
+try:
+    import urllib3
+except ImportError:
+    urllib3 = None
 from datetime import datetime
 
 from PIL import Image
-from telegraph import Telegraph, exceptions, upload_file
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+try:
+    from telegraph import Telegraph, exceptions, upload_file as _tlg_upload_file
+except Exception:
+    Telegraph = None
+    _tlg_upload_file = None
+    class exceptions:
+        class TelegraphException(Exception):
+            pass
+
+def upload_file(path):
+    if _tlg_upload_file is not None:
+        try:
+            return _tlg_upload_file(path)
+        except Exception:
+            pass
+    import shutil as _sh
+    os.makedirs('data/media', exist_ok=True)
+    dst = os.path.join('data', 'media', os.path.basename(path))
+    _sh.copy2(path, dst)
+    return ['LOCAL::' + dst]
+if urllib3:
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from telethon.tl.functions.users import GetFullUserRequest
 from telethon.tl.types import MessageEntityMentionName
 
@@ -45,9 +68,8 @@ from . import BOTLOG_CHATID, mention
 plugin_category = "الادوات"
 
 
-telegraph = Telegraph()
-r = telegraph.create_account(short_name=Config.TELEGRAPH_SHORT_NAME)
-auth_url = r["auth_url"]
+telegraph = None
+auth_url = ""
 
 
 RTHON_VP_cmd = (
@@ -184,12 +206,12 @@ async def variable(event):
         addgvar("CUSTOM_ALIVE_FONT", vinfo)
     elif input_str == "اسم المستخدم" or input_str == "الاسم":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "ALIVE_NAME"
         await asyncio.sleep(1.5)
@@ -200,12 +222,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "كروب الرسائل" or input_str == "كروب التخزين" or input_str == "كروب الخاص":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "PM_LOGGER_GROUP_ID"
         await asyncio.sleep(1.5)
@@ -216,12 +238,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "السجل" or input_str == "كروب السجل":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "PRIVATE_GROUP_BOT_API_ID"
         await asyncio.sleep(1.5)
@@ -232,12 +254,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "السجل 2" or input_str == "كروب السجل 2":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "PRIVATE_GROUP_ID"
         await asyncio.sleep(1.5)
@@ -248,12 +270,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "قناة السجل" or input_str == "قناة السجلات":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "PRIVATE_CHANNEL_BOT_API_ID"
         await asyncio.sleep(1.5)
@@ -264,12 +286,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "قناة الملفات" or input_str == "قناة الاضافات":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "PLUGIN_CHANNEL"
         await asyncio.sleep(1.5)
@@ -280,12 +302,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "ايديي" or input_str == "ايدي الحساب":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "OWNER_ID"
         await asyncio.sleep(1.5)
@@ -296,12 +318,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "نقطة الاوامر" or input_str == "نقطه الاوامر":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "COMMAND_HAND_LER"
         await asyncio.sleep(1.5)
@@ -320,12 +342,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "معرف البوت" or input_str == "معرف بوت":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "TG_BOT_USERNAME"
         await asyncio.sleep(1.5)
@@ -336,12 +358,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "الريبو" or input_str == "السورس":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "UPSTREAM_REPO"
         await asyncio.sleep(1.5)
@@ -352,12 +374,12 @@ async def variable(event):
         heroku_var[variable] = vinfo
     elif input_str == "توكن المكافح" or input_str == "كود المكافح" or input_str == "مكافح التخريب" or input_str == "مكافح التفليش":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
 
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "SPAMWATCH_API"
         await asyncio.sleep(1.5)
@@ -378,14 +400,14 @@ async def variable(event):
 @rthon_bot.rthon_cmd(pattern="حذف(?:\s|$)([\s\S]*)")
 async def variable(event):
     if Config.HEROKU_API_KEY is None:
-        return await ed(
+        return await edit_or_reply(
             event,
             "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ",
         )
     if Config.HEROKU_APP_NAME is not None:
         app = Heroku.app(Config.HEROKU_APP_NAME)
     else:
-        return await ed(
+        return await edit_or_reply(
             event,
             "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.",
         )
@@ -671,11 +693,11 @@ async def custom_zed(event):
 
     elif input_str == "اسم المستخدم" or input_str == "الاسم":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "ALIVE_NAME"
         if variable not in heroku_var:
@@ -685,11 +707,11 @@ async def custom_zed(event):
 
     elif input_str == "ايديي" or input_str == "ايدي الحساب":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "OWNER_ID"
         if variable not in heroku_var:
@@ -699,11 +721,11 @@ async def custom_zed(event):
 
     elif input_str == "نقطة الاوامر" or input_str == "نقطه الاوامر":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "COMMAND_HAND_LER"
         if variable not in heroku_var:
@@ -713,11 +735,11 @@ async def custom_zed(event):
 
     elif input_str == "التوكن" or input_str == "توكن البوت":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "TG_BOT_TOKEN"
         if variable not in heroku_var:
@@ -727,11 +749,11 @@ async def custom_zed(event):
 
     elif input_str == "معرف البوت" or input_str == "معرف بوت":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "TG_BOT_USERNAME"
         if variable not in heroku_var:
@@ -741,11 +763,11 @@ async def custom_zed(event):
 
     elif input_str == "الريبو" or input_str == "السورس":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "UPSTREAM_REPO"
         if variable not in heroku_var:
@@ -755,11 +777,11 @@ async def custom_zed(event):
 
     elif input_str == "اسمي التلقائي" or input_str == "الاسم التلقاائي":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "AUTONAME"
         if variable not in heroku_var:
@@ -818,11 +840,11 @@ async def custom_zed(event):
 
     elif input_str == "زخرفة الوقتي" or input_str == "زخرفه الوقتي":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "ZI_FN"
         if variable not in heroku_var:
@@ -839,11 +861,11 @@ async def custom_zed(event):
 
     elif input_str == "الوقت" or input_str == "الساعه" or input_str == "المنطقه الزمنيه":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "TZ"
         if variable not in heroku_var:
@@ -909,11 +931,11 @@ async def custom_zed(event):
 
     elif input_str == "توكن المكافح" or input_str == "كود المكافح" or input_str == "مكافح التخريب" or input_str == "مكافح التفليش":
         if Config.HEROKU_API_KEY is None:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ")
         if Config.HEROKU_APP_NAME is not None:
             app = Heroku.app(Config.HEROKU_APP_NAME)
         else:
-            return await ed(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
+            return await edit_or_reply(event, "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.")
         heroku_var = app.config()
         variable = "SPAMWATCH_API"
         if variable not in heroku_var:
@@ -931,14 +953,14 @@ async def custom_zed(event):
 @rthon_bot.rthon_cmd(pattern="وقت(?:\s|$)([\s\S]*)")
 async def variable(event):
     if Config.HEROKU_API_KEY is None:
-        return await ed(
+        return await edit_or_reply(
             event,
             "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ",
         )
     if Config.HEROKU_APP_NAME is not None:
         app = Heroku.app(Config.HEROKU_APP_NAME)
     else:
-        return await ed(
+        return await edit_or_reply(
             event,
             "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.",
         )
@@ -1023,7 +1045,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("pmpermit_pic", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
         elif input_str in ["الفحص", "السورس"]:
@@ -1047,7 +1069,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("ALIVE_PIC", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
         elif input_str in ["البوت", "الستارت"]:
@@ -1071,7 +1093,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("BOT_START_PIC", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
         elif input_str in ["الاوامر", "اللوحه"]:
@@ -1095,7 +1117,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("CMD_PIC", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
         elif input_str in ["الكتم", "كتم"]:
@@ -1119,7 +1141,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("KTM_PIC", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
         elif input_str in ["الوقتي", "البروفايل"]:
@@ -1143,7 +1165,7 @@ async def _(event):
                 end = datetime.now()
                 ms_two = (end - start).seconds
                 os.remove(downloaded_file_name)
-                vinfo = ("https://telegra.ph{}".format(media_urls[0]))
+                vinfo = media_urls[0][7:] if str(media_urls[0]).startswith("LOCAL::") else ("https://telegra.ph{}".format(media_urls[0]))
                 addgvar("DIGITAL_PIC", vinfo)
                 await zed.edit("**✾╎تم تغييـر صـورة {} .. بنجـاح ☑️**\n**✾╎المتغيـر : ↶**\n `{}` \n\n**✾╎قنـاة السـورس : @TRalls**".format(input_str, vinfo))
 

@@ -1,406 +1,126 @@
-# TRalls
-# Copyright (C) 2022 TRalls . All Rights Reserved
-#
-# This file is a part of < https://github.com/raiis1/777-RTHON/ >
-# PLease read the GNU Affero General Public License in
-# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
+# @TRalls - 777 RTHON
+# Copyright (C) 2022-2026 TRalls. All Rights Reserved
+# <https://t.me/TRalls> | <https://github.com/raiis1/777-RTHON/>
 
-""" وصـف الملـف : اوامـر تغييـر زخـارف البروفايـل والاسـم الوقـتي باللغـة العربيـة كـاملة ولا حـرف انكلـش🤘 تخمـط اذكـر المصـدر يولـد
-زخـارف ممطـروقـه بـ امـر واحـد فقـط
-حقـوق للتـاريخ : @TRalls
-@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
-#777_الهيبـه يولـد هههههههههههههههههههههههههه
+from __future__ import annotations
 
 import asyncio
-import math
-import os
-
-try:
-    import heroku3
-except ImportError:
-    heroku3 = None
-import requests
-import urllib3
-from datetime import datetime
-
-from PIL import Image
-from telegraph import Telegraph, exceptions, upload_file
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-from telethon.tl.functions.users import GetFullUserRequest
-from telethon.tl.types import MessageEntityMentionName
 
 from rthon import rthon_bot
-
-from ..Config import Config
-from ..core.managers import edit_delete, edit_or_reply
-from ..sql_helper.globals import addgvar, delgvar, gvarstatus
-
-Heroku = heroku3.from_key(Config.HEROKU_API_KEY) if (heroku3 and Config.HEROKU_API_KEY) else None
-heroku_api = "https://api.heroku.com"
-HEROKU_APP_NAME = Config.HEROKU_APP_NAME
-HEROKU_API_KEY = Config.HEROKU_API_KEY
-from . import BOTLOG_CHATID, mention
-
+from ..core.managers import edit_or_reply
+from ..sql_helper.globals import addgvar, gvarstatus
 
 plugin_category = "الادوات"
 
+FONT_STYLES = {
+    "1": "rthon/helpers/styles/RThon.ttf",
+    "2": "rthon/helpers/styles/Starjedi.ttf",
+    "3": "rthon/helpers/styles/Papernotes.ttf",
+    "4": "rthon/helpers/styles/Terserah.ttf",
+    "5": "rthon/helpers/styles/Photography Signature.ttf",
+    "6": "rthon/helpers/styles/Austein.ttf",
+    "7": "rthon/helpers/styles/Dream MMA.ttf",
+    "8": "rthon/helpers/styles/EASPORTS15.ttf",
+    "9": "rthon/helpers/styles/KGMissKindergarten.ttf",
+    "10": "rthon/helpers/styles/212 Orion Sans PERSONAL USE.ttf",
+    "11": "rthon/helpers/styles/Alien-Encounters-Regular.ttf",
+    "12": "rthon/helpers/styles/Cream Cake.otf",
+    "13": "rthon/helpers/styles/Hello Valentina.ttf",
+    "14": "rthon/helpers/styles/Linebeam.ttf",
+    "15": "rthon/helpers/styles/PEPSI_pl.ttf",
+    "16": "rthon/helpers/styles/Paskowy.ttf",
+    "17": "rthon/helpers/styles/digital.ttf",
+}
 
-telegraph = Telegraph()
-r = telegraph.create_account(short_name=Config.TELEGRAPH_SHORT_NAME)
-auth_url = r["auth_url"]
-
+DIGIT_STYLES = {
+    "1": "𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟬",
+    "2": "𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗𝟎",
+    "3": "١٢٣٤٥٦٧٨٩٠",
+    "4": "₁₂₃₄₅₆₇₈₉₀",
+    "5": "¹²³⁴⁵⁶⁷⁸⁹⁰",
+    "6": "➊➋➌➍➎➏➐➑➒✪",
+    "7": "❶❷❸❹❺❻❼❽❾⓿",
+    "8": "➀➁➂➃➄➅➆➇➈⊙",
+    "9": "⓵⓶⓷⓸⓹⓺⓻⓼⓽⓪",
+    "10": "①②③④⑤⑥⑦⑧⑨⓪",
+    "11": "𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫𝟢",
+    "12": "𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿𝟶",
+    "13": "𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡𝟘",
+    "14": "１２３４５６７８９０",
+}
 
 RTHON_VP_cmd = (
-    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 TRalls 𝗖𝗼𝗻𝗳𝗶𝗴 𝗩𝗮𝗿𝘀 - اوامـر الفـارات](t.me/TRalls) 𓆪\n\n"
-    "**✾╎قائـمه اوامـر تغييـر زخـارف البروفايـل + الاسـم الوقـتي بأمـر واحـد فقـط - حقـوق لـ التـاريـخ 🦾 :** \n\n"
-    "⪼ `.وقتيه 1` / `.الوقتي 1`\n\n"
-    "⪼ `.وقتيه 2` / `.الوقتي 2`\n\n"
-    "⪼ `.وقتيه 3` / `.الوقتي 3`\n\n"
-    "⪼ `.وقتيه 4` / `.الوقتي 4`\n\n"
-    "⪼ `.وقتيه 5` / `.الوقتي 5`\n\n"
-    "⪼ `.وقتيه 6` / `.الوقتي 6`\n\n"
-    "⪼ `.وقتيه 7` / `.الوقتي 7`\n\n"
-    "⪼ `.وقتيه 8` / `.الوقتي 8`\n\n"
-    "⪼ `.وقتيه 9` / `.الوقتي 9`\n\n"
-    "⪼ `.وقتيه 10` / `.الوقتي 10`\n\n"
-    "⪼ `.وقتيه 11` / `.الوقتي 11`\n\n"
-    "⪼ `.وقتيه 12` / `.الوقتي 12`\n\n"
-    "⪼ `.وقتيه 13` / `.الوقتي 13`\n\n"
-    "⪼ `.وقتيه 14` / `.الوقتي 14`\n\n"
-    "⪼ `.وقتيه 15`\n\n"
-    "⪼ `.وقتيه 16`\n\n"
-    "⪼ `.وقتيه 17`\n\n\n"
-    "**✾╎لـ رؤيـة زغـارف البروفايـل الوقتـي ↶**  [⦇  اضـغـط هنــا  ⦈](t.me/TRalls) \n\n"
-    "**✾╎لـ رؤيـة زغـارف الاســم الوقتـي ↶**  [⦇  اضـغـط هنــا  ⦈](t.me/TRalls) \n\n\n"
-    "🛃 سيتـم اضـافة المزيـد من الزغـارف بالتحديثـات الجـايـه\n\n"
-    "\n𓆩 [@QQCQQC | @TRalls](https://t.me/QQCQQC) 𓆪"
+    "<b>⚡ أوامر التوقيت التلقائي والزخارف — 777 RTHON</b>\n"
+    "<blockquote expandable>"
+    "<b>🕒 تشغيل وإيقاف التلقائي:</b>\n"
+    "• <code>.الاسم تلقائي [اسم]</code> | <code>.ايقاف الاسم تلقائي</code>\n"
+    "• <code>.البايو تلقائي [نص]</code> | <code>.ايقاف البايو تلقائي</code>\n"
+    "• <code>.البروفايل تلقائي [عنوان]</code> | <code>.ايقاف البروفايل تلقائي</code>\n\n"
+    "<b>🎨 تغيير خط صورة البروفايل الوقتي:</b>\n"
+    "• <code>.وقتيه 1</code> حتى <code>.وقتيه 17</code>\n\n"
+    "<b>🔢 تغيير زخرفة أرقام الاسم والبايو الوقتي:</b>\n"
+    "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n"
+    "</blockquote>\n"
+    "👨‍💻 @QQCQQC | 📢 @TRalls"
 )
 
 
-# Copyright (C) 2022 @TRalls-Thon . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="وقتيه(?:\s|$)([\s\S]*)")
-async def variable(event):
-    if Config.HEROKU_API_KEY is None:
-        return await ed(
+@rthon_bot.rthon_cmd(
+    pattern=r"وقتيه(?:\s|$)([\s\S]*)",
+    command=("وقتيه", plugin_category),
+    info={"header": "اختيار خط البروفايل الوقتي (1-17)", "usage": "{tr}وقتيه 1"},
+)
+async def set_pic_font(event):
+    choice = (event.pattern_match.group(1) or "").strip()
+    if choice not in FONT_STYLES:
+        return await edit_or_reply(
             event,
-            "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ",
+            "<b>🎨 اختر رقم خط البروفايل الوقتي من 1 إلى 17</b>\n"
+            "<blockquote>مثال: <code>.وقتيه 1</code> أو <code>.وقتيه 17</code></blockquote>",
+            parse_mode="html",
         )
-    if Config.HEROKU_APP_NAME is not None:
-        app = Heroku.app(Config.HEROKU_APP_NAME)
-    else:
-        return await ed(
+    font_path = FONT_STYLES[choice]
+    existed = gvarstatus("DEFAULT_PIC") is not None
+    addgvar("DEFAULT_PIC", font_path)
+    action = "تغيير" if existed else "إضافة"
+    await edit_or_reply(
+        event,
+        f"<b>✅ تم {action} خط البروفايل الوقتي ({choice}) بنجاح</b>\n"
+        f"<blockquote>• الخط: <code>{font_path}</code>\n"
+        f"• أرسل <code>.البروفايل تلقائي</code> لتفعيله مباشرة بدون إعادة تشغيل.</blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"الوقتي(?:\s|$)([\s\S]*)",
+    command=("الوقتي", plugin_category),
+    info={"header": "اختيار زخرفة أرقام الاسم والبايو الوقتي (1-14)", "usage": "{tr}الوقتي 1"},
+)
+async def set_digit_style(event):
+    choice = (event.pattern_match.group(1) or "").strip()
+    if choice not in DIGIT_STYLES:
+        samples = "\n".join(f"• <code>.الوقتي {k}</code> ➪ {v}" for k, v in DIGIT_STYLES.items())
+        return await edit_or_reply(
             event,
-            "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.",
+            f"<b>🔢 زخارف أرقام الوقت التلقائي (1 - 14)</b>\n<blockquote expandable>{samples}</blockquote>",
+            parse_mode="html",
         )
-    input_str = event.pattern_match.group(1)
-    heroku_var = app.config()
-    zed = await edit_or_reply(event, "**✾╎جـاري اضـافة زخـرفـة الوقتيـه لـ بوتـك 💞🦾 . . .**")
-    # All Rights Reserved for "@TRalls-Thon" "@QQCQQC | @TRalls"
-    if input_str == "1":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/RThon.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "2":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Starjedi.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "3":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Papernotes.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "4":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Terserah.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "5":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Photography Signature.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "6":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Austein.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "7":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Dream MMA.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "8":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/EASPORTS15.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "9":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/KGMissKindergarten.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "10":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/212 Orion Sans PERSONAL USE.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "11":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/PEPSI_pl.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "12":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Paskowy.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "13":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Cream Cake.otf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "14":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Hello Valentina.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "15":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Alien-Encounters-Regular.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "16":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/Linebeam.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
-    elif input_str == "17":
-        variable = "DEFAULT_PIC"
-        zinfo = "rthon/helpers/styles/EASPORTS15.ttf"
-        await asyncio.sleep(1.5)
-        if gvarstatus("DEFAULT_PIC") is None:
-            await zed.edit("**✾╎تم اضـافـة زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم تغييـر زغـرفـة البروفـايل الوقـتي {} بنجـاح ☑️**\n\n**✾╎الان قـم بـ ارسـال الامـر ↶** `.البروفايل` **لـ بـدء البروفـايل الوقتـي . .**".format(input_str))
-        addgvar(variable, zinfo)
+    style = DIGIT_STYLES[choice]
+    addgvar("ZI_FN", style)
+    await edit_or_reply(
+        event,
+        f"<b>✅ تم تفعيل زخرفة الأرقام رقم ({choice}) بنجاح</b>\n"
+        f"<blockquote>• الشكل: <code>{style}</code>\n"
+        f"• يعمل تلقائياً وفوراً مع <code>.الاسم تلقائي</code> و <code>.البايو تلقائي</code> بدون إعادة تشغيل.</blockquote>",
+        parse_mode="html",
+    )
 
 
-# Copyright (C) 2022 @TRalls-Thon . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="الوقتي(?:\s|$)([\s\S]*)")
-async def hhh777(event):
-    if Config.HEROKU_API_KEY is None:
-        return await ed(
-            event,
-            "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_API_KEY` اذا كنت لاتعلم اين يوجد فقط اذهب الى حسابك في هيروكو ثم الى الاعدادات ستجده بالاسفل انسخه ودخله في الفار. ",
-        )
-    if Config.HEROKU_APP_NAME is not None:
-        app = Heroku.app(Config.HEROKU_APP_NAME)
-    else:
-        return await ed(
-            event,
-            "✾╎اضبط Var المطلوب في Heroku على وظيفة هذا بشكل طبيعي `HEROKU_APP_NAME` اسم التطبيق اذا كنت لاتعلم.",
-        )
-    input_str = event.pattern_match.group(1)
-    heroku_var = app.config()
-    zed = await edit_or_reply(event, "**✾╎جـاري اضـافة زخـرفـة الوقتيـه لـ بوتـك 💞🦾 . . .**")
-    # All Rights Reserved for "@TRalls-Thon" "@QQCQQC | @TRalls"
-    if input_str == "1":
-        variable = "ZI_FN"
-        zinfo = "𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟬"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "2":
-        variable = "ZI_FN"
-        zinfo = "𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗𝟎"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "3":
-        variable = "ZI_FN"
-        zinfo = "١٢٣٤٥٦٧٨٩٠"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "4":
-        variable = "ZI_FN"
-        zinfo = "₁₂₃₄₅₆₇₈₉₀"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "5":
-        variable = "ZI_FN"
-        zinfo = "¹²³⁴⁵⁶⁷⁸⁹⁰"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "6":
-        variable = "ZI_FN"
-        zinfo = "➊➋➌➍➎➏➐➑➒✪"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "7":
-        variable = "ZI_FN"
-        zinfo = "❶❷❸❹❺❻❼❽❾⓿"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "8":
-        variable = "ZI_FN"
-        zinfo = "➀➁➂➃➄➅➆➇➈⊙"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "9":
-        variable = "ZI_FN"
-        zinfo = "⓵⓶⓷⓸⓹⓺⓻⓼⓽⓪"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "10":
-        variable = "ZI_FN"
-        zinfo = "①②③④⑤⑥⑦⑧⑨⓪"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "11":
-        variable = "ZI_FN"
-        zinfo = "𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫𝟢"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "12":
-        variable = "ZI_FN"
-        zinfo = "𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿𝟶"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "13":
-        variable = "ZI_FN"
-        zinfo = "𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡𝟘"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-    elif input_str == "14":
-        variable = "ZI_FN"
-        zinfo = "１２３４５６７８９０"
-        await asyncio.sleep(1.5)
-        if variable in heroku_var:
-            await zed.edit("**✾╎تم تغييـر زغـرفة الاسـم الوقتـي {} بنجـاح ☑️**\n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        else:
-            await zed.edit("**✾╎تم اضـافة زغـرفة الاسـم الوقتـي {} بنجـاح ☑️** \n**✾╎بعـد اعـادة التشغيـل ارسـل ↶** `.الاسم تلقائي`\n\n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str))
-        heroku_var[variable] = zinfo
-
-
-
-# Copyright (C) 2022 @TRalls-Thon . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="اوامر الوقتي")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, RTHON_VP_cmd)
-
+@rthon_bot.rthon_cmd(
+    pattern=r"اوامر الوقتي$",
+    command=("اوامر الوقتي", plugin_category),
+    info={"header": "عرض قائمة أوامر التوقيت التلقائي والزخارف", "usage": "{tr}اوامر الوقتي"},
+)
+async def auto_time_help(event):
+    await edit_or_reply(event, RTHON_VP_cmd, parse_mode="html")

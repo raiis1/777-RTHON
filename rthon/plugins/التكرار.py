@@ -1,173 +1,254 @@
-import asyncio
-import base64
+# -*- coding: utf-8 -*-
+"""
+777 RTHON — Enhanced Repeat & Stop Repeat Plugin (التكرار.py)
+يدعم .تكرار بالعدد والوقت + .ايقاف تكرار + .تكرار ميديا + .تكرار ملصق + cspam/wspam
+"""
 
+from __future__ import annotations
+
+import asyncio
+import html
+import re
+
+from telethon.errors import FloodWaitError
 from telethon.tl import functions, types
 from telethon.tl.functions.messages import GetStickerSetRequest
-from telethon.tl.functions.messages import ImportChatInviteRequest as Get
 from telethon.utils import get_display_name
 
 from rthon import rthon_bot
-
 from ..core.managers import edit_delete, edit_or_reply
 from ..helpers.tools import media_type
 from ..helpers.utils import _rthonutils
-from ..sql_helper.globals import addgvar, gvarstatus
+from ..sql_helper.globals import addgvar, delgvar, gvarstatus
 from . import BOTLOG, BOTLOG_CHATID
 
 plugin_category = "الخدمات"
 
+_REPEAT_TASKS: dict[int, list[asyncio.Task]] = {}
 
-async def spam_function(event, sandy, zed, sleeptimem, sleeptimet, DelaySpam=False):
-    # sourcery no-metrics
-    counter = int(zed[0])
-    if len(zed) == 2:
-        spam_message = str(zed[1])
+
+def _parse_duration(token: str) -> float | None:
+    t = token.strip().lower()
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*([smhdثدسي]?)$", t)
+    if not m:
+        return None
+    val = float(m.group(1))
+    unit = m.group(2)
+    if unit in ("", "s", "ث"):
+        return val
+    if unit in ("m", "د"):
+        return val * 60
+    if unit in ("h", "س"):
+        return val * 3600
+    if unit in ("d", "ي"):
+        return val * 86400
+    return None
+
+
+def _active_repeat_count() -> int:
+    return sum(1 for lst in _REPEAT_TASKS.values() for t in lst if not t.done())
+
+
+async def spam_function(event, sandy, args_list, sleeptimem, sleeptimet, DelaySpam=False):
+    counter = int(args_list[0])
+    if len(args_list) >= 2 and str(args_list[1]).strip():
+        spam_message = str(args_list[1])
         for _ in range(counter):
             if gvarstatus("spamwork") is None:
                 return
-            if event.reply_to_msg_id:
-                await sandy.reply(spam_message)
-            else:
-                await event.client.send_message(event.chat_id, spam_message)
-            await asyncio.sleep(sleeptimet)
-    elif event.reply_to_msg_id and sandy.media:
-        for _ in range(counter):
-            if gvarstatus("spamwork") is None:
-                return
-            sandy = await event.client.send_file(
-                event.chat_id, sandy, caption=sandy.text
-            )
-            await _rthonutils.unsavegif(event, sandy)
-            await asyncio.sleep(sleeptimem)
-        if BOTLOG:
-            if DelaySpam is not True:
-                if event.is_private:
-                    await event.client.send_message(
-                        BOTLOG_CHATID,
-                        "#SPAM\n"
-                        + f"Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with {counter} times with below message",
-                    )
+            try:
+                if event.reply_to_msg_id and sandy:
+                    await sandy.reply(spam_message)
                 else:
-                    await event.client.send_message(
-                        BOTLOG_CHATID,
-                        "#SPAM\n"
-                        + f"Spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) with {counter} times with below message",
-                    )
-            elif event.is_private:
-                await event.client.send_message(
-                    BOTLOG_CHATID,
-                    "#DELAYSPAM\n"
-                    + f"Delay spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with {counter} times with below message with delay {sleeptimet} seconds",
-                )
-            else:
-                await event.client.send_message(
-                    BOTLOG_CHATID,
-                    "#DELAYSPAM\n"
-                    + f"Delay spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) with {counter} times with below message with delay {sleeptimet} seconds",
-                )
-
-            sandy = await event.client.send_file(BOTLOG_CHATID, sandy)
-            await _rthonutils.unsavegif(event, sandy)
-        return
-    elif event.reply_to_msg_id and sandy.text:
-        spam_message = sandy.text
+                    await event.client.send_message(event.chat_id, spam_message)
+            except FloodWaitError as fw:
+                await asyncio.sleep(fw.seconds + 3)
+            except asyncio.CancelledError:
+                return
+            await asyncio.sleep(sleeptimet)
+    elif event.reply_to_msg_id and sandy and sandy.media:
         for _ in range(counter):
             if gvarstatus("spamwork") is None:
                 return
-            await event.client.send_message(event.chat_id, spam_message)
+            try:
+                sent = await event.client.send_file(event.chat_id, sandy.media, caption=sandy.text or "")
+                await _rthonutils.unsavegif(event, sent)
+            except FloodWaitError as fw:
+                await asyncio.sleep(fw.seconds + 3)
+            except asyncio.CancelledError:
+                return
+            await asyncio.sleep(sleeptimem)
+    elif event.reply_to_msg_id and sandy and sandy.text:
+        for _ in range(counter):
+            if gvarstatus("spamwork") is None:
+                return
+            try:
+                await event.client.send_message(event.chat_id, sandy.text)
+            except FloodWaitError as fw:
+                await asyncio.sleep(fw.seconds + 3)
+            except asyncio.CancelledError:
+                return
             await asyncio.sleep(sleeptimet)
-    else:
-        return
-    if DelaySpam is not True:
-        if BOTLOG:
-            if event.is_private:
-                await event.client.send_message(
-                    BOTLOG_CHATID,
-                    "#SPAM\n"
-                    + f"Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with {counter} messages of \n"
-                    + f"`{spam_message}`",
-                )
-            else:
-                await event.client.send_message(
-                    BOTLOG_CHATID,
-                    "#SPAM\n"
-                    + f"Spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) chat  with {counter} messages of \n"
-                    + f"`{spam_message}`",
-                )
-    elif BOTLOG:
-        if event.is_private:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#DELAYSPAM\n"
-                + f"Delay Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with delay {sleeptimet} seconds and with {counter} messages of \n"
-                + f"`{spam_message}`",
-            )
-        else:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#DELAYSPAM\n"
-                + f"Delay spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) chat with delay {sleeptimet} seconds and with {counter} messages of \n"
-                + f"`{spam_message}`",
-            )
 
 
 @rthon_bot.rthon_cmd(
-    pattern="تكرار ميديا ([\s\S]*)",
-    command=("تكرار ميديا", plugin_category),
+    pattern=r"(?:تكرار الرساله|تكرار الرسالة|تكرار|سبام)(?:\s+([\s\S]*))?$",
+    command=("تكرار", plugin_category),
     info={
-        "header": "Floods the text in the chat !! with given number of times.",
-        "description": "Sends the replied media/message <count> times !! in the chat.",
-        "note": "To stop the spam after starting it use '{tr}end spam' cmd.",
-        "usage": ["{tr}spam <count> <text>", "{tr}spam <count> reply to message"],
-        "examples": "{tr}spam 10 hi",
+        "header": "تكرار الرسالة بالعدد والوقت (مع دعم الإيقاف الفوري)",
+        "الاستخدام": [
+            "{tr}تكرار <العدد> <الوقت> <النص>",
+            "{tr}تكرار <العدد> <الوقت> (بالرد على رسالة)",
+            "{tr}ايقاف تكرار",
+        ],
+        "مثال": ["{tr}تكرار 10 2 السلام عليكم", "{tr}تكرار 5 1m تذكير"],
     },
 )
-async def spammer(event):
-    "Floods the text in the chat !!"
-    sandy = await event.get_reply_message()
-    zed = ("".join(event.text.split(maxsplit=1)[1:])).split(" ", 1)
-    try:
-        counter = int(zed[0])
-    except Exception:
-        return await edit_delete(
-            event, "__Use proper syntax to spam. For syntax refer help menu.__"
+async def repeat_cmd(event):
+    raw = (event.pattern_match.group(1) or "").strip()
+    if raw.startswith(("ميديا", "ملصق")):
+        return
+    reply = await event.get_reply_message()
+    if not raw:
+        return await edit_or_reply(
+            event,
+            "<b>🔁 طريقة استخدام أمر التكرار بالعدد والوقت</b>\n"
+            "<blockquote>• بنص مباشر: <code>.تكرار 10 2 السلام عليكم</code>\n"
+            "• بالرد على رسالة أو ميديا: <code>.تكرار 10 2</code>\n"
+            "• الرقم الأول = العدد، الرقم الثاني = الوقت (ثوانٍ أو 1m دقائق)\n"
+            "• للإيقاف الفوري: <code>.ايقاف تكرار</code> أو <code>.ايقاف تكرار الكل</code></blockquote>",
+            parse_mode="html",
         )
-    if counter > 50:
-        sleeptimet = 0.5
-        sleeptimem = 1
+
+    parts = raw.split(maxsplit=2)
+    if len(parts) < 2:
+        return await edit_delete(
+            event,
+            "❌ صيغة غير مكتملة. مثال: `.تكرار 5 2 مرحبا`",
+        )
+
+    # يدعم الصيغة المطلوبة: <العدد> <الوقت> [النص]
+    # وإذا كتب المستخدم كسر عشري أولاً مثل .تكرار 0.5 10 هلا يتعرف عليه تلقائياً
+    first_tok, second_tok = parts[0], parts[1]
+    text_msg = parts[2].strip() if len(parts) >= 3 else ""
+
+    if first_tok.isdigit() and _parse_duration(second_tok) is not None:
+        count = max(1, min(500, int(first_tok)))
+        delay = _parse_duration(second_tok)
+    elif _parse_duration(first_tok) is not None and second_tok.isdigit():
+        delay = _parse_duration(first_tok)
+        count = max(1, min(500, int(second_tok)))
     else:
-        sleeptimet = 0.1
-        sleeptimem = 0.3
-    await event.delete()
-    addgvar("spamwork", True)
-    await spam_function(event, sandy, zed, sleeptimem, sleeptimet)
+        return await edit_delete(
+            event,
+            "❌ تأكد من كتابة العدد والوقت بشكل صحيح. مثال: `.تكرار 10 2 السلام عليكم`",
+        )
+
+    if delay is None or delay < 0.3:
+        return await edit_delete(event, "❌ أقل وقت مسموح بين الرسائل هو `0.3` ثانية.")
+
+    if not text_msg and not reply:
+        return await edit_delete(event, "❌ اكتب النص بعد العدد والوقت أو رد على رسالة لتكرارها.")
+
+    chat_id = event.chat_id
+    try:
+        await event.delete()
+    except Exception:
+        pass
+
+    addgvar("spamwork", "true")
+
+    async def _worker():
+        for _ in range(count):
+            if gvarstatus("spamwork") is None:
+                break
+            try:
+                if text_msg:
+                    await event.client.send_message(chat_id, text_msg)
+                elif reply and reply.media:
+                    sent = await event.client.send_file(chat_id, reply.media, caption=reply.text or "")
+                    await _rthonutils.unsavegif(event, sent)
+                elif reply and reply.text:
+                    await event.client.send_message(chat_id, reply.text)
+            except FloodWaitError as fw:
+                await asyncio.sleep(fw.seconds + 3)
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                break
+            await asyncio.sleep(delay)
+
+    task = asyncio.create_task(_worker())
+    _REPEAT_TASKS.setdefault(chat_id, []).append(task)
 
 
 @rthon_bot.rthon_cmd(
-    pattern="تكرار ملصق$",
+    pattern=r"(?:ايقاف|إيقاف|انهاء|إنهاء|الغاء|إلغاء)\s+(?:تكرار|التكرار|سبام|السبام)(?:\s+(الكل))?$",
+    command=("ايقاف تكرار", plugin_category),
+    info={"header": "إيقاف التكرار فوراً في الدردشة الحالية أو في كل الدردشات", "usage": "{tr}ايقاف تكرار"},
+)
+async def stop_repeat_cmd(event):
+    stop_all = bool(event.pattern_match.group(1))
+    stopped = 0
+    if stop_all:
+        delgvar("spamwork")
+        for tasks in list(_REPEAT_TASKS.values()):
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+                    stopped += 1
+        _REPEAT_TASKS.clear()
+    else:
+        tasks = _REPEAT_TASKS.pop(event.chat_id, [])
+        for t in tasks:
+            if not t.done():
+                t.cancel()
+                stopped += 1
+        if _active_repeat_count() == 0:
+            delgvar("spamwork")
+
+    await edit_or_reply(
+        event,
+        f"<b>⏹️ تم إيقاف التكرار بنجاح</b>\n"
+        f"<blockquote>• المهام التي تم إيقافها: <code>{stopped}</code></blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"تكرار ميديا ([\s\S]*)",
+    command=("تكرار ميديا", plugin_category),
+    info={"header": "تكرار ميديا أو رسالة بالرد بعدد محدد", "usage": "{tr}تكرار ميديا <العدد> [نص]"},
+)
+async def media_spammer(event):
+    sandy = await event.get_reply_message()
+    raw_args = (event.pattern_match.group(1) or "").strip().split(" ", 1)
+    try:
+        counter = int(raw_args[0])
+    except Exception:
+        return await edit_delete(event, "❌ اكتب العدد بشكل صحيح. مثال: `.تكرار ميديا 5` بالرد.")
+    sleeptimet = 0.5 if counter > 50 else 0.2
+    sleeptimem = 1.0 if counter > 50 else 0.5
+    await event.delete()
+    addgvar("spamwork", "true")
+    task = asyncio.create_task(spam_function(event, sandy, raw_args, sleeptimem, sleeptimet))
+    _REPEAT_TASKS.setdefault(event.chat_id, []).append(task)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"تكرار ملصق$",
     command=("تكرار ملصق", plugin_category),
-    info={
-        "header": "To spam the chat with stickers.",
-        "description": "To spam chat with all stickers in that replied message sticker pack.",
-        "usage": "{tr}تكرار ملصق",
-    },
+    info={"header": "إرسال جميع ملصقات الحزمة بالرد على ملصق", "usage": "{tr}تكرار ملصق"},
 )
 async def stickerpack_spam(event):
-    "To spam the chat with stickers."
     reply = await event.get_reply_message()
-    if not reply or media_type(reply) is None or media_type(reply) != "Sticker":
-        return await edit_delete(
-            event, "`reply to any sticker to send all stickers in that pack`"
-        )
-    pass
+    if not reply or media_type(reply) != "Sticker":
+        return await edit_delete(event, "`رد على أي ملصق لإرسال حزمة الملصقات كاملة.`")
     try:
         stickerset_attr = reply.document.attributes[1]
-        rthon_event = await edit_or_reply(
-            event, "`Fetching details of the sticker pack, please wait..`"
-        )
-    except BaseException:
-        await edit_delete(event, "`This is not a sticker. Reply to a sticker.`", 5)
-        return
+        rthon_event = await edit_or_reply(event, "`جاري جلب حزمة الملصقات...`")
+    except Exception:
+        return await edit_delete(event, "`الرسالة المرد عليها ليست ملصقاً صالحاً.`", 5)
     try:
         get_stickerset = await event.client(
             GetStickerSetRequest(
@@ -178,143 +259,51 @@ async def stickerpack_spam(event):
                 hash=0,
             )
         )
+        reqd_sticker_set = await event.client(
+            functions.messages.GetStickerSetRequest(
+                stickerset=types.InputStickerSetShortName(short_name=get_stickerset.set.short_name),
+                hash=0,
+            )
+        )
     except Exception:
-        return await edit_delete(
-            rthon_event,
-            "`I guess this sticker is not part of any pack so i cant kang this sticker pack try kang for this sticker`",
-        )
-    pass
-    reqd_sticker_set = await event.client(
-        functions.messages.GetStickerSetRequest(
-            stickerset=types.InputStickerSetShortName(
-                short_name=f"{get_stickerset.set.short_name}"
-            ),
-            hash=0,
-        )
-    )
-    addgvar("spamwork", True)
+        return await edit_delete(rthon_event, "`تعذر جلب حزمة هذا الملصق.`")
+
+    addgvar("spamwork", "true")
     for m in reqd_sticker_set.documents:
         if gvarstatus("spamwork") is None:
             return
         await event.client.send_file(event.chat_id, m)
         await asyncio.sleep(0.7)
     await rthon_event.delete()
-    if BOTLOG:
-        if event.is_private:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#SPSPAM\n"
-                + f"Sticker Pack Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with pack ",
-            )
-        else:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#SPSPAM\n"
-                + f"Sticker Pack Spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) chat with pack",
-            )
-        await event.client.send_file(BOTLOG_CHATID, reqd_sticker_set.documents[0])
 
 
 @rthon_bot.rthon_cmd(
-    pattern="cspam ([\s\S]*)",
+    pattern=r"cspam ([\s\S]*)",
     command=("cspam", plugin_category),
-    info={
-        "header": "Spam the text letter by letter",
-        "description": "Spam the chat with every letter in given text as new message.",
-        "usage": "{tr}cspam <text>",
-        "examples": "{tr}cspam RTHON",
-    },
+    info={"header": "تكرار النص حرفاً بحرف", "usage": "{tr}cspam <text>"},
 )
-async def tmeme(event):
-    "Spam the text letter by letter."
-    cspam = str("".join(event.text.split(maxsplit=1)[1:]))
-    message = cspam.replace(" ", "")
+async def cspam_cmd(event):
+    message = (event.pattern_match.group(1) or "").replace(" ", "")
     await event.delete()
-    addgvar("spamwork", True)
+    addgvar("spamwork", "true")
     for letter in message:
         if gvarstatus("spamwork") is None:
             return
         await event.respond(letter)
-    if BOTLOG:
-        if event.is_private:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#CSPAM\n"
-                + f"Letter Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with : `{message}`",
-            )
-        else:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#CSPAM\n"
-                + f"Letter Spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) chat with : `{message}`",
-            )
+        await asyncio.sleep(0.3)
 
 
 @rthon_bot.rthon_cmd(
-    pattern="wspam ([\s\S]*)",
+    pattern=r"wspam ([\s\S]*)",
     command=("wspam", plugin_category),
-    info={
-        "header": "Spam the text word by word.",
-        "description": "Spams the chat with every word in given text as new message.",
-        "usage": "{tr}wspam <text>",
-        "examples": "{tr}wspam I am using rthon",
-    },
+    info={"header": "تكرار النص كلمة بكلمة", "usage": "{tr}wspam <text>"},
 )
-async def tmeme(event):
-    "Spam the text word by word"
-    wspam = str("".join(event.text.split(maxsplit=1)[1:]))
-    message = wspam.split()
+async def wspam_cmd(event):
+    words = (event.pattern_match.group(1) or "").split()
     await event.delete()
-    addgvar("spamwork", True)
-    for word in message:
+    addgvar("spamwork", "true")
+    for word in words:
         if gvarstatus("spamwork") is None:
             return
         await event.respond(word)
-    if BOTLOG:
-        if event.is_private:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#WSPAM\n"
-                + f"Word Spam was executed successfully in [User](tg://user?id={event.chat_id}) chat with : `{message}`",
-            )
-        else:
-            await event.client.send_message(
-                BOTLOG_CHATID,
-                "#WSPAM\n"
-                + f"Word Spam was executed successfully in {get_display_name(await event.get_chat())}(`{event.chat_id}`) chat with : `{message}`",
-            )
-
-
-@rthon_bot.rthon_cmd(
-    pattern="(تكرار|سبام) ([\s\S]*)",
-    command=("تكرار", plugin_category),
-    info={
-        "header": "To spam the chat with count number of times with given text and given delay sleep time.",
-        "description": "For example if you see this dspam 2 10 hi. Then you will send 10 hi text messages with 2 seconds gap between each message.",
-        "usage": [
-            "{tr}تكرار <الوقت بالثواني> <العدد> <النص>",
-            "{tr}سبام <الوقت بالثواني> <العدد> <النص>",
-        ],
-        "examples": ["{tr}تكرار 2 10 هلووو", "{tr}سبام 2 10 هلووو"],
-    },
-)
-async def spammer(event):
-    "To spam with custom sleep time between each message"
-    reply = await event.get_reply_message()
-    input_str = "".join(event.text.split(maxsplit=1)[1:]).split(" ", 2)
-    try:
-        sleeptimet = sleeptimem = float(input_str[0])
-    except Exception:
-        return await edit_delete(
-            event, "__Use proper syntax to spam. For syntax refer help menu.__"
-        )
-    zed = input_str[1:]
-    try:
-        int(zed[0])
-    except Exception:
-        return await edit_delete(
-            event, "__Use proper syntax for delay spam. For syntax refer help menu.__"
-        )
-    await event.delete()
-    addgvar("spamwork", True)
-    await spam_function(event, reply, zed, sleeptimem, sleeptimet, DelaySpam=True)
+        await asyncio.sleep(0.3)

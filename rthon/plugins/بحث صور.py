@@ -1,73 +1,109 @@
-# image search for RTHON
-import os
-import shutil
+# -*- coding: utf-8 -*-
+"""
+777 RTHON — Fast Multi-Source Image Search Plugin (.صور)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import html
+import io
 
 from telethon.errors.rpcerrorlist import MediaEmptyError
 
 from rthon import rthon_bot
-
 from ..core.managers import edit_or_reply
-from ..helpers.google_image_download import googleimagesdownload
+from ..helpers.google_image_download import download_image_bytes, search_image_urls
 from ..helpers.utils import reply_id
 
 plugin_category = "البحث"
 
 
 @rthon_bot.rthon_cmd(
-    pattern="صور(?: |$)(\d*)? ?([\s\S]*)",
+    pattern=r"(?:صور|صورة|صوره)(?:\s+([\s\S]+))?$",
     command=("صور", plugin_category),
     info={
-        "header": "لـ بحـث الصـور مـن جـوجــل",
-        "الاسـتخـدام": ["{tr}صور <1-10> <query>", "{tr}صور <query>"],
-        "مثــال": [
-            "{tr}صور 10 قطط",
-            "{tr}صور قطط",
-            "{tr}صور 7 قطط",
-        ],
+        "header": "للبحث عن الصور وتحميلها فوراً (حتى 10 صور)",
+        "الاستخدام": ["{tr}صور <كلمة البحث>", "{tr}صور <العدد> <كلمة البحث>", "{tr}صور <كلمة البحث> <العدد>"],
+        "مثال": ["{tr}صور سيارات", "{tr}صور 5 انمي", "{tr}صور قطط 4"],
     },
 )
 async def img_sampler(event):
-    "لـ بحـث الصـور مـن جـوجــل"
     reply_to_id = await reply_id(event)
-    if event.is_reply and not event.pattern_match.group(2):
-        query = await event.get_reply_message()
-        query = str(query.message)
-    else:
-        query = str(event.pattern_match.group(2))
-    if not query:
+    raw = (event.pattern_match.group(1) or "").strip()
+
+    if not raw and event.is_reply:
+        rep = await event.get_reply_message()
+        raw = (rep.text or "").strip() if rep else ""
+
+    if not raw:
         return await edit_or_reply(
-            event, "**╮ الرد ﮼؏ الرسالـٓھہ للبحث او ضعها مع الامر𓅫╰**"
+            event,
+            "<b>🖼️ طريقة استخدام أمر الصور</b>\n"
+            "<blockquote>• اكتب: <code>.صور سيارات</code>\n"
+            "• أو حدد العدد (1-10): <code>.صور 5 انمي</code> أو <code>.صور انمي 5</code>\n"
+            "• أو بالرد على نص بأمر <code>.صور</code></blockquote>",
+            parse_mode="html",
         )
-    cat = await edit_or_reply(event, "**╮ ❐ جـاري البحث عن 3 صـور افتراضياً...او استخدم .صور + عدد + اسم  𓅫╰**")
-    if event.pattern_match.group(1) != "":
-        lim = int(event.pattern_match.group(1))
-        if lim > 10:
-            lim = int(10)
-        if lim <= 0:
-            lim = int(1)
+
+    parts = raw.split()
+    lim = 4
+    if len(parts) >= 2 and parts[0].isdigit():
+        lim = max(1, min(10, int(parts[0])))
+        query = " ".join(parts[1:])
+    elif len(parts) >= 2 and parts[-1].isdigit():
+        lim = max(1, min(10, int(parts[-1])))
+        query = " ".join(parts[:-1])
     else:
-        lim = int(3)
-    response = googleimagesdownload()
-    # creating list of arguments
-    arguments = {
-        "keywords": query.replace(",", " "),
-        "limit": lim,
-        "format": "jpg",
-        "no_directory": "no_directory",
-    }
-    # passing the arguments to the function
+        query = raw
+
+    status_msg = await edit_or_reply(
+        event,
+        f"🔎 <b>جاري البحث عن {lim} صور لـ:</b> <code>{html.escape(query)}</code> ...",
+        parse_mode="html",
+    )
+
+    urls = await asyncio.to_thread(search_image_urls, query, lim)
+    if not urls:
+        return await status_msg.edit(
+            "❌ <b>لم يتم العثور على صور لهذه الكلمة.</b>\n"
+            "<blockquote>جرّب كلمة بحث أبسط أو بالإنجليزية.</blockquote>",
+            parse_mode="html",
+        )
+
+    files: list[io.BytesIO] = []
+    for u in urls:
+        if len(files) >= lim:
+            break
+        raw_bytes = await asyncio.to_thread(download_image_bytes, u)
+        if raw_bytes:
+            bio = io.BytesIO(raw_bytes)
+            bio.name = f"rthon_img_{len(files) + 1}.jpg"
+            files.append(bio)
+
+    if not files:
+        return await status_msg.edit(
+            "❌ <b>تعذر تحميل الصور من المصدر حالياً، حاول مرة أخرى.</b>",
+            parse_mode="html",
+        )
+
+    caption = f"🖼️ <b>نتائج البحث عن:</b> <code>{html.escape(query)}</code> ({len(files)} صور)"
     try:
-        paths = response.download(arguments)
-    except Exception as e:
-        return await cat.edit(f"**- خطــأ**: \n`{e}`")
-    lst = paths[0][query.replace(",", " ")]
-    try:
-        await event.client.send_file(event.chat_id, lst, reply_to=reply_to_id)
+        await event.client.send_file(
+            event.chat_id,
+            files,
+            caption=caption,
+            reply_to=reply_to_id,
+            parse_mode="html",
+        )
     except MediaEmptyError:
-        for i in lst:
+        for fobj in files:
             try:
-                await event.client.send_file(event.chat_id, i, reply_to=reply_to_id)
+                fobj.seek(0)
+                await event.client.send_file(event.chat_id, fobj, reply_to=reply_to_id)
             except MediaEmptyError:
                 pass
-    shutil.rmtree(os.path.dirname(os.path.abspath(lst[0])))
-    await cat.delete()
+    try:
+        await status_msg.delete()
+    except Exception:
+        pass

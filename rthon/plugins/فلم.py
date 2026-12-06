@@ -9,7 +9,20 @@ try:
     from justwatch import JustWatch, justwatchapi
 except ImportError:
     JustWatch = justwatchapi = None
-from pySmartDL import SmartDL
+try:
+    from pySmartDL import SmartDL
+except ImportError:
+    import urllib.request as _ureq
+    class SmartDL:
+        def __init__(self, url, dest, progress_bar=False):
+            self._url = url
+            self._dest = dest
+            self._done = False
+        def start(self, blocking=False):
+            _ureq.urlretrieve(self._url, self._dest)
+            self._done = True
+        def isFinished(self):
+            return self._done
 
 from rthon import rthon_bot
 

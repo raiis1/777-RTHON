@@ -5,11 +5,21 @@ import string
 from datetime import datetime
 
 from PIL import Image
-from telegraph import Telegraph, exceptions, upload_file
+try:
+    from telegraph import Telegraph, exceptions, upload_file
+except Exception:
+    Telegraph = None
+    upload_file = None
+    class exceptions:
+        class TelegraphException(Exception):
+            pass
 from telethon.errors.rpcerrorlist import YouBlockedUserError
 from telethon.tl.functions.contacts import UnblockRequest as unblock
 from telethon.utils import get_display_name
-from urlextract import URLExtract
+try:
+    from urlextract import URLExtract
+except Exception:
+    URLExtract = None
 
 from ..Config import Config
 from ..core.logger import logging
@@ -21,10 +31,19 @@ LOGS = logging.getLogger(__name__)
 
 plugin_category = "الخدمات"
 
-extractor = URLExtract()
-telegraph = Telegraph()
-r = telegraph.create_account(short_name=Config.TELEGRAPH_SHORT_NAME)
-auth_url = r["auth_url"]
+extractor = URLExtract() if URLExtract else None
+telegraph = None
+auth_url = ""
+
+def _ensure_telegraph():
+    global telegraph, auth_url
+    if Telegraph is None:
+        return None
+    if telegraph is None:
+        telegraph = Telegraph()
+        r = telegraph.create_account(short_name=Config.TELEGRAPH_SHORT_NAME)
+        auth_url = r.get("auth_url", "")
+    return telegraph
 
 
 def resize_image(image):
@@ -54,6 +73,8 @@ def resize_image(image):
 async def _(event):
     "To get telegraph link."
     rthon_event = await edit_or_reply(event, "** ⪼ جاري المعالجه ༗...**")
+    if _ensure_telegraph() is None:
+        return await rthon_event.edit("❌ مكتبة `telegraph` غير مثبتة في السيرفر.")
     if BOTLOG:
         await event.client.send_message(
             BOTLOG_CHATID,
