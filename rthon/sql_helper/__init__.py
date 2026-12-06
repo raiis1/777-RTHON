@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.x database engine for 777 RTHON (@TRalls | Dev: @QQCQQC)."""
+"""SQLAlchemy 2.x database engine for 777 RTHON (@Source_R777 | Dev: @QQCQQC)."""
 from __future__ import annotations
 from pathlib import Path
 from sqlalchemy import create_engine
