@@ -1,4 +1,7 @@
-from html_telegraph_poster import TelegraphPoster
+try:
+    from html_telegraph_poster import TelegraphPoster
+except ImportError:
+    TelegraphPoster = None
 
 
 def media_type(message):

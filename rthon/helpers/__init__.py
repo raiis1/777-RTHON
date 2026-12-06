@@ -1,23 +1,18 @@
 from . import fonts
 from . import memeshelper as catmemes
 from .aiohttp_helper import AioHttp
+from .progress import *
+from .tools import *
 from .utils import *
-
-flag = True
-check = 0
-while flag:
+from .utils import _format, _rthontools, _rthonutils
+for _m in ('functions', 'chatbot', 'memeifyhelpers'):
     try:
-        from .chatbot import *
-        from .functions import *
-        from .memeifyhelpers import *
-        from .progress import *
-        from .qhelper import process
-        from .tools import *
-        from .utils import _rthontools, _rthonutils, _format
-
-        break
-    except ModuleNotFoundError as e:
-        install_pip(e.name)
-        check += 1
-        if check > 5:
-            break
+        _mod = __import__(f'{__name__}.{_m}', fromlist=['*'])
+        for _k in dir(_mod):
+            if not _k.startswith('_'): globals()[_k] = getattr(_mod, _k)
+    except Exception:
+        pass
+try:
+    from .qhelper import process
+except Exception:
+    process = None
