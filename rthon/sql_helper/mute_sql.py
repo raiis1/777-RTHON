@@ -1,5 +1,5 @@
 try:
-    from . import BASE, SESSION
+    from . import BASE, ENGINE, SESSION
 except ImportError as e:
     raise Exception("Hello!") from e
 from sqlalchemy import Column, String
@@ -15,7 +15,8 @@ class Mute(BASE):
         self.chat_id = str(chat_id)
 
 
-Mute.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Mute.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_muted(sender, chat_id):

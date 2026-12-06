@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Bot_Starters(BASE):
@@ -17,7 +17,8 @@ class Bot_Starters(BASE):
         self.username = username
 
 
-Bot_Starters.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Bot_Starters.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def add_starter_to_db(

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Numeric, String
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class forceSubscribe(BASE):
@@ -13,7 +13,8 @@ class forceSubscribe(BASE):
         self.channel = channel
 
 
-forceSubscribe.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    forceSubscribe.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def fs_settings(chat_id):

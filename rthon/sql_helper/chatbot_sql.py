@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class ChatBot(BASE):
@@ -30,7 +30,8 @@ class ChatBot(BASE):
         )
 
 
-ChatBot.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    ChatBot.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_added(chat_id, user_id):

@@ -1,5 +1,5 @@
 try:
-    from . import BASE, SESSION
+    from . import BASE, ENGINE, SESSION
 except ImportError as e:
     raise AttributeError from e
 
@@ -20,7 +20,8 @@ class JoinWelcome(BASE):
         self.f_mesg_id = f_mesg_id
 
 
-JoinWelcome.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    JoinWelcome.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def getwelcome(chat_id):

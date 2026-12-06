@@ -1,12 +1,12 @@
 # TRalls
 # Copyright (C) 2022 TRalls . All Rights Reserved
 #
-# This file is a part of < https://github.com/TRalls/777-RTHON/ >
+# This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
-# <https://github.com/TRalls/777-RTHON/blob/main/LICENSE>.
+# <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 from sqlalchemy import Column, String, Boolean
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 
@@ -79,9 +79,11 @@ class Restrictions(BASE):
 # For those who faced database error, Just uncomment the
 # line below and run bot for 1 time & remove that line!
 
-Permissions.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Permissions.__table__.create(bind=ENGINE, checkfirst=True)
 # Permissions.__table__.drop()
-Restrictions.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Restrictions.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 

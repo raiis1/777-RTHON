@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Bot_Users(BASE):
@@ -25,7 +25,8 @@ class Bot_Users(BASE):
         self.result_id = result_id
 
 
-Bot_Users.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Bot_Users.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def add_user_to_db(message_id, first_name, chat_id, reply_id, logger_id, result_id):

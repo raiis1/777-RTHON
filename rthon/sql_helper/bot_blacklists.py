@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Bot_BlackList(BASE):
@@ -22,7 +22,8 @@ class Bot_BlackList(BASE):
         return "<BL %s>" % self.chat_id
 
 
-Bot_BlackList.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Bot_BlackList.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def add_user_to_bl(

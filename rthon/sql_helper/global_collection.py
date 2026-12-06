@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Column, PickleType, UnicodeText, distinct, func
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Cat_GlobalCollection(BASE):
@@ -28,7 +28,8 @@ class Cat_GlobalCollection(BASE):
         )
 
 
-Cat_GlobalCollection.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Cat_GlobalCollection.__table__.create(bind=ENGINE, checkfirst=True)
 
 CAT_GLOBALCOLLECTION = threading.RLock()
 

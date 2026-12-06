@@ -1,5 +1,5 @@
 try:
-    from . import BASE, SESSION
+    from . import BASE, ENGINE, SESSION
 except ImportError as e:
     raise AttributeError from e
 from sqlalchemy import Column, String, UnicodeText
@@ -15,7 +15,8 @@ class Globals(BASE):
         self.value = value
 
 
-Globals.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Globals.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def gvarstatus(variable):

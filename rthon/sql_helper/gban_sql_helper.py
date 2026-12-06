@@ -14,7 +14,7 @@ credits to @mrconfused and @sandy1709
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from sqlalchemy import Column, String
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class GBan(BASE):
@@ -27,7 +27,8 @@ class GBan(BASE):
         self.reason = reason
 
 
-GBan.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    GBan.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_gbanned(chat_id):

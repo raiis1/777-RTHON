@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Column, String, UnicodeText, distinct, func
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class CatGloballist(BASE):
@@ -25,7 +25,8 @@ class CatGloballist(BASE):
         )
 
 
-CatGloballist.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    CatGloballist.__table__.create(bind=ENGINE, checkfirst=True)
 
 CATGLOBALLIST_INSERTION_LOCK = threading.RLock()
 

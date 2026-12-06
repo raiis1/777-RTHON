@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Boolean, Column, Integer, String, UnicodeText, distinct, func
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Warns(BASE):
@@ -39,8 +39,10 @@ class WarnSettings(BASE):
         return "<{} has {} possible warns.>".format(self.chat_id, self.warn_limit)
 
 
-Warns.__table__.create(checkfirst=True)
-WarnSettings.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Warns.__table__.create(bind=ENGINE, checkfirst=True)
+if ENGINE is not None:
+    WarnSettings.__table__.create(bind=ENGINE, checkfirst=True)
 
 WARN_INSERTION_LOCK = threading.RLock()
 WARN_SETTINGS_LOCK = threading.RLock()

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Numeric, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Filter(BASE):
@@ -24,7 +24,8 @@ class Filter(BASE):
         )
 
 
-Filter.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Filter.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def get_filter(chat_id, keyword):

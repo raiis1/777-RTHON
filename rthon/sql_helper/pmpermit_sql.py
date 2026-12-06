@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class PmPermit_Sql(BASE):
@@ -19,7 +19,8 @@ class PmPermit_Sql(BASE):
         self.reason = reason
 
 
-PmPermit_Sql.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    PmPermit_Sql.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def approve(user_id, first_name, date, username, reason):

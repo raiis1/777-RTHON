@@ -1,5 +1,5 @@
 try:
-    from . import BASE, SESSION
+    from . import BASE, ENGINE, SESSION
 except ImportError as e:
     raise Exception("Hello!") from e
 
@@ -14,7 +14,8 @@ class GMute(BASE):
         self.sender = str(sender)
 
 
-GMute.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    GMute.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_gmuted(sender_id):

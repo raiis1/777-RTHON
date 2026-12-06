@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Numeric
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class NOLogPMs(BASE):
@@ -11,7 +11,8 @@ class NOLogPMs(BASE):
         self.chat_id = chat_id
 
 
-NOLogPMs.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    NOLogPMs.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_approved(chat_id):

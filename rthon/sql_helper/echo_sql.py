@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Echos(BASE):
@@ -30,7 +30,8 @@ class Echos(BASE):
         )
 
 
-Echos.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Echos.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def is_echo(chat_id, user_id):

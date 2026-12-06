@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Numeric, UnicodeText
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class Note(BASE):
@@ -15,7 +15,8 @@ class Note(BASE):
         self.f_mesg_id = f_mesg_id
 
 
-Note.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    Note.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def get_note(keyword):

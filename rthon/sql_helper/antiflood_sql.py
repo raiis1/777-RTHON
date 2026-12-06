@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Column, Integer, String
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 DEF_COUNT = 0
 DEF_LIMIT = 0
@@ -23,7 +23,8 @@ class FloodControl(BASE):
         return "<flood control for %s>" % self.chat_id
 
 
-FloodControl.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    FloodControl.__table__.create(bind=ENGINE, checkfirst=True)
 
 INSERTION_LOCK = threading.RLock()
 

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, Text
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class GoogleDriveCreds(BASE):
@@ -12,7 +12,8 @@ class GoogleDriveCreds(BASE):
         self.user = user
 
 
-GoogleDriveCreds.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    GoogleDriveCreds.__table__.create(bind=ENGINE, checkfirst=True)
 
 
 def save_credentials(user, credentials):

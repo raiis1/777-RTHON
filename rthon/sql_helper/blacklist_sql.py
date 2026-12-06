@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Column, String, UnicodeText, distinct, func
 
-from . import BASE, SESSION
+from . import BASE, ENGINE, SESSION
 
 
 class BlackListFilters(BASE):
@@ -25,7 +25,8 @@ class BlackListFilters(BASE):
         )
 
 
-BlackListFilters.__table__.create(checkfirst=True)
+if ENGINE is not None:
+    BlackListFilters.__table__.create(bind=ENGINE, checkfirst=True)
 
 BLACKLIST_FILTER_INSERTION_LOCK = threading.RLock()
 
