@@ -179,7 +179,7 @@ class RthonClient(TelegramClient):
                         pastelink = await paste_message(
                             ftext, pastetype="s", markdown=False
                         )
-                        link = "[777 | TRalls](tg://user?id=5773122107)"
+                        link = "[@QQCQQC | @TRalls](https://t.me/QQCQQC)"
                         text = (
                             "**✘ تقـريـر خطـأ TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 ✘**\n\n"
                             + "- يمكنك الإبـلاغ عن هـذا الخطـأ .. "
@@ -301,7 +301,7 @@ class RthonClient(TelegramClient):
                             ftext, pastetype="s", markdown=False
                         )
                         text = "**✘ تقـريـر خطـأ TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 ✘**\n\n"
-                        link = "[777 | TRalls](tg://user?id=5773122107)"
+                        link = "[@QQCQQC | @TRalls](https://t.me/QQCQQC)"
                         text += "- يمكنك الإبـلاغ عن هـذا الخطـأ .. "
                         text += f"- فقط قم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس {link}.\n"
                         text += (
