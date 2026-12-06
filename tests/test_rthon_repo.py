@@ -1,4 +1,4 @@
-"""Automated verification suite for 777 RTHON (TRalls Edition | Dev: 5773122107)."""
+"""Automated verification suite for 777 RTHON (@Source_R777 Edition | Dev: @QQCQQC)."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def test_zero_legacy_branding_or_backdoors_in_runtime_code() -> None:
         re.compile(r"async def aexec\("),
     ]
     hits = []
-    for folder in ["rthon", "TRalls"]:
+    for folder in ["rthon", "Source_R777"]:
         for pf in (REPO_ROOT / folder).rglob("*.py"):
             txt = pf.read_text(encoding="utf-8", errors="replace")
             for pat in forbidden:
@@ -63,12 +63,12 @@ def test_custom_tralls_777_branding_assets_exist() -> None:
 def test_exclusive_developer_id_and_channel_configured() -> None:
     startup = (REPO_ROOT / "rthon/utils/startup.py").read_text(encoding="utf-8")
     assert "DEV = 5773122107" in startup
-    assert "@TRalls" in startup
+    assert "@Source_R777" in startup
     assert "@zedthon" not in startup
 
     env_ex = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
     assert "OWNER_ID=5773122107" in env_ex
-    assert "TELEGRAPH_SHORT_NAME=TRalls" in env_ex
+    assert "TELEGRAPH_SHORT_NAME=Source_R777" in env_ex
 
 
 def test_safe_ast_calculator_no_exec_and_works() -> None:
