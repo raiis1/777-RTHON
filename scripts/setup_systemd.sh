@@ -8,7 +8,7 @@ mkdir -p "$UNIT_DIR"
 
 cat > "$UNIT_DIR/rthon.service" <<EOF
 [Unit]
-Description=777 RTHON (TRalls Edition) Telegram Service
+Description=777 RTHON (@Source_R777 Edition) Telegram Service
 After=network-online.target
 Wants=network-online.target
 

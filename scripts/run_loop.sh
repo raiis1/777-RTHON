@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 
-# Internal 24/7 auto-restart watchdog for 777 RTHON (TRalls Edition)
+# Internal 24/7 auto-restart watchdog for 777 RTHON (@Source_R777 Edition)
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 mkdir -p logs data
@@ -18,7 +18,7 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 
 while true; do
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting 777 RTHON (@TRalls)..." >> "$LOG_FILE"
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting 777 RTHON (@Source_R777)..." >> "$LOG_FILE"
     "$PROJECT_DIR/.venv/bin/python" -m rthon >> "$LOG_FILE" 2>&1
     EXIT_CODE=$?
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Process exited with code $EXIT_CODE. Restarting in 8s..." >> "$LOG_FILE"

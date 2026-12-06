@@ -4,7 +4,7 @@ set -u
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 
-echo "=== 777 RTHON (@TRalls) Status ==="
+echo "=== 777 RTHON (@Source_R777) Status ==="
 if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet rthon.service 2>/dev/null; then
     echo "Mode: systemd (ACTIVE)"
 elif command -v screen >/dev/null 2>&1 && screen -list | grep -q "\.rthon777\s"; then

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ==============================================================================
-# 777 RTHON (TRalls Edition) — Local Linux / VPS Installer
-# Repo: https://github.com/raiis1/777-RTHON | Dev: 5773122107 | Channel: @TRalls
+# 777 RTHON (@Source_R777 Edition) — Local Linux / VPS Installer
+# Repo: https://github.com/raiis1/777-RTHON | Dev: @QQCQQC | Channel: @Source_R777
 # ==============================================================================
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
