@@ -67,6 +67,7 @@ SECTIONS = {
     16: ("التسلية الذكية والألعاب 🆕", ".نكتة • .لغز • .حقيقة • .مثل • .بيت_شعر • .دعاء • .صراحة • .جرأة • .لو_خيروك • .روليت • .عجلة_حظ • .توافق"),
     17: ("تفاعلات ورسوم بحر 777 🆕", ".بوسه • .عناق • .وردة • .نسافر • .نلعب • .زرافه • .هاك • .طيارة • .سيارة • .صاروخ • .قنبلة • .اسد • .فراشة • .طائر • .حصان • .فيل • .ديناصور • .تنين • .شلال • .نافورة • .نجوم • .بحر • .شمس • .برق • .قوس_قزح • .شمعة • .بالون • .كعكة • .هدية • .تاج • .علم • .روبوت • .زومبي • .ساحر • .جنية • .عملاق • .قزم • .تزلج • .دراجة"),
     18: ("أوامر إضافية وأسعار وملاحظات 🆕", ".عملة [مبلغ] [من] [إلى] • .ذهب • .ملاحظة [اسم] [نص] • .ملاحظاتي • .حذف_ملاحظة [اسم] • .تشفير_نص • .فك_تشفير • .اختيار [خيار1 | خيار2] • .تقييم [شيء] • .اقتباس [نص]"),
+    19: ("الذاتية التلقائية وإضافات بحر² 🆕", ".تفعيل الذاتيه • .تعطيل الذاتيه • .حالة الذاتيه • .اعادة_تشغيل • .احصائيات • .تنزيل • .حظر • .الغاء_حظر • .كتم • .فك_كتم • .طرد • .بث • .حاسبة • .كلمة_عشوائية • .حذف_رسائلي [عدد]"),
 }
 
 
@@ -92,7 +93,7 @@ def _buttons_page_2():
     return [
         [Button.inline("❿", data="rsec_10"), Button.inline("⓫", data="rsec_11"), Button.inline("⓬", data="rsec_12")],
         [Button.inline("⓭", data="rsec_13"), Button.inline("⓮", data="rsec_14"), Button.inline("⓯", data="rsec_15")],
-        [Button.inline("⓰", data="rsec_16"), Button.inline("⓱", data="rsec_17"), Button.inline("⓲", data="rsec_18")],
+        [Button.inline("⓰", data="rsec_16"), Button.inline("⓱", data="rsec_17"), Button.inline("⓲", data="rsec_18"), Button.inline("⓳", data="rsec_19")],
         [Button.inline("⇐ السابق", data="rpage_1")],
     ]
 
@@ -202,5 +203,5 @@ async def cmd_text_menu(event):
 async def cmd_menu_number(event):
     num = int(event.pattern_match.group(1))
     if num not in SECTIONS:
-        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م18`.")
+        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م19`.")
     await edit_or_reply(event, _format_section(num), parse_mode="html")
