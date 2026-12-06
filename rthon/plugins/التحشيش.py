@@ -26,7 +26,7 @@ async def ge(user, event):
     return user_obj
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 import random
 
@@ -35,9 +35,9 @@ from telethon import events
 
 @rthon_bot.rthon_cmd(pattern="رابط الحذف")
 async def _(zed):
-    await edit_or_reply (zed, "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - 𝘿𝙀𝙇𝙀𝙏𝙀](t.me/TRalls) 🗑♻️𓆪\n**𓍹━─━─━─━─𝟕𝟕𝟕─━─━─━─━𓍻**\n\n **✵│رابـط الحـذف ↬** https://telegram.org/deactivate \n\n\n **✵│بـوت الحـذف  ↬** @LC6BOT ")
+    await edit_or_reply (zed, "𓆰 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - 𝘿𝙀𝙇𝙀𝙏𝙀](t.me/Source_R777) 🗑♻️𓆪\n**𓍹━─━─━─━─𝟕𝟕𝟕─━─━─━─━𓍻**\n\n **✵│رابـط الحـذف ↬** https://telegram.org/deactivate \n\n\n **✵│بـوت الحـذف  ↬** @LC6BOT ")
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 @rthon_bot.rthon_cmd(pattern="رفع جلب(?: |$)(.*)")
 async def permalink(mention):
@@ -55,7 +55,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 @rthon_bot.rthon_cmd(pattern="رفع مرتي(?: |$)(.*)")
 async def permalink(mention):
@@ -73,7 +73,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 @rthon_bot.rthon_cmd(pattern="رفع تاج(?: |$)(.*)")
 async def permalink(mention):
@@ -87,7 +87,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
  
 @rthon_bot.rthon_cmd(pattern="رفع بكلبي(?: |$)(.*)")
 async def permalink(mention):
@@ -101,7 +101,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 @rthon_bot.rthon_cmd(pattern="رفع بقلبي(?: |$)(.*)")
 async def permalink(mention):
@@ -115,7 +115,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 @rthon_bot.rthon_cmd(pattern="رفع قلبي(?: |$)(.*)")
 async def permalink(mention):
@@ -129,7 +129,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
  
 @rthon_bot.rthon_cmd(pattern="رفع جريذي(?: |$)(.*)")
 async def permalink(mention):
@@ -147,7 +147,7 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 
 @rthon_bot.rthon_cmd(pattern="رفع فرخ(?: |$)(.*)")
@@ -166,10 +166,10 @@ async def permalink(mention):
     )
 
 
-########################  SOURCE ZED ~ BY: 777 (@TRalls)  ########################
+########################  SOURCE ZED ~ BY: 777 (@Source_R777)  ########################
 
 RTHON_THS_cmd = (
-    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 TRalls 𝗖𝗼𝗻𝗳𝗶𝗴 𝗩𝗮𝗿𝘀 - اوامـر التحشيش](t.me/TRalls) 𓆪\n\n"
+    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 777 RTHON 𝗖𝗼𝗻𝗳𝗶𝗴 𝗩𝗮𝗿𝘀 - اوامـر التحشيش](t.me/Source_R777) 𓆪\n\n"
     "**- اضغـط ع الامـر للنسـخ ثـم قـم بالـرد ع الشخـص** \n\n"
     "**⪼** `.اوصف` \n"
     "**⪼** `.هينه` \n"
@@ -816,7 +816,7 @@ async def permalink(mention):
     if user.id == 5773122107:
         return await edit_or_reply(mention, f"**╮ ❐ لك هـذا مطـور . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
     if user.id == 5773122107:
-        return await edit_or_reply(mention, f"**╮ ❐ لك هـذا @QQCQQC | @TRalls . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
+        return await edit_or_reply(mention, f"**╮ ❐ لك هـذا @QQCQQC | @Source_R777 . . شما حجيت ماكـدر اوصفـه 🙊💘 ❏╰**")
     tag = user.first_name.replace("\u2060", "") if user.first_name else user.username
     owsf = random.choice(wasf)
     await edit_or_reply(mention, f"**- {owsf}**")

@@ -1,25 +1,38 @@
+# -*- coding: utf-8 -*-
+"""
+777 RTHON — Safe Rate-Limited Member Invite Plugin (اضافة اعضاء.py)
+محصّن بالكامل لحماية الحساب من الحظر والقيود (فاصل 4 ثوانٍ + حد آمن 15 عضو/عملية + توقف فوري عند PeerFlood).
+Developer: @QQCQQC | Channel: @Source_R777
+"""
+
+from __future__ import annotations
+
+import asyncio
+
 from telethon.errors import (
     ChannelInvalidError,
     ChannelPrivateError,
     ChannelPublicGroupNaError,
+    FloodWaitError,
+    PeerFloodError,
+    UserPrivacyRestrictedError,
 )
 from telethon.tl import functions
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.functions.messages import GetFullChatRequest
 
 from rthon import rthon_bot
-from rthon.core.logger import logging
-from ..core.managers import edit_or_reply, edit_delete
+from ..core.managers import edit_or_reply
 from ..sql_helper.globals import gvarstatus
 
 plugin_category = "الادوات"
-
 ZADD = gvarstatus("Z_ADD") or "ضيف"
+SAFE_MAX_INVITES = 15
+SAFE_INVITE_DELAY = 4.0
 
 
 async def get_chatinfo(event):
-    chat = event.pattern_match.group(1)
-    chat_info = None
+    chat = (event.pattern_match.group(1) or "").strip()
     if chat:
         try:
             chat = int(chat)
@@ -28,90 +41,68 @@ async def get_chatinfo(event):
     if not chat:
         if event.reply_to_msg_id:
             replied_msg = await event.get_reply_message()
-            if replied_msg.fwd_from and replied_msg.fwd_from.channel_id is not None:
+            if replied_msg and replied_msg.fwd_from and replied_msg.fwd_from.channel_id is not None:
                 chat = replied_msg.fwd_from.channel_id
         else:
             chat = event.chat_id
     try:
-        chat_info = await event.client(GetFullChatRequest(chat))
-    except:
+        return await event.client(GetFullChatRequest(chat))
+    except Exception:
         try:
-            chat_info = await event.client(GetFullChannelRequest(chat))
-        except ChannelInvalidError:
-            await event.reply("**╮ عـذراً ..﮼ لم يتم العثور ؏ المجموعة او القناة 𓅫╰**")
+            return await event.client(GetFullChannelRequest(chat))
+        except (ChannelInvalidError, ChannelPublicGroupNaError):
+            await event.reply("❌ لم يتم العثور على المجموعة أو القناة.")
             return None
         except ChannelPrivateError:
-            await event.reply(
-                "**╮  لا يمكنني استخدام الامر ﮼؏ المجموعات او القنوات الخاصة ...𓅫╰**"
-            )
+            await event.reply("❌ لا يمكن سحب الأعضاء من مجموعة خاصة.")
             return None
-        except ChannelPublicGroupNaError:
-            await event.reply("**╮ عـذراً ..﮼ لم يتم العثور ؏ المجموعة او القناة 𓅫╰**")
+        except Exception:
+            await event.reply("❌ رابط أو معرف المجموعة غير صحيح.")
             return None
-        except (TypeError, ValueError):
-            await event.reply("**╮  رابط المجموعـه غير صحيح ..𓅫╰**")
-            return None
-    return chat_info
-
-
-def make_mention(user):
-    if user.username:
-        return f"@{user.username}"
-    else:
-        return inline_mention(user)
-
-
-def inline_mention(user):
-    full_name = user_full_name(user) or "No Name"
-    return f"[{full_name}](tg://user?id={user.id})"
-
-
-def user_full_name(user):
-    names = [user.first_name, user.last_name]
-    names = [i for i in list(names) if i]
-    full_name = " ".join(names)
-    return full_name
-
 
 
 @rthon_bot.rthon_cmd(pattern=f"{ZADD} ?(.*)")
-async def get_users(event):
-    sender = await event.get_sender()
-    me = await event.client.get_me()
-    if not sender.id == me.id:
-        eva = await event.reply("**╮  جـاري الاضـافه .. الࢪجـاء الانتظـار ...𓅫╰**")
-    else:
-        eva = await event.edit("**╮  جـاري الاضـافه .. الࢪجـاء الانتظـار ...𓅫╰**.")
-    RTHON_EMHON = await get_chatinfo(event)
-    chat = await event.get_chat()
+async def safe_invite_users(event):
     if event.is_private:
-        return await eva.edit("**╮  لا استطـيع اضافـة الاعضـاء هـنا 𓅫╰**")
+        return await edit_or_reply(event, "❌ هذا الأمر يعمل داخل المجموعات فقط.")
+    eva = await edit_or_reply(
+        event,
+        f"<b>🛡️ بدء الإضافة الآمنة للأعضاء (الحد الآمن: {SAFE_MAX_INVITES} عضو بفاصل {int(SAFE_INVITE_DELAY)}ث لحماية حسابك)</b>",
+        parse_mode="html",
+    )
+    info = await get_chatinfo(event)
+    if not info:
+        return
+    chat = await event.get_chat()
     s = 0
     f = 0
-    error = "None"
+    stop_reason = ""
 
-    await eva.edit(
-        "**╮  حـالة الإضافـه :**\n\n**╮  جـاري جـمع معـلومات الاعضـاء ...⏳**"
-    )
-    async for user in event.client.iter_participants( RTHON_EMHON.full_chat.id):
+    async for user in event.client.iter_participants(info.full_chat.id, limit=120):
+        if s >= SAFE_MAX_INVITES:
+            stop_reason = f"تم بلوغ الحد الآمن ({SAFE_MAX_INVITES}) لحماية حسابك من الحظر."
+            break
+        if getattr(user, "bot", False) or getattr(user, "deleted", False):
+            continue
         try:
-            if error.startswith("Too"):
-                return (
-                    await eva.edit(
-                        f"**حـالة الأضـافة انتـهت مـع الأخـطاء**\n- (**ربـما هـنالك ضغـط عـلى الأمࢪ حاول مججـدا لاحقـا 🧸**) \n**الـخطأ** : \n`{error}`\n\n• اضالـة `{s}` \n• خـطأ بأضافـة `{f}`"
-                    ),
-                )
-            await event.client(
-                functions.channels.InviteToChannelRequest(channel=chat, users=[user.id])
-            )
-            s = s + 1
-            await eva.edit(
-                f"**╮ جـاري الإضـافـه...⧑**\n\n• تـم اضافـة `{s}` \n•  خـطأ بإضافـة `{f}` \n\n**× آخـر خـطأ:** `{error}`"
-            )
-        except Exception as e:
-            error = str(e)
-            f = f + 1
-    return await eva.edit(
-        f"**⌔∮تـمت الإضافـه بنجـاح ✅** \n\n• تـم اضـافة `{s}` \n• خـطأ بإضافـة `{f}`"
-    )
+            await event.client(functions.channels.InviteToChannelRequest(channel=chat, users=[user.id]))
+            s += 1
+            await asyncio.sleep(SAFE_INVITE_DELAY)
+        except PeerFloodError:
+            stop_reason = "تم الإيقاف فوراً تلقائياً بسبب تنبيه PeerFlood من تليغرام لحماية حسابك."
+            break
+        except FloodWaitError as fw:
+            stop_reason = f"تم الإيقاف تلقائياً (FloodWait {fw.seconds}ث) لحماية حسابك."
+            break
+        except UserPrivacyRestrictedError:
+            f += 1
+        except Exception:
+            f += 1
 
+    note = f"\n• ملاحظة الأمان: <i>{stop_reason}</i>" if stop_reason else ""
+    await eva.edit(
+        "<b>✅ اكتملت الإضافة الآمنة</b>\n"
+        f"<blockquote>• تمت إضافة: <code>{s}</code>\n• تعذر / خصوصية: <code>{f}</code>{note}</blockquote>\n"
+        "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
+        parse_mode="html",
+    )

@@ -21,7 +21,7 @@ LOGS = logging.getLogger(__name__)
 ZDEV = gvarstatus("sudoenable") or "true"
 
 RTHON_DV_cmd = (
-    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 TRalls 𝗖𝗼𝗻𝗳𝗶𝗴 - اوامــر المطـور المســاعد](t.me/TRalls) 𓆪\n\n"
+    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 777 RTHON 𝗖𝗼𝗻𝗳𝗶𝗴 - اوامــر المطـور المســاعد](t.me/Source_R777) 𓆪\n\n"
     "**✾╎قائـمـه اوامـر رفـع المطـور المسـاعـد 🧑🏻‍💻✅ 🦾 :** \n"
     "**- اضغـط ع الامـر للنسـخ ثـم استخـدمهـا بالتـرتيـب** \n\n"
     "**⪼** `.رفع مطور` \n"
@@ -38,7 +38,7 @@ RTHON_DV_cmd = (
     "**- ايقـاف صلاحيـة التحكـم الكـاملـه بالاوامــر للمطـورين المرفـوعيـن ✓** \n\n"
     "**🛃 ملاحظـة مهمـه:**\n"
     "لـرفع مطـور ارسـل الامـر (.رفع مطور) بالـرد ع الشخص ثـم الامر (.وضع المطور تفعيل) لتفعيـل وضع المطور ثم (.تحكم الكل) .. الاوامـر الثاني والثالث فقط تدزهن اول مـره\n\n"
-    "\n𓆩 [@QQCQQC | @TRalls](https://t.me/QQCQQC) 𓆪"
+    "\n𓆩 [@QQCQQC | @Source_R777](https://t.me/QQCQQC) 𓆪"
 )
 
 
@@ -76,7 +76,7 @@ async def chat_blacklist(event):
         text = "**✾╎تـم تفعـيل وضـع المطــور المسـاعـد .. بنجــاح✓**\n\n"
         if len(sudousers) != 0:
             text += (
-                "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**"
+                "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**"
             )
             msg = await edit_or_reply(
                 event,
@@ -93,7 +93,7 @@ async def chat_blacklist(event):
         text = "**✾╎تـم تعطيـل وضـع المطــور المسـاعـد .. بنجــاح✓**\n\n"
         if len(sudousers) != 0:
             text += (
-                "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**"
+                "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**"
             )
             msg = await edit_or_reply(
                 event,
@@ -143,7 +143,7 @@ async def add_sudo_user(event):
     sql.del_collection("sudousers_list")
     sql.add_collection("sudousers_list", sudousers, {})
     output = f"**✾╎تـم رفـع**  {mentionuser(userdata['chat_name'],userdata['chat_id'])}  **مطـور مسـاعـد معـك فـي البـوت 🧑🏻‍💻...**\n\n"
-    output += "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**"
+    output += "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**"
     msg = await edit_or_reply(event, output)
     await event.client.reload(msg)
 
@@ -174,7 +174,7 @@ async def _(event):
     sql.del_collection("sudousers_list")
     sql.add_collection("sudousers_list", sudousers, {})
     output = f"**✾╎تـم تنـزيـل**  {mentionuser(get_display_name(replied_user),replied_user.id)}  **مـن قـائمـة مطـورين البـوت 🧑🏻‍💻...**\n\n"
-    output += "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**"
+    output += "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**"
     msg = await edit_or_reply(event, output)
     await event.client.reload(msg)
 
@@ -292,7 +292,7 @@ async def _(event):  # sourcery no-metrics
         sqllist.add_to_list("sudo_enabled_cmds", cmd)
     result = f"**✾╎تـم تفعيـل التحكـم الكـامل لـ**  `{len(loadcmds)}` **امـر 🧑🏻‍💻✅**\n"
     output = (
-        result + "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**\n"
+        result + "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**\n"
     )
     if errors != "":
         output += "\n**- خطــأ :**\n" + errors
@@ -386,7 +386,7 @@ async def _(event):  # sourcery no-metrics
             sqllist.rm_from_list("sudo_enabled_cmds", cmd)
     result = f"**✾╎تـم تعطيـل التحكـم الكـامل لـ**  `{count}` **امـر 🧑🏻‍💻✅**\n"
     output = (
-        result + "**✾╎يتم الان اعـادة تشغيـل بـوت TRalls انتظـر 2-1 دقيقـه ▬▭ ...**\n"
+        result + "**✾╎يتم الان اعـادة تشغيـل بـوت 777 RTHON انتظـر 2-1 دقيقـه ▬▭ ...**\n"
     )
     if errors != "":
         output += "\n**- خطــأ :**\n" + errors

@@ -1,4 +1,4 @@
-# ©source Zed - @TRalls
+# ©source Zed - @Source_R777
 from rthon.core.logger import logging
 from rthon import rthon_bot
 from ..Config import Config

@@ -1,4 +1,4 @@
-# animation code for zed edit by @TRalls
+# animation code for zed edit by @Source_R777
 
 import asyncio
 from collections import deque

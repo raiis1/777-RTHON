@@ -1,6 +1,6 @@
 """
 777 RTHON — Unique Commands Extracted from بحر_2000_2.py (Zero Duplicates)
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from ..core.managers import edit_or_reply
 plugin_category = "الترفيه"
 
 _RANDOM_WORDS_2000 = [
-    "بحر 777", "TRalls", "QQCQQC", "أوكيانوس", "بركان", "نيزك", "مجرة", "سحابة",
+    "بحر 777", "Source_R777", "QQCQQC", "أوكيانوس", "بركان", "نيزك", "مجرة", "سحابة",
     "شعاع", "أفق", "عاصفة", "واحة", "لؤلؤة", "ياقوت", "زمرد", "كهرمان", "شهاب",
     "سراب", "مدار", "غسق", "فجر", "نسيم", "صخر", "بلور", "شراع", "قمة",
 ]
@@ -26,7 +26,7 @@ _RANDOM_WORDS_2000 = [
 
 @rthon_bot.rthon_cmd(pattern="اعادة_تشغيل$", command=("اعادة_تشغيل", plugin_category))
 async def restart_2000_cmd(event):
-    await edit_or_reply(event, "🔄 **جاري إعادة تشغيل السورس...**\n👨‍💻 @QQCQQC | 📢 @TRalls")
+    await edit_or_reply(event, "🔄 **جاري إعادة تشغيل السورس...**\n> 👨‍💻 @QQCQQC | 📢 @Source_R777")
     await asyncio.sleep(1)
     os.execv(sys.executable, [sys.executable] + sys.argv)
 
@@ -44,7 +44,7 @@ async def stats_2000_cmd(event):
         f"• المستخدمين: <code>{users}</code>\n"
         f"• المجموعات: <code>{groups}</code>\n"
         f"• القنوات: <code>{channels}</code>\n"
-        f"👨‍💻 @QQCQQC | 📢 @TRalls</blockquote>",
+        f"</blockquote>\n<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
@@ -147,7 +147,7 @@ async def broadcast_2000_cmd(event):
                 await asyncio.sleep(0.8)
             except Exception:
                 pass
-    await edit_or_reply(event, f"✅ تم البث إلى **`{sent}`** محادثة.\n👨‍💻 @QQCQQC | 📢 @TRalls")
+    await edit_or_reply(event, f"✅ تم البث إلى **`{sent}`** محادثة.\n> 👨‍💻 @QQCQQC | 📢 @Source_R777")
 
 
 @rthon_bot.rthon_cmd(pattern="حاسبة ([\\s\\S]+)", command=("حاسبة", plugin_category))

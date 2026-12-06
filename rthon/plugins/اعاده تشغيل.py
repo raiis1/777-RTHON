@@ -30,11 +30,11 @@ plugin_category = "الادوات"
 async def _(event):
     "Restarts the bot !!"
     if BOTLOG:
-        await event.client.send_message(BOTLOG_CHATID, "#إعــادة_التشغيــل\n\n" "**⪼ بـوت TRalls في وضـع اعـادة التشغيـل انتظـر**\n\n" "**⪼ اذ لـم يستجـب البـوت بعـد خمـس دقائـق .. قـم بالذهـاب الـى حسـاب هيـروكو واعـادة التشغيـل اليـدوي**")
+        await event.client.send_message(BOTLOG_CHATID, "#إعــادة_التشغيــل\n\n" "**⪼ بـوت 777 RTHON في وضـع اعـادة التشغيـل انتظـر**\n\n" "**⪼ اذ لـم يستجـب البـوت بعـد خمـس دقائـق .. قـم بالذهـاب الـى حسـاب هيـروكو واعـادة التشغيـل اليـدوي**")
     sandy = await edit_or_reply(
         event,
         f"**⌔∮ اهـلا عـزيـزي** - {mention}\n\n"
-        f"**⌔∮ يتـم الان اعـادة تشغيـل بـوت TRalls قـد يستغـرق الامـر 1-2 دقيقـه ▬▭ ...**",
+        f"**⌔∮ يتـم الان اعـادة تشغيـل بـوت 777 RTHON قـد يستغـرق الامـر 1-2 دقيقـه ▬▭ ...**",
     )
     try:
         ulist = get_collectionlist_items()
@@ -67,8 +67,8 @@ async def _(event):
 async def _(event):
     "Shutdowns the bot"
     if BOTLOG:
-        await event.client.send_message(BOTLOG_CHATID, "#ايقــاف البــوت\n\n" "**- بـوت TRalls فـي وضــع الايقــاف**")
-    await edit_or_reply(event, "**⌔∮جــارِ إيقـاف تشغيـل بـوت TRalls الآن 📟 ... شغِّـلنـي يـدويًـا لاحقًــا**")
+        await event.client.send_message(BOTLOG_CHATID, "#ايقــاف البــوت\n\n" "**- بـوت 777 RTHON فـي وضــع الايقــاف**")
+    await edit_or_reply(event, "**⌔∮جــارِ إيقـاف تشغيـل بـوت 777 RTHON الآن 📟 ... شغِّـلنـي يـدويًـا لاحقًــا**")
     if HEROKU_APP is not None:
         HEROKU_APP.process_formation()["worker"].scale(0)
     else:

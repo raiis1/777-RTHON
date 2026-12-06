@@ -1,4 +1,4 @@
-#RTHON - @TRalls
+#RTHON - @Source_R777
 import html
 
 from telethon.tl import functions

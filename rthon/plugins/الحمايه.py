@@ -3,7 +3,7 @@
 777 RTHON — Advanced PM Protection System (الحمايه.py)
 نظام حماية الخاص الاحترافي: رسالة تلقائية قابلة للتخصيص من الفارات، حد تحذيرات مرن (6 / 12 / أي عدد)،
 حظر تلقائي عند تجاوز الحد، كتم، حظر، سماح/قبول، رفض، وقوائم كاملة بالاقتباسات.
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations

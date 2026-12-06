@@ -2,7 +2,7 @@
 """
 777 RTHON — Super Commands Expansion Plugin (super_777.py)
 ملف الأوامر الجديدة فقط بدون أي تكرار مع الإضافات السابقة.
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -34,8 +34,7 @@ plugin_category = "السوبر"
 BRAND = "777 RTHON"
 DEV_NAME = "علي المشهداني"
 DEV_USER = "@QQCQQC"
-DEV_ID = 5773122107
-CHANNEL = "@TRalls"
+CHANNEL = "@Source_R777"
 
 _SCHEDULE_TASKS: list[dict] = []
 _TIMED_POST_TASKS: dict[int, asyncio.Task] = {}
@@ -92,7 +91,7 @@ async def cmd_developer_card(event):
         f"<b>👑 مطور ومبرمج سورس {BRAND}</b>\n"
         + _qbox([
             f"• الاسم: <b>{DEV_NAME}</b>",
-            f"• حساب المطور: {DEV_USER} (<code>{DEV_ID}</code>)",
+            f"• حساب المطور: {DEV_USER}",
             f"• القناة الرسمية: {CHANNEL}",
             f"• إصدار السورس: <code>v{__version__}</code>",
             f"• الإضافات المحمّلة: <code>{len(PLG_INFO)}</code> | الأوامر: <code>{len(CMD_INFO)}</code>",
@@ -100,7 +99,7 @@ async def cmd_developer_card(event):
             f"• بيئة التشغيل: <code>Python {platform.python_version()}</code>",
         ])
     )
-    await edit_or_reply(event, txt, parse_mode="html")
+    await edit_or_reply(event, txt + "\n<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>", parse_mode="html")
 
 
 # ==================== [ 2. قائمة .اوامر السوبر ] ====================
@@ -380,7 +379,7 @@ async def cmd_super_ping(event):
             f"• الرام: <code>{ram}</code> | المعالج: <code>{cpu}</code>",
             f"• الإضافات: <code>{len(PLG_INFO)}</code> | الأوامر: <code>{len(CMD_INFO)}</code>",
             f"• المهام المجدولة: <code>{sched_active}</code> | النشر المؤقت: <code>{ap_active}</code>",
-            f"• المطور: {DEV_USER} | القناة: {CHANNEL}",
+            f"• الأمان: حماية الحساب والـ Flood مفعّلة ✓",
         ]),
         parse_mode="html",
     )

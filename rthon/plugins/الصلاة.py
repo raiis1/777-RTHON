@@ -1,6 +1,6 @@
 """ Command: اوقات الصلاة لعواصم الدول باللغـة العربيـة
-Credit: @TRalls
-@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
+Credit: @Source_R777
+@Source_R777 - كتـابـة الملـف :  @QQCQQC | @Source_R777"""
 
 import json
 import requests
@@ -47,7 +47,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "مصر" or RTHON_USER == "القاهرة" or RTHON_USER == "القاهره":
@@ -75,7 +75,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "بغداد" or RTHON_USER == "العراق":
@@ -103,7 +103,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "دمشق" or RTHON_USER == "سوريا":
@@ -131,7 +131,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "الدوحه" or RTHON_USER == "قطر":
@@ -159,7 +159,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "مسقط" or RTHON_USER == "سلطنه عمان":
@@ -187,7 +187,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "مكه" or RTHON_USER == "السعوديه":
@@ -215,7 +215,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "بيروت" or RTHON_USER == "لبنان":
@@ -243,7 +243,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "عمان" or RTHON_USER == "الاردن":
@@ -271,7 +271,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "الرباط" or RTHON_USER == "المغرب":
@@ -299,7 +299,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "الخرطوم" or RTHON_USER == "السودان":
@@ -327,7 +327,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "بنغازي" or RTHON_USER == "ليبيا":
@@ -355,7 +355,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "تونس":
@@ -383,7 +383,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
     elif RTHON_USER == "ازمير" or RTHON_USER == "اسطنبول" or RTHON_USER == "انقره" or RTHON_USER == "تركيا":
@@ -411,7 +411,7 @@ async def get_adzan(adzan):
 	            \n<b>المـغرب  : <b>{result['results']['datetime'][0]['times']['Maghrib']}</b>\
 	            \n<b>العشـاء     : <b>{result['results']['datetime'][0]['times']['Isha']}</b>\
 	            \n<b>منتـصف الليل : <b>{result['results']['datetime'][0]['times']['Midnight']}</b>\
-		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls\
+		        \n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777\
 	    "
 	    await edit_or_reply(adzan, TRallsresult, "html")
 

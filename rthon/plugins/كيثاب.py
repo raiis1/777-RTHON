@@ -48,8 +48,8 @@ async def source(e):
     "Source code link of RTHON"
     await edit_or_reply(
         e,
-        "Click [here](https://t.me/TRalls) to open this bot source code\
-        \nClick [here](https://t.me/TRalls) to open supported link for heroku",
+        "Click [here](https://t.me/Source_R777) to open this bot source code\
+        \nClick [here](https://t.me/Source_R777) to open supported link for heroku",
     )
 
 

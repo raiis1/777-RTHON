@@ -1,6 +1,6 @@
 """
 777 RTHON — Automatic Self-Destruct Photo & Video Saver to Saved Messages
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ async def enable_auto_self_destruct(event):
         "<blockquote>✅ <b>تم تفعيل حفظ الذاتية التلقائي بنجاح</b>\n"
         "• الوجهة: <code>الرسائل المحفوظة (Saved Messages)</code>\n"
         "• الأنواع: <code>صور وفيديوهات ذاتية تلقائياً</code>\n"
-        "👨‍💻 المطور: @QQCQQC | 📢 @TRalls</blockquote>",
+        "👨‍💻 المطور: @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
@@ -73,7 +73,7 @@ async def disable_auto_self_destruct(event):
     await edit_or_reply(
         event,
         "<blockquote>❌ <b>تم تعطيل حفظ الذاتية التلقائي</b>\n"
-        "👨‍💻 المطور: @QQCQQC | 📢 @TRalls</blockquote>",
+        "👨‍💻 المطور: @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
@@ -91,7 +91,7 @@ async def status_auto_self_destruct(event):
     await edit_or_reply(
         event,
         f"<blockquote>🛡️ <b>حالة حفظ الذاتية التلقائي:</b> <code>{state}</code>\n"
-        f"👨‍💻 المطور: @QQCQQC | 📢 @TRalls</blockquote>",
+        f"👨‍💻 المطور: @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
@@ -124,7 +124,7 @@ async def auto_save_self_destruct_listener(event):
             f"<blockquote>📸 <b>حفظ ذاتية تلقائي — 777 RTHON</b>\n"
             f"• المرسل: <code>{sender_name}</code> (<code>{sender_id}</code>)\n"
             f"• الوقت: <code>{now_str}</code>\n"
-            f"👨‍💻 المطور: @QQCQQC | 📢 @TRalls</blockquote>"
+            f"👨‍💻 المطور: @QQCQQC | 📢 @Source_R777</blockquote>"
         )
         await rthon_bot.send_file("me", tmp_path, caption=caption, parse_mode="html")
     except FloodWaitError as fwe:

@@ -10,7 +10,7 @@ import asyncio
 import html
 import re
 
-from telethon.errors import FloodWaitError
+from telethon.errors import FloodWaitError, PeerFloodError
 from telethon.tl import functions, types
 from telethon.tl.functions.messages import GetStickerSetRequest
 from telethon.utils import get_display_name
@@ -61,8 +61,10 @@ async def spam_function(event, sandy, args_list, sleeptimem, sleeptimet, DelaySp
                     await sandy.reply(spam_message)
                 else:
                     await event.client.send_message(event.chat_id, spam_message)
+            except PeerFloodError:
+                break
             except FloodWaitError as fw:
-                await asyncio.sleep(fw.seconds + 3)
+                await asyncio.sleep(fw.seconds + 5)
             except asyncio.CancelledError:
                 return
             await asyncio.sleep(sleeptimet)
@@ -73,8 +75,10 @@ async def spam_function(event, sandy, args_list, sleeptimem, sleeptimet, DelaySp
             try:
                 sent = await event.client.send_file(event.chat_id, sandy.media, caption=sandy.text or "")
                 await _rthonutils.unsavegif(event, sent)
+            except PeerFloodError:
+                break
             except FloodWaitError as fw:
-                await asyncio.sleep(fw.seconds + 3)
+                await asyncio.sleep(fw.seconds + 5)
             except asyncio.CancelledError:
                 return
             await asyncio.sleep(sleeptimem)
@@ -84,8 +88,10 @@ async def spam_function(event, sandy, args_list, sleeptimem, sleeptimet, DelaySp
                 return
             try:
                 await event.client.send_message(event.chat_id, sandy.text)
+            except PeerFloodError:
+                break
             except FloodWaitError as fw:
-                await asyncio.sleep(fw.seconds + 3)
+                await asyncio.sleep(fw.seconds + 5)
             except asyncio.CancelledError:
                 return
             await asyncio.sleep(sleeptimet)
@@ -133,19 +139,19 @@ async def repeat_cmd(event):
     text_msg = parts[2].strip() if len(parts) >= 3 else ""
 
     if first_tok.isdigit() and _parse_duration(second_tok) is not None:
-        count = max(1, min(500, int(first_tok)))
+        count = max(1, min(100, int(first_tok)))
         delay = _parse_duration(second_tok)
     elif _parse_duration(first_tok) is not None and second_tok.isdigit():
         delay = _parse_duration(first_tok)
-        count = max(1, min(500, int(second_tok)))
+        count = max(1, min(100, int(second_tok)))
     else:
         return await edit_delete(
             event,
             "❌ تأكد من كتابة العدد والوقت بشكل صحيح. مثال: `.تكرار 10 2 السلام عليكم`",
         )
 
-    if delay is None or delay < 0.3:
-        return await edit_delete(event, "❌ أقل وقت مسموح بين الرسائل هو `0.3` ثانية.")
+    if delay is None or delay < 1.0:
+        return await edit_delete(event, "❌ لحماية حسابك من القيود، أقل فاصل زمني مسموح هو `1` ثانية والحد الأقصى `100` رسالة.")
 
     if not text_msg and not reply:
         return await edit_delete(event, "❌ اكتب النص بعد العدد والوقت أو رد على رسالة لتكرارها.")
@@ -170,8 +176,10 @@ async def repeat_cmd(event):
                     await _rthonutils.unsavegif(event, sent)
                 elif reply and reply.text:
                     await event.client.send_message(chat_id, reply.text)
+            except PeerFloodError:
+                break
             except FloodWaitError as fw:
-                await asyncio.sleep(fw.seconds + 3)
+                await asyncio.sleep(fw.seconds + 5)
             except asyncio.CancelledError:
                 break
             except Exception:
@@ -227,8 +235,9 @@ async def media_spammer(event):
         counter = int(raw_args[0])
     except Exception:
         return await edit_delete(event, "❌ اكتب العدد بشكل صحيح. مثال: `.تكرار ميديا 5` بالرد.")
-    sleeptimet = 0.5 if counter > 50 else 0.2
-    sleeptimem = 1.0 if counter > 50 else 0.5
+    counter = min(60, counter)
+    sleeptimet = 1.5 if counter > 25 else 1.0
+    sleeptimem = 2.0 if counter > 25 else 1.2
     await event.delete()
     addgvar("spamwork", "true")
     task = asyncio.create_task(spam_function(event, sandy, raw_args, sleeptimem, sleeptimet))
@@ -290,7 +299,7 @@ async def cspam_cmd(event):
         if gvarstatus("spamwork") is None:
             return
         await event.respond(letter)
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(0.8)
 
 
 @rthon_bot.rthon_cmd(
@@ -306,4 +315,4 @@ async def wspam_cmd(event):
         if gvarstatus("spamwork") is None:
             return
         await event.respond(word)
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(0.8)

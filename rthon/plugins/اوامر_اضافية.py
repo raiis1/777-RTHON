@@ -1,6 +1,6 @@
 """
 777 RTHON — Extra Smart Commands (Live Currency, Gold, Personal Notes, Encoding, Decisions)
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ async def gold_price_cmd(event):
             f"<blockquote>🥇 <b>أسعار المعادن المباشرة</b>\n"
             f"• الذهب (XAU/USD): <code>${gold}</code>\n"
             f"• الفضة (XAG/USD): <code>${silver}</code>\n"
-            f"👨‍💻 @QQCQQC | 📢 @TRalls</blockquote>",
+            f"</blockquote>\n<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
             parse_mode="html",
         )
     except Exception as exc:

@@ -1,14 +1,14 @@
 """Fetch App Details from Playstore.
 .app <app_name> to fetch app details.
 .appr <app_name>  to fetch app details with Xpl0iter request link.
-  ©ZED™ - @TRalls """
+  ©ZED™ - @Source_R777 """
 
 import bs4
 import requests
 
 from . import ALIVE_NAME, rthon_bot, edit_or_reply
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "TRalls"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "Source_R777"
 
 plugin_category = "البحث"
 
@@ -157,8 +157,8 @@ async def apkr(event):
             + app_link
             + "'>رابـط التطبيـق ع جوجل بـلاي</a>"
         )
-        app_details += "\n\n<b>@QQCQQC | @TRalls : </b> <a href='https://t.me/QQCQQC'>لــ الاستفسـار</a>"
-        app_details += "\n\n===> TRalls - @TRalls ® <==="
+        app_details += "\n\n<b>@QQCQQC | @Source_R777 : </b> <a href='https://t.me/QQCQQC'>لــ الاستفسـار</a>"
+        app_details += "\n\n===> TRalls - @Source_R777 ® <==="
         await event.edit(app_details, link_preview=True, parse_mode="HTML")
     except IndexError:
         await event.edit("**عـذراً .. لا يـوجد نتائـج اكتـب الاسـم الصحيـح للتطبيـق وعـاود البحث مـرة اخـرى**")
@@ -167,7 +167,7 @@ async def apkr(event):
 
 
 #TRalls ®
-#الملـف حقـوق @QQCQQC | @TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+#الملـف حقـوق @QQCQQC | @Source_R777 ⤶ @Source_R777 خاص بسـورس ⤶ TRalls
 #الملف متعوب عليه So تخمط وماتذكـر المصـدر == اهينـك
 
 @rthon_bot.rthon_cmd(

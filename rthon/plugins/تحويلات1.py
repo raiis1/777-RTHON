@@ -2,7 +2,7 @@
 ©777™
 """
 #TRalls ®
-#الملـف حقـوق وتعديـل @QQCQQC | @TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+#الملـف حقـوق وتعديـل @QQCQQC | @Source_R777 ⤶ @Source_R777 خاص بسـورس ⤶ TRalls
 
 import asyncio
 import base64

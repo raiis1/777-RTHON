@@ -6,8 +6,8 @@
 # <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
 
 """ Command: اوامـر حمـاية المجمـوعات والقنـوات بالمسـح والطـرد والتقييـد
-Credit: @TRalls
-@TRalls - كتـابـة الملـف :  @QQCQQC | @TRalls"""
+Credit: @Source_R777
+@Source_R777 - كتـابـة الملـف :  @QQCQQC | @Source_R777"""
 
 
 import base64
@@ -48,7 +48,7 @@ from rthon import rthon_bot
 from ..utils import is_admin
 from ..sql_helper.locks_sql import get_locks, is_locked, update_lock
 from . import BOTLOG, BOTLOG_CHATID, admin_groups, get_user_from_event
-# All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+# All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
 ANTI_DDDD_RTHON_EMHON_MODE = ChatBannedRights(
     until_date=None, view_messages=None, send_media=True, send_stickers=True, send_gifs=True
 )
@@ -93,7 +93,7 @@ async def _(event):
         return
     input_str = event.pattern_match.group(1)
     chat_id_777 = event.chat_id
-    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     if not event.is_group:
         return await edit_delete(event, "**ايا مطـي! ، هـذه ليست مجموعـة لقفـل الأشيـاء**")
     chat_per = (await event.get_chat()).default_banned_rights
@@ -189,7 +189,7 @@ async def _(event):
         return
     input_str = event.pattern_match.group(1)
     chat_id_777 = event.chat_id
-   # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+   # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     if not event.is_group:
         return await edit_delete(event, "**ايا مطـي! ، هـذه ليست مجموعـة لقفـل الأشيـاء**")
     chat_per = (await event.get_chat()).default_banned_rights
@@ -263,7 +263,7 @@ async def _(event):
 async def _(event):
     if event.fwd_from:
         return
-   # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+   # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     res = ""
     current_zed_locks = get_locks(event.chat_id)
     if not current_zed_locks:
@@ -335,7 +335,7 @@ async def check_incoming_messages(event):
 	        try:
 	            await event.delete()
 	            await event.reply(
-	                "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع ارسـال الوسائـط لـ هـذه الدردشـة •**\n\n**❈╎تـم تقييدك تلقائيـاً مـن ارسـال الوسائط 🛂**\n**❈╎التـزم الهـدوء .. تستطـيع ارسـال الرسـائل فقـط..**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls".format(
+	                "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع ارسـال الوسائـط لـ هـذه الدردشـة •**\n\n**❈╎تـم تقييدك تلقائيـاً مـن ارسـال الوسائط 🛂**\n**❈╎التـزم الهـدوء .. تستطـيع ارسـال الرسـائل فقـط..**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777".format(
 	                event.sender_id
 	                )
 	            )
@@ -440,7 +440,7 @@ async def _(event):
         creator = chat.creator
         if not admin and not creator:
             return
-    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     dev_ids = (5773122107,)
     malath = rthon_bot.uid
     if not is_locked(event.chat_id, "contact"):
@@ -465,7 +465,7 @@ async def _(event):
 	                        )
 	                    )
 	                    await event.reply(
-	                        "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع اضـافة الاعضـاء لـ هـذه المجموعـة •**\n\n**❈╎تـم حظـر العضـو المضـاف .. بنجـاح 🛂**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls".format(
+	                        "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع اضـافة الاعضـاء لـ هـذه المجموعـة •**\n\n**❈╎تـم حظـر العضـو المضـاف .. بنجـاح 🛂**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777".format(
 	                        actor_by
 	                        )
 	                    )
@@ -494,7 +494,7 @@ async def _(event):
         creator = chat.creator
         if not admin and not creator:
             return
-    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     dev_ids = (5773122107,)
     if not is_locked(event.chat_id, "location"):
         return
@@ -514,7 +514,7 @@ async def _(event):
 	                        )
 	                    )
 	                await event.reply(
-	                    "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع الانضمـام لـ هـذه المجموعـة •**\n\n**❈╎تـم حظـرك .. بنجـاح 🛂**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@TRalls".format(
+	                    "**❈╎عـذراً**  [عزيـزي⚠️](tg://user?id={})  **يُمنـع الانضمـام لـ هـذه المجموعـة •**\n\n**❈╎تـم حظـرك .. بنجـاح 🛂**\n\nᯓ 𝗦𝗢𝗨𝗥𝗖𝗘 TRalls╎@Source_R777".format(
 	                    zedy.id
 	                    )
 	                )
@@ -543,7 +543,7 @@ async def _(event):
         creator = chat.creator
         if not admin and not creator:
             return
-    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     dev_ids = (5773122107,)
     malath = rthon_bot.uid
     if not is_locked(event.chat_id, "bots"):
@@ -608,7 +608,7 @@ async def rthon_bots(zed):
                            \n**❈╎لطـرد البوتات استخدم الامـر التالي ⩥** `.البوتات طرد`"
         await event.edit(del_status)
         return
-    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @TRalls"
+    # All Rights Reserved for "TRalls - rthon" "@QQCQQC | @Source_R777"
     chat = await zed.get_chat()
     admin = chat.admin_rights
     creator = chat.creator

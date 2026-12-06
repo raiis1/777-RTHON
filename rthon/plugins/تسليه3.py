@@ -1,6 +1,6 @@
-# animation3 for zed edit by: @TRalls
+# animation3 for zed edit by: @Source_R777
 
-# edit by: @TRalls for zed
+# edit by: @Source_R777 for zed
 
 import asyncio
 import os

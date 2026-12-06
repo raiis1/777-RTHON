@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 
-from telethon.errors import FloodWaitError
+from telethon.errors import FloodWaitError, PeerFloodError
 
 from rthon import rthon_bot
 from ..core.managers import edit_or_reply
@@ -34,7 +34,7 @@ RTHON_PRO_cmd = (
     "• <code>.للخاص</code> — إذاعة رسالة لكل الخاص\n"
     "• <code>.خاص @يوزر النص</code> — إرسال رسالة مباشرة لشخص بدون فتح محادثته\n"
     "</blockquote>\n"
-    "👨‍💻 @QQCQQC | 📢 @TRalls"
+    "👨‍💻 @QQCQQC | 📢 @Source_R777"
 )
 
 
@@ -85,9 +85,12 @@ async def _run_broadcast(event, target: str, text_arg: str, forward_mode: bool):
             else:
                 await event.client.send_message(dialog.id, reply)
             done += 1
-            await asyncio.sleep(0.7)
+            await asyncio.sleep(2.5 if is_pm else 1.5)
+        except PeerFloodError:
+            er += 1
+            break
         except FloodWaitError as fw:
-            await asyncio.sleep(fw.seconds + 3)
+            await asyncio.sleep(fw.seconds + 5)
             er += 1
         except Exception:
             er += 1

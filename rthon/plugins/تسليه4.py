@@ -1,4 +1,4 @@
-# animation4 for zed by: @TRalls
+# animation4 for zed by: @Source_R777
 
 import asyncio
 import os

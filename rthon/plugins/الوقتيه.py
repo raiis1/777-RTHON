@@ -1,6 +1,6 @@
-# @TRalls - 777 RTHON
+# @Source_R777 - 777 RTHON
 # Copyright (C) 2022-2026 TRalls. All Rights Reserved
-# <https://t.me/TRalls> | <https://github.com/raiis1/777-RTHON/>
+# <https://t.me/Source_R777> | <https://github.com/raiis1/777-RTHON/>
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ RTHON_VP_cmd = (
     "<b>🔢 تغيير زخرفة أرقام الاسم والبايو الوقتي:</b>\n"
     "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n"
     "</blockquote>\n"
-    "👨‍💻 @QQCQQC | 📢 @TRalls"
+    "👨‍💻 @QQCQQC | 📢 @Source_R777"
 )
 
 

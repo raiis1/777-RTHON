@@ -1,4 +1,4 @@
-""" ©ZED™ - @TRalls """
+""" ©ZED™ - @Source_R777 """
 
 import asyncio
 import random

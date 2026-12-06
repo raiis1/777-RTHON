@@ -1,6 +1,6 @@
 #TRalls ®
 # Port to rthon
-# modified by @TRalls
+# modified by @Source_R777
 # Copyright (C) 2022.
 
 import asyncio

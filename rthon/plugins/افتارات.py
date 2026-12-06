@@ -1,5 +1,5 @@
 #TRalls ®
-#الملـف حقـوق وكتابـة 777 | TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+#الملـف حقـوق وكتابـة 777 | TRalls ⤶ @Source_R777 خاص بسـورس ⤶ TRalls
 
 
 import asyncio
@@ -145,7 +145,7 @@ async def _(event):
         return await edit_or_reply(
             event, "**❈╎مقاطـع رقيـه شرعيـة 🕋🌸**\n**❈╎قـم باضافـة رقمـہ من 200 - 1 للامـر . . مثـال ( .رقيه 1 ) ...𓅫╰**"
         )
-    chat = "@TRallsbot"
+    chat = "@Source_R777"
     zzevent = await edit_or_reply(event, "**╮•⎚ جـارِ تحميـل الرقيـه الشـرعيه ...**")
     async with event.client.conversation(chat) as conv:
         try:
@@ -156,7 +156,7 @@ async def _(event):
             response = await response
             await event.client.send_read_acknowledge(conv.chat_id)
         except YouBlockedUserError:
-            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @TRallsbot .. ثم اعـد استخدام الامـر ...🤖♥️**")
+            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @Source_R777 .. ثم اعـد استخدام الامـر ...🤖♥️**")
             return
         if response.text.startswith("I can't find that"):
             await zzevent.edit("**╮•⎚ عـذراً .. لـم استطـع ايجـاد المطلـوب ☹️💔**")
@@ -215,7 +215,7 @@ async def _(event):
         return await edit_or_reply(
             event, "**❈╎افتـارات بيست تطقيـم بنـات 👯‍♀🎆**\n**❈╎قـم باضافـة رقمـہ من 29 - 1 للامـر . . مثـال ( .بيست 1 ) ...𓅫╰**"
         )
-    chat = "@TRalls"
+    chat = "@Source_R777"
     zzevent = await edit_or_reply(event, "**╮•⎚ جـارِ تحميـل الآفتـار ... 🧸🎈**")
     async with event.client.conversation(chat) as conv:
         try:
@@ -226,7 +226,7 @@ async def _(event):
             response = await response
             await event.client.send_read_acknowledge(conv.chat_id)
         except YouBlockedUserError:
-            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @TRalls .. ثم اعـد استخدام الامـر ...🤖♥️**")
+            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @Source_R777 .. ثم اعـد استخدام الامـر ...🤖♥️**")
             return
         if response.text.startswith("I can't find that"):
             await zzevent.edit("**╮•⎚ عـذراً .. لـم استطـع ايجـاد المطلـوب ☹️💔**")
@@ -250,7 +250,7 @@ async def _(event):
         return await edit_or_reply(
             event, "**❈╎افتـارات تطقيـم حب ♥️🎆**\n**❈╎قـم باضافـة رقمـہ من 57 - 1 للامـر . . مثـال ( .حب 1 ) ...𓅫╰**"
         )
-    chat = "@TRalls7BOT"
+    chat = "@Source_R777"
     zzevent = await edit_or_reply(event, "**╮•⎚ جـارِ تحميـل الآفتـار ... 🧸🎈**")
     async with event.client.conversation(chat) as conv:
         try:
@@ -261,7 +261,7 @@ async def _(event):
             response = await response
             await event.client.send_read_acknowledge(conv.chat_id)
         except YouBlockedUserError:
-            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @TRalls7BOT .. ثم اعـد استخدام الامـر ...🤖♥️**")
+            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @Source_R777 .. ثم اعـد استخدام الامـر ...🤖♥️**")
             return
         if response.text.startswith("I can't find that"):
             await zzevent.edit("**╮•⎚ عـذراً .. لـم استطـع ايجـاد المطلـوب ☹️💔**")
@@ -284,7 +284,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(RTHON_MEDIA),
-            caption=f"** 🎬┊رياكشـن تحشيـش ➧🎃😹◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"** 🎬┊رياكشـن تحشيـش ➧🎃😹◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -305,7 +305,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(RTHON_MEDIA),
-            caption=f"**🎬┊مقاطـع ايـدت منوعـه ➧ 🖤🎭◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**🎬┊مقاطـع ايـدت منوعـه ➧ 🖤🎭◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -326,7 +326,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedgan),
-            caption=f"**✦┊تم اختياࢪ الاغنيـه لك 💞🎶**ٴ▁ ▂ ▉ ▄ ▅ ▆ ▇ ▅ ▆ ▇ █ ▉ ▂ ▁\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**✦┊تم اختياࢪ الاغنيـه لك 💞🎶**ٴ▁ ▂ ▉ ▄ ▅ ▆ ▇ ▅ ▆ ▇ █ ▉ ▂ ▁\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -347,7 +347,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedgan),
-            caption=f"**✦┊تم اختيـار مقطـع الشعـر هـذا لك**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**✦┊تم اختيـار مقطـع الشعـر هـذا لك**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -368,7 +368,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedgan),
-            caption=f"**✦┊تم اختيـار مقطـع الميمـز هـذا لك**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**✦┊تم اختيـار مقطـع الميمـز هـذا لك**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -389,7 +389,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedre),
-            caption=f"**🎆┊رياكشـن تحشيـش ➧🎃😹◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**🎆┊رياكشـن تحشيـش ➧🎃😹◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -410,7 +410,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedph),
-            caption=f"**🎆┊صـورة ومعلومـة ➧ 🛤💡◟**\n\n[➧??𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**🎆┊صـورة ومعلومـة ➧ 🛤💡◟**\n\n[➧??𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -431,7 +431,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedre),
-            caption=f"**✦┊كـت تـويت بالصـور ➧⁉️🌉◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**✦┊كـت تـويت بالصـور ➧⁉️🌉◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -452,7 +452,7 @@ async def _(event):
         await event.client.send_file(
             event.chat_id,
             file=random.choice(zedph),
-            caption=f"**✦┊لـو خيـروك  ➧⁉️🌉◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 TRalls](https://t.me/TRalls)",
+            caption=f"**✦┊لـو خيـروك  ➧⁉️🌉◟**\n\n[➧𝙎𝙤𝙪𝙧𝙘𝙚 777 RTHON](https://t.me/Source_R777)",
         )
         await zzevent.delete()
     except Exception:
@@ -474,7 +474,7 @@ async def _(event):
         return await edit_or_reply(
             event, "**╮ . اكثـر مـن 1000 افتـارات انمـي شبـاب ممطـروقـه.. ارسـل .ولد انمي 𓅫╰**"
         )
-    chat = "@TRalls"
+    chat = "@Source_R777"
     zzevent = await edit_or_reply(event, "**╮•⎚ جـارِ تحميـل الافتـار ...**")
     async with event.client.conversation(chat) as conv:
         try:
@@ -485,7 +485,7 @@ async def _(event):
             response = await response
             await event.client.send_read_acknowledge(conv.chat_id)
         except YouBlockedUserError:
-            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @TRalls .. ثم اعـد استخدام الامـر ...🤖♥️**")
+            await zzevent.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @Source_R777 .. ثم اعـد استخدام الامـر ...🤖♥️**")
             return
         if response.text.startswith("I can't find that"):
             await zzevent.edit("**╮•⎚ عـذراً .. لـم استطـع ايجـاد المطلـوب ☹️💔**")

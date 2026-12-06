@@ -186,7 +186,7 @@ async def _(event):
 @rthon_bot.rthon_cmd(pattern="تاريخ التنصيب$")
 async def zeddd(event):
     uname = platform.uname()
-    zedt = "**- تاريخ تنصيبـك لـ بـوت TRalls - 𓆩𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕𓆪**\n\n"
+    zedt = "**- تاريخ تنصيبـك لـ بـوت 777 RTHON - 𓆩𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕𓆪**\n\n"
     boot_time_timestamp = psutil.boot_time()
     zz = datetime.fromtimestamp(boot_time_timestamp)
     zedt += f"**هـو** ` {zz.year}/{zz.month}/{zz.day} `"

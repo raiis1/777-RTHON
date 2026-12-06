@@ -89,17 +89,17 @@ async def update_bot(event, repo, ups_rem, ac_br):
     except GitCommandError:
         repo.git.reset("--hard", "FETCH_HEAD")
     await update_requirements()
-    sandy = await event.edit(f"𓆩 𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 **- تحـديثـات السـورس** 𓆪\n**•─────────────────•**\n\n**•⎆┊تم التحـديث ⎌ بنجـاح ☑️**\n**•⎆┊جـارِ إعـادة تشغيـل بـوت TRalls ⎋ انتظـر مـن 2 - 1 دقيقـه . . .𓆰**")
+    sandy = await event.edit(f"𓆩 𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 **- تحـديثـات السـورس** 𓆪\n**•─────────────────•**\n\n**•⎆┊تم التحـديث ⎌ بنجـاح ☑️**\n**•⎆┊جـارِ إعـادة تشغيـل بـوت 777 RTHON ⎋ انتظـر مـن 2 - 1 دقيقـه . . .𓆰**")
     await event.client.reload(sandy)
 
 
 async def deploy(event, repo, ups_rem, ac_br, txt):
     if HEROKU_API_KEY is None:
-        return await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n **•─────────────────•**\n** ⪼ لم تقـم بوضـع مربـع فـار HEROKU_API_KEY اثنـاء التنصيب وهـذا خطـأ .. قم بضبـط المتغيـر أولاً لتحديث بوت TRalls ..؟!𓆰**")
+        return await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n **•─────────────────•**\n** ⪼ لم تقـم بوضـع مربـع فـار HEROKU_API_KEY اثنـاء التنصيب وهـذا خطـأ .. قم بضبـط المتغيـر أولاً لتحديث بوت TRalls ..؟!𓆰**")
     heroku = heroku3.from_key(HEROKU_API_KEY)
     heroku_applications = heroku.apps()
     if HEROKU_APP_NAME is None:
-        await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n **•─────────────────•**\n** ⪼ لم تقـم بوضـع مربـع فـار HEROKU_APP_NAME اثنـاء التنصيب وهـذا خطـأ .. قم بضبـط المتغيـر أولاً لتحديث بوت TRalls ..؟!𓆰**")
+        await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n **•─────────────────•**\n** ⪼ لم تقـم بوضـع مربـع فـار HEROKU_APP_NAME اثنـاء التنصيب وهـذا خطـأ .. قم بضبـط المتغيـر أولاً لتحديث بوت TRalls ..؟!𓆰**")
         repo.__del__()
         return
     heroku_app = next(
@@ -112,7 +112,7 @@ async def deploy(event, repo, ups_rem, ac_br, txt):
             f"{txt}\n" "**- بيانات اعتماد هيروكو غير صالحة لتنصيب تحديث TRalls**"
         )
         return repo.__del__()
-    sandy = await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**✾╎جـارِ . . تنصـيب التحـديث الجـذري ⎌**\n**✾╎يـرجى الانتظـار حتى تنتـهي العمليـة ⎋**\n**✾╎عادة ما يستغرق هـذا التحديث من 5 - 4 دقائـق 📟**")
+    sandy = await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**✾╎جـارِ . . تنصـيب التحـديث الجـذري ⎌**\n**✾╎يـرجى الانتظـار حتى تنتـهي العمليـة ⎋**\n**✾╎عادة ما يستغرق هـذا التحديث من 5 - 4 دقائـق 📟**")
     try:
         ulist = get_collectionlist_items()
         for i in ulist:
@@ -172,12 +172,12 @@ async def deploy(event, repo, ups_rem, ac_br, txt):
 async def upstream(event):
     "To check if the bot is up to date and update if specified"
     conf = event.pattern_match.group(1).strip()
-    event = await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n**⪼ جاري البحث عن التحديثات  🌐.. 𓆰،**")
+    event = await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n**⪼ جاري البحث عن التحديثات  🌐.. 𓆰،**")
     off_repo = UPSTREAM_REPO_URL
     force_update = False
     if ENV and (HEROKU_API_KEY is None or HEROKU_APP_NAME is None):
         return await edit_or_reply(
-            event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n** ⪼ اضبط الفـارات المطلوبة أولاً لتحديث بوت TRalls 𓆰،**"
+            event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n** ⪼ اضبط الفـارات المطلوبة أولاً لتحديث بوت TRalls 𓆰،**"
         )
     try:
         txt = (
@@ -223,37 +223,37 @@ async def upstream(event):
     # Special case for deploy
     if changelog == "" and not force_update:
         await event.edit(
-            f"\n𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⪼ سـورس TRalls محـدث لـ آخـر إصـدار 🛂**"
+            f"\n𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⪼ سـورس 777 RTHON محـدث لـ آخـر إصـدار 🛂**"
         )
         return repo.__del__()
     if conf == "" and not force_update:
-        return await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**•⎆┊يوجـد تحـديث جديـد لسـورس TRalls ༗...**\n\n**•⎆┊للتحديث السريع اضغـط هنـا ⇜** ⦉ `{cmdhd}تحديث الان` ⦊ \n**•⎆┊للتحديث الجـذري اضغـط هنـا ⇜** ⦉ `{cmdhd}تحديث البوت` ⦊ \n\n𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕](t.me/TRalls) 𓆪")
+        return await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**•⎆┊يوجـد تحـديث جديـد لسـورس 777 RTHON ༗...**\n\n**•⎆┊للتحديث السريع اضغـط هنـا ⇜** ⦉ `{cmdhd}تحديث الان` ⦊ \n**•⎆┊للتحديث الجـذري اضغـط هنـا ⇜** ⦉ `{cmdhd}تحديث البوت` ⦊ \n\n𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕](t.me/Source_R777) 𓆪")
     if force_update:
         await event.edit(
             "`Force-Syncing to latest stable userbot code, please wait...`"
         )
     if conf == "الان":
-        await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**")
+        await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟷𝟶 ▬▭▭▭▭▭▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟷𝟶 ▬▭▭▭▭▭▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟸𝟶 ▬▬▭▭▭▭▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟸𝟶 ▬▬▭▭▭▭▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟹𝟶 ▬▬▬▭▭▭▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟹𝟶 ▬▬▬▭▭▭▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟺𝟶 ▬▬▬▬▭▭▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟺𝟶 ▬▬▬▬▭▭▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟻𝟶 ▬▬▬▬▬▭▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟻𝟶 ▬▬▬▬▬▭▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟼𝟶 ▬▬▬▬▬▬▭▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟼𝟶 ▬▬▬▬▬▬▭▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟽𝟶 ▬▬▬▬▬▬▬▭▭▭")
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟽𝟶 ▬▬▬▬▬▬▬▭▭▭")
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟾𝟶 ▬▬▬▬▬▬▬▬▭▭") 
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟾𝟶 ▬▬▬▬▬▬▬▬▭▭") 
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟿𝟶 ▬▬▬▬▬▬▬▬▬▭") 
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟿𝟶 ▬▬▬▬▬▬▬▬▬▭") 
         await asyncio.sleep(1)
-        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت TRalls .. انتظـر . . .🌐𓆰**\n\n%𝟷𝟶𝟶 ▬▬▬▬▬▬▬▬▬▬💯") 
+        await event.edit("𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⇜ يتـم تحـديث بـوت 777 RTHON .. انتظـر . . .🌐𓆰**\n\n%𝟷𝟶𝟶 ▬▬▬▬▬▬▬▬▬▬💯") 
         await update_bot(event, repo, ups_rem, ac_br)
     return
 
@@ -272,7 +272,7 @@ async def upstream(event):
             event,
             f"I guess you are on selfhost. For self host you need to use `{cmdhd}update now`",
         )
-    event = await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**⪼ يتم تنصيب التحديث  انتظر 🌐 𓆰،**")
+    event = await edit_or_reply(event, f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**⪼ يتم تنصيب التحديث  انتظر 🌐 𓆰،**")
     off_repo = "https://github.com/raiis1/777-RTHON"
     os.chdir("/app")
     try:
@@ -300,7 +300,7 @@ async def upstream(event):
     ac_br = repo.active_branch.name
     ups_rem = repo.remote("upstream")
     ups_rem.fetch(ac_br)
-    await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/TRalls) 𓆪\n**•─────────────────•**\n\n**✾╎جـارِ . . تنصـيب التحـديث الجـذري ⎌**\n**✾╎يـرجى الانتظـار حتى تنتـهي العمليـة ⎋**\n**✾╎عادة ما يستغرق هـذا التحديث من 5 - 4 دقائـق 📟**")
+    await event.edit(f"𓆩 [𝙎𝙊𝙐𝙍𝘾𝞝 𝟕𝟕𝟕 - تحـديثـات السـورس](t.me/Source_R777) 𓆪\n**•─────────────────•**\n\n**✾╎جـارِ . . تنصـيب التحـديث الجـذري ⎌**\n**✾╎يـرجى الانتظـار حتى تنتـهي العمليـة ⎋**\n**✾╎عادة ما يستغرق هـذا التحديث من 5 - 4 دقائـق 📟**")
     await deploy(event, repo, ups_rem, ac_br, txt)
 
 

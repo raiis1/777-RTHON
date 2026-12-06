@@ -693,7 +693,7 @@ async def insta_dl(event):
                     error = checker.splitlines()[2]
                     await event.client.send_message(
                         BOTLOG_CHATID,
-                        f"**#V1_ERROR :-**\n\n__Currently we using @instasave_bot for v1, that need users to join this chat : {error}__\n\n__If you know any good bot which does'nt need join channel, inform us here: @TRalls__",
+                        f"**#V1_ERROR :-**\n\n__Currently we using @instasave_bot for v1, that need users to join this chat : {error}__\n\n__If you know any good bot which does'nt need join channel, inform us here: @Source_R777__",
                     )
                 await rthon_event.delete()
                 await event.client.send_file(event.chat_id, media)

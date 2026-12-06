@@ -1,4 +1,4 @@
-# animation5 for rthon edit by ~ @TRalls
+# animation5 for rthon edit by ~ @Source_R777
 
 import asyncio
 import os
@@ -94,7 +94,7 @@ async def _(event):
         "😧",
         "😡",
         "😢",
-        "‎**سورس TRalls**",
+        "‎**سورس 777 RTHON**",
         "😁",
         "😧",
         "😡",

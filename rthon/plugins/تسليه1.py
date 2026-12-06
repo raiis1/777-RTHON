@@ -1,4 +1,4 @@
-# edit by: @TRalls for zed
+# edit by: @Source_R777 for zed
 
 import asyncio
 import os

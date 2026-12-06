@@ -1,6 +1,6 @@
-# @TRalls - 777 RTHON
+# @Source_R777 - 777 RTHON
 # Copyright (C) 2022-2026 TRalls. All Rights Reserved
-# <https://t.me/TRalls> | <https://github.com/raiis1/777-RTHON/>
+# <https://t.me/Source_R777> | <https://github.com/raiis1/777-RTHON/>
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from . import edit_delete, edit_or_reply, logging, rthon_bot
 
 plugin_category = "الادوات"
 LOGS = logging.getLogger(__name__)
-CHANGE_TIME = int(gvarstatus("CHANGE_TIME")) if gvarstatus("CHANGE_TIME") else 60
+CHANGE_TIME = max(60, int(gvarstatus("CHANGE_TIME"))) if (gvarstatus("CHANGE_TIME") and str(gvarstatus("CHANGE_TIME")).isdigit()) else 60
 NORM_DIGITS = "1234567890"
 
 digitalpic_path = os.path.join(os.getcwd(), "rthon", "digital_pic.png")
@@ -208,7 +208,7 @@ async def autoname_loop():
 async def autobio_loop():
     while _is_enabled("autobio"):
         hm = _stylize_digits(_baghdad_now().strftime("%I:%M %p"))
-        base_bio = gvarstatus("AUTOBIO_BASE") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @TRalls"
+        base_bio = gvarstatus("AUTOBIO_BASE") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
         bio = f"░ {base_bio[:45]} | ⏰ {hm}"[:70]
         try:
             await rthon_bot(functions.account.UpdateProfileRequest(about=bio))
@@ -302,7 +302,7 @@ async def start_autobio_cmd(event):
         addgvar("AUTOBIO_BASE", custom_bio)
     addgvar("autobio", "true")
     _start_task("bio", autobio_loop)
-    base = gvarstatus("AUTOBIO_BASE") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @TRalls"
+    base = gvarstatus("AUTOBIO_BASE") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
     hm = _stylize_digits(_baghdad_now().strftime("%I:%M %p"))
     await edit_or_reply(
         event,
@@ -355,7 +355,7 @@ async def _handle_stop_auto(event, input_str: str):
         _stop_task("bio")
         delgvar("autobio")
         delgvar("AUTOBIO_BASE")
-        default_bio = gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @TRalls"
+        default_bio = gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
         try:
             await event.client(functions.account.UpdateProfileRequest(about=default_bio))
         except Exception:

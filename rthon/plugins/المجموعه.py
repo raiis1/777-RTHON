@@ -165,7 +165,7 @@ async def ban_user(chat_id, i, rights):
 
 
 @rthon_bot.rthon_cmd(
-    pattern="تفليش$",
+    pattern=r"تفليش(?:\s+(تاكيد|تأكيد))?$",
     command=("تفليش", plugin_category),
     info={
         "header": "To kick everyone from group.",
@@ -178,7 +178,9 @@ async def ban_user(chat_id, i, rights):
     require_admin=True,
 )
 async def _(event):
-    "To kick everyone from group."
+    "To kick everyone from group (safe confirmation)."
+    if not event.pattern_match.group(1):
+        return await edit_or_reply(event, "⚠️ **لحماية حسابك ومجموعتك من التنفيذ بالخطأ، أرسل `.تفليش تاكيد` للتأكيد.**")
     result = await event.client.get_permissions(event.chat_id, event.client.uid)
     if not result.participant.admin_rights.ban_users:
         return await edit_or_reply(
@@ -197,17 +199,17 @@ async def _(event):
             if user.id not in admins_id:
                 await event.client.kick_participant(event.chat_id, user.id)
                 success += 1
-                await sleep(0.5)
+                await sleep(1.5)
         except Exception as e:
             LOGS.info(str(e))
-            await sleep(0.5)
+            await sleep(1.5)
     await rthon_event.edit(
         f"**- تـم بنجـاح ☑️ . . تفليـش  {success}  مـن  {total} عضـو 🚮**"
     )
 
 
 @rthon_bot.rthon_cmd(
-    pattern="تصفير$",
+    pattern=r"تصفير(?:\s+(تاكيد|تأكيد))?$",
     command=("تصفير", plugin_category),
     info={
         "header": "To kick everyone from group.",
@@ -219,7 +221,9 @@ async def _(event):
     require_admin=True,
 )
 async def _(event):
-    "To kick everyone from group."
+    "To kick everyone from group (safe confirmation)."
+    if not event.pattern_match.group(1):
+        return await edit_or_reply(event, "⚠️ **لحماية حسابك ومجموعتك من التنفيذ بالخطأ، أرسل `.تصفير تاكيد` للتأكيد.**")
     result = await event.client.get_permissions(event.chat_id, event.client.uid)
     if not result.participant.admin_rights.ban_users:
         return await edit_or_reply(
@@ -238,10 +242,10 @@ async def _(event):
             if user.id not in admins_id:
                 await event.client.kick_participant(event.chat_id, user.id)
                 success += 1
-                await sleep(0.5)
+                await sleep(1.5)
         except Exception as e:
             LOGS.info(str(e))
-            await sleep(0.5)
+            await sleep(1.5)
     await rthon_event.edit(
         f"**- تـم بنجـاح ☑️ . . تصفيـر  {success}  مـن  {total} عضـو 🚮**"
     )
@@ -250,8 +254,8 @@ async def _(event):
 @rthon_bot.rthon_cmd(pattern="اضافه ([\s\S]*)", groups_only=True)
 async def get_users(event):
     legen_ = event.text[10:]
-    target_chat = legen_.lower
-    restricted = ["@TRalls", "@TRalls"]
+    target_chat = legen_.lower()
+    restricted = ["@source_r777"]
     rthon_msg = await edit_or_reply(event, f"**❈╎جـارِ اضافـه الاعضـاء مـن  ** {legen_}   **⅏ . . .**")
     if target_chat in restricted:
         return await rthon_msg.edit(
@@ -271,22 +275,23 @@ async def get_users(event):
     await rthon_msg.edit(
         "**❈╎ حالة الاضـافـه:**\n\n**❈╎ تتم جمع معلومات المستخدمين 🔄 ...⏣**"
     )
-    async for user in event.client.iter_participants(event.pattern_match.group(1)):
+    from telethon.errors import FloodWaitError, PeerFloodError
+    async for user in event.client.iter_participants(event.pattern_match.group(1), limit=120):
+        if s >= 15:
+            error = "تم التوقف عند الحد الآمن (15) لحماية حسابك."
+            break
+        if getattr(user, "bot", False) or getattr(user, "deleted", False) or not getattr(user, "username", None):
+            continue
         try:
-            if error.startswith("Too"):
-                return await rthon_msg.edit(
-                    f"**حالة الاضـافـه انتهت مع الأخطاء**\n- (**ربما هنالك ضغط على الأمر حاول مجددا لاحقا **) \n**الخطأ** : \n`{error}`\n\n• اضافة `{s}` \n• خطأ بأضافة `{f}`"
-                )
-            tol = f"@{user.username}"
-            lol = tol.split("`")
-            await rthon_bot(InviteToChannelRequest(channel=event.chat_id, users=lol))
-            s = s + 1
-            await rthon_msg.edit(
-                f"**❈╎جـارِ الإضافـة . . .**\n\n**❈╎اضيف** `{s}` \n**❈╎خطـأ بـ اضافـة** `{f}` \n\n**❈╎آخـر خطـأ:** `{error}`"
-            )
+            await rthon_bot(InviteToChannelRequest(channel=event.chat_id, users=[user.id]))
+            s += 1
+            await asyncio.sleep(4.0)
+        except (PeerFloodError, FloodWaitError) as fw:
+            error = f"توقف وقائي لحماية الحساب: {fw}"
+            break
         except Exception as e:
             error = str(e)
-            f = f + 1
+            f += 1
     return await rthon_msg.edit(
         f"**❈╎اڪتملت الإضافـة . . ✅** \n\n**❈╎تم بنجـاح اضافـة** `{s}` \n**❈╎خطـأ بـ اضافـة** `{f}`"
     )
@@ -638,7 +643,7 @@ async def stop_tagall(event):
 async def scrapmem(event):
     chat = event.chat_id
     xx = await edit_or_reply(event, "**❈╎جـارِ إتمـام العمليـة إنتظـر ⅏ . . .**")
-    members = await event.client.get_participants(chat, aggressive=True)
+    members = await event.client.get_participants(chat)
     with open("members.csv", "w", encoding="UTF-8") as f:
         writer = csv.writer(f, delimiter=",", lineterminator="\n")
         writer.writerow(["user_id", "hash"])
@@ -1237,7 +1242,7 @@ async def _(event):
         et = await edit_or_reply(event, "**↫ البحث في قوائم المشاركين ⇲**")
         p = 0
         async for i in event.client.iter_participants(
-            event.chat_id, filter=ChannelParticipantsKicked, aggressive=True
+            event.chat_id, filter=ChannelParticipantsKicked
         ):
             rights = ChatBannedRights(until_date=0, view_messages=False)
             try:
@@ -1263,7 +1268,7 @@ async def _(event):
     total = 0
     flag = False
     chat = await event.get_chat()
-    async for i in event.client.iter_participants(event.chat_id, filter=ChannelParticipantsKicked, aggressive=True):
+    async for i in event.client.iter_participants(event.chat_id, filter=ChannelParticipantsKicked):
         total += 1
         rights = ChatBannedRights(until_date=0, view_messages=False)
         try:
@@ -1297,7 +1302,7 @@ async def rm_deletedacc(show):
         async for user in show.client.iter_participants(show.chat_id):
             if user.deleted:
                 del_u += 1
-                await sleep(0.5)
+                await sleep(1.5)
         if del_u > 0:
             del_status = f"**❈╎تم ايجـاد  {del_u}  من  الحسابـات المحذوفـه في هـذه المجموعـه**\n**❈╎لحذفهـم إستخـدم الأمـر  ⩥ :**  `.المحذوفين تنظيف`"
         await event.edit(del_status)
@@ -1315,7 +1320,7 @@ async def rm_deletedacc(show):
         if user.deleted:
             try:
                 await show.client.kick_participant(show.chat_id, user.id)
-                await sleep(0.5)
+                await sleep(1.5)
                 del_u += 1
             except ChatAdminRequiredError:
                 await edit_delete(event, "**❈╎ ليس لدي صلاحيات الحظر هنا**", 5)

@@ -1,5 +1,5 @@
 #TRalls ®
-#الملـف حقـوق وكتابـة 777 | TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+#الملـف حقـوق وكتابـة 777 | TRalls ⤶ @Source_R777 خاص بسـورس ⤶ TRalls
 #الملف مرفـوع ع استضـافتـي مهمـا خمطت راح تطلـع حقـــوقــي بســورســـك
 #هههههههههههههههههه
 
@@ -20,7 +20,7 @@ plugin_category = "البحث"
 
 
 RTHON_PH_cmd = (
-    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 TRalls 𝗖𝗼𝗻𝗳𝗶𝗴 📲 - كـاشـف الارقـام العربيــة](t.me/TRalls) 𓆪\n\n"
+    "𓆩 [𝗦𝗼𝘂𝗿𝗰𝗲 777 RTHON 𝗖𝗼𝗻𝗳𝗶𝗴 📲 - كـاشـف الارقـام العربيــة](t.me/Source_R777) 𓆪\n\n"
     "**⪼ الامــر ↵**\n\n"
     "⪼ `.كاشف` + اسـم الدولـة + الـرقـم بـدون مفتـاح الـدولة\n\n"
     "**⪼ الوصـف :**\n"
@@ -31,7 +31,7 @@ RTHON_PH_cmd = (
     "`.كاشف الامارات 43171234` \n\n"
     "**الامـر يدعـم الـدول التـاليـة ↵** 🇾🇪🇸🇦🇦🇪🇰🇼🇶🇦🇧🇭🇴🇲 \n\n"
     "🛃 سيتـم اضـافة المزيـد من الدول قريبـاً\n\n"
-    "\n𓆩 [777 | TRalls](tg://user?id=5773122107) 𓆪"
+    "\n𓆩 [777 | TRalls](https://t.me/Source_R777) 𓆪"
 )
 
 
@@ -57,7 +57,7 @@ async def _(event):
         return await edit_or_reply(
             event, "**╮ . كـاشف الاࢪقـام الـ؏ـࢪبيـة 📲.. اࢪسـل** `.الكاشف` **للتعليـمات 𓅫╰**"
         )
-    chat = "@TRalls"
+    chat = "@Source_R777"
     rthon_msg = await edit_or_reply(event, "**╮•⎚ جـارِ الكـشف ؏ــن الـرقـم  📲 ⌭ . . .**")
     async with event.client.conversation(chat) as conv:
         try:
@@ -68,7 +68,7 @@ async def _(event):
             response = await response
             await event.client.send_read_acknowledge(conv.chat_id)
         except YouBlockedUserError:
-            await rthon_msg.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @TRalls .. ثم اعـد استخدام الامـر ...🤖♥️**")
+            await rthon_msg.edit("**╮•⎚ تحـقق من انـك لم تقـم بحظر البوت @Source_R777 .. ثم اعـد استخدام الامـر ...🤖♥️**")
             return
         if response.text.startswith("I can't find that"):
             await rthon_msg.edit("**╮•⎚ عـذراً .. لـم استطـع ايجـاد المطلـوب ☹️💔**")

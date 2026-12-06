@@ -1,6 +1,6 @@
 """
 777 RTHON — Professional Utilities & Server Tools Suite
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ async def ping_cmd(event):
     h, rem = divmod(uptime_sec, 3600)
     m, s = divmod(rem, 60)
     await msg.edit(
-        f"╭─── **777 RTHON | @TRalls** ───╮\n"
+        f"╭─── **777 RTHON | @Source_R777** ───╮\n"
         f"⚡ **الاستجـابة:** `{ms:.1f} ms`\n"
         f"⏱️ **وقت التشغيل:** `{h:02d}:{m:02d}:{s:02d}`\n"
         f"👨‍💻 **المطور:** @QQCQQC\n"
@@ -64,7 +64,7 @@ async def server_status(event):
         f"💾 **القرص:** `{disk.used // (1024**3)} GB / {disk.total // (1024**3)} GB ({disk.percent}%)`\n"
         f"🗄️ **قاعدة البيانات:** `{db_size:.1f} KB`\n"
         f"━━━━━━━━━━━━━━━━━━\n"
-        f"👨‍💻 @QQCQQC  |  📢 @TRalls",
+        f"<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
     )
 
 
@@ -84,7 +84,7 @@ async def decorate_text(event):
         f"༺ {text} ༻",
     ]
     out = "✨ **الزخـارف الجـاهزة (اضغط للنسخ):**\n\n" + "\n".join(f"`{s}`" for s in styles)
-    out += "\n\n👨‍💻 @QQCQQC | 📢 @TRalls"
+    out += "\n\n> 👨‍💻 @QQCQQC | 📢 @Source_R777"
     await edit_or_reply(event, out)
 
 
@@ -141,7 +141,7 @@ async def reminder_cmd(event):
 
     async def _notify():
         await asyncio.sleep(secs)
-        await rthon_bot.send_message("me", f"⏰ **تذكير 777 RTHON (@TRalls):**\n\n{note}")
+        await rthon_bot.send_message("me", f"⏰ **تذكير 777 RTHON (@Source_R777):**\n\n{note}")
 
     asyncio.create_task(_notify())
 
@@ -175,7 +175,7 @@ async def backup_db_cmd(event):
     out = f"data/temp/rthon_backup_{stamp}.db"
     os.makedirs("data/temp", exist_ok=True)
     shutil.copy2(db_path, out)
-    await rthon_bot.send_file("me", out, caption=f"🗄️ **نسخة احتياطية — 777 RTHON**\n📅 `{stamp}`\n👨‍💻 @QQCQQC | 📢 @TRalls")
+    await rthon_bot.send_file("me", out, caption=f"🗄️ **نسخة احتياطية — 777 RTHON**\n📅 `{stamp}`\n> 👨‍💻 @QQCQQC | 📢 @Source_R777")
     os.remove(out)
     await edit_or_reply(event, "✅ **تم إرسال النسخة الاحتياطية إلى الرسائل المحفوظة.**")
 

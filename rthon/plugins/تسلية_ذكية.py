@@ -1,6 +1,6 @@
 """
 777 RTHON — Local Smart Entertainment & Interactive Games (100% Independent — No Dead Bots)
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations

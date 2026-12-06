@@ -1,6 +1,6 @@
 """
 777 RTHON — Bahr Interactive Animations & Unique Utilities (Deduplicated)
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ async def _play_anim(event, stages: list[str], final_msg: str, delay: float = 0.
 async def quick_alive(event):
     await edit_or_reply(
         event,
-        "<blockquote>✅ <b>سورس 777 RTHON يعمل بكفاءة 100%</b>\n👨‍💻 المطور: @QQCQQC | 📢 @TRalls</blockquote>",
+        "<blockquote>✅ <b>سورس 777 RTHON يعمل بكفاءة 100%</b>\n👨‍💻 المطور: @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
@@ -145,7 +145,7 @@ async def group_quick_info(event):
             f"• الاسم: <code>{getattr(chat, 'title', 'غير معروف')}</code>\n"
             f"• الآيدي: <code>{event.chat_id}</code>\n"
             f"• الأعضاء: <code>{count}</code>\n"
-            f"📢 @TRalls | 👨‍💻 @QQCQQC</blockquote>",
+            f"📢 @Source_R777 | 👨‍💻 @QQCQQC</blockquote>",
             parse_mode="html",
         )
     except Exception as exc:

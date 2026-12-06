@@ -1,4 +1,4 @@
-# animation code for zed edit by @TRalls
+# animation code for zed edit by @Source_R777
 
 import asyncio
 from collections import deque
@@ -113,7 +113,7 @@ async def _(event):
     await event.delete()
 
 
-# edit by: @TRalls
+# edit by: @Source_R777
 @rthon_bot.rthon_cmd(pattern=r"القمر$")
 async def test(event):
     if event.fwd_from:

@@ -1,6 +1,6 @@
 """
 777 RTHON — Developer Control Center
-Developer: @QQCQQC (5773122107) | Channel: @TRalls
+Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
@@ -31,16 +31,13 @@ async def dev_dashboard(event):
     db_kb = os.path.getsize("data/rthon.db") / 1024 if os.path.exists("data/rthon.db") else 0
     await edit_or_reply(
         event,
-        f"👑 **مـركز تحـكم المطـور — 777 RTHON**\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"👨‍💻 **المطور:** @QQCQQC (`5773122107`)\n"
-        f"📢 **القناة الرسمية:** @TRalls\n"
-        f"📦 **الإصدار:** `v{__version__}`\n"
-        f"🔌 **الإضافات المحمّلة:** `{len(PLG_INFO)}`\n"
-        f"📜 **الأوامر المسجّلة:** `{len(CMD_INFO)}`\n"
-        f"⏱️ **وقت التشغيل:** `{h:02d}:{m:02d}:{s:02d}`\n"
-        f"⚙️ **المعالج:** `{cpu}%` | 🧠 **الذاكرة:** `{mem.percent}%`\n"
-        f"🗄️ **قاعدة البيانات:** `{db_kb:.1f} KB`\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔹 `.حالة_السيرفر`  |  `.نسخة_احتياطية`  |  `.تنظيف_مؤقت`",
+        "<b>👑 مركز تحكم المطور — 777 RTHON</b>\n"
+        f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
+        f"• الإضافات المحمّلة: <code>{len(PLG_INFO)}</code> | الأوامر: <code>{len(CMD_INFO)}</code>\n"
+        f"• وقت التشغيل: <code>{h:02d}:{m:02d}:{s:02d}</code>\n"
+        f"• المعالج: <code>{cpu}%</code> | الذاكرة: <code>{mem.percent}%</code>\n"
+        f"• قاعدة البيانات: <code>{db_kb:.1f} KB</code>\n"
+        "• أوامر سريعة: <code>.فحص الامان</code> | <code>.حالة_السيرفر</code> | <code>.نسخة_احتياطية</code></blockquote>\n"
+        "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
+        parse_mode="html",
     )

@@ -1,5 +1,5 @@
 #TRalls ®
-#الملـف حقـوق @QQCQQC | @TRalls ⤶ @TRalls خاص بسـورس ⤶ TRalls
+#الملـف حقـوق @QQCQQC | @Source_R777 ⤶ @Source_R777 خاص بسـورس ⤶ TRalls
 
 import asyncio
 import os

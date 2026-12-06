@@ -1,4 +1,4 @@
-"""Safe AST mathematical calculator for 777 RTHON (TRalls Edition)."""
+"""Safe AST mathematical calculator for 777 RTHON (@Source_R777 Edition)."""
 
 from __future__ import annotations
 
@@ -97,5 +97,5 @@ async def calculator(event):
         evaluation = "❌ لا يمكن القسمة على صفر"
     except Exception as exc:
         evaluation = f"❌ معادلة غير صالحة: {exc}"
-    final_output = f"**📟╎المعـادلـة ⇜** `{cmd}`\n\n**💡╎الحـل ⇜** `{evaluation}`\n**📢╎@TRalls | 777**"
+    final_output = f"**📟╎المعـادلـة ⇜** `{cmd}`\n\n**💡╎الحـل ⇜** `{evaluation}`\n**📢╎@Source_R777 | 777**"
     await msg.edit(final_output)
