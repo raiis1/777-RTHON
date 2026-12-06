@@ -1,6 +1,6 @@
 # TRalls - rthon
 # Copyright (C) 2022 TRalls . All Rights Reserved
-#< https://t.me/TRalls >
+#< https://t.me/Source_R777 >
 # This file is a part of < https://github.com/raiis1/777-RTHON/ >
 # PLease read the GNU Affero General Public License in
 # <https://github.com/raiis1/777-RTHON/blob/main/LICENSE>.
@@ -40,6 +40,14 @@ VPS_NOLOAD = ["هيروكو"] if not Config.HEROKU_API_KEY else []
 bot = rthon_bot
 DEV = 5773122107
 
+def _resolve_media(filename: str) -> str:
+    for base in ("TRalls/media", "TRallstests/media"):
+        cand = os.path.join(base, filename)
+        if os.path.isfile(cand):
+            return cand
+    return os.path.join("TRallstests/media", filename)
+
+
 
 async def setup_bot():
     """
@@ -78,9 +86,9 @@ async def startupmessage():
         if BOTLOG:
             Config.RTHONLOGO = await rthon_bot.tgbot.send_file(
                 BOTLOG_CHATID,
-                "TRalls/media/banner_777.jpg",
-                caption="**•⎆┊تـم بـدء تشغـيل سـورس TRalls الخاص بك .. بنجاح 🧸♥️**",
-                buttons=[(Button.url("TRalls𓅛", "https://t.me/TRalls"),)],
+                _resolve_media("banner_777.jpg"),
+                caption="**⚡ تم تشغيل سورس 777 RTHON بنجاح وأمان تام ✓**\n> 👨‍💻 @QQCQQC | 📢 @Source_R777",
+                buttons=[(Button.url("📢 @Source_R777", "https://t.me/Source_R777"), Button.url("👨‍💻 @QQCQQC", "https://t.me/QQCQQC"))],
             )
     except Exception as e:
         LOGS.error(e)
@@ -120,39 +128,40 @@ async def mybot():
     rthon_assistant = await rthon_bot.tgbot.get_me()
     bot_name = rthon_assistant.first_name
     botname = f"@{rthon_assistant.username}"
-    if bot_name.endswith("Assistant"):
-        print("تم تشغيل البوت بنجــاح")
+    if bot_name.endswith("Assistant") or gvarstatus("BOTFATHER_CONFIGURED_V5") == "true":
+        print("تم تشغيل البوت المساعد بنجاح (إعدادات BotFather محفوظة بأمان)")
     else:
+        addgvar("BOTFATHER_CONFIGURED_V5", "true")
         try:
             await bot.send_message("@BotFather", "/setinline")
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", botname)
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", "RTHON")
             await asyncio.sleep(3)
             await bot.send_message("@BotFather", "/setname")
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", botname)
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", f"مسـاعـد - {bot.me.first_name} ")
             await asyncio.sleep(3)
             await bot.send_message("@BotFather", "/setuserpic")
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", botname)
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_file("@BotFather", "rthon/assets/logo_tralls.jpg")
             await asyncio.sleep(3)
             await bot.send_message("@BotFather", "/setabouttext")
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", botname)
-            await asyncio.sleep(1)
-            await bot.send_message("@BotFather", f"- بـوت TRalls المسـاعـد ♥️🦾 الخـاص بـ  {bot.me.first_name} ")
+            await asyncio.sleep(2)
+            await bot.send_message("@BotFather", f"- بـوت 777 RTHON المسـاعـد ♥️🦾 الخـاص بـ  {bot.me.first_name} ")
             await asyncio.sleep(3)
             await bot.send_message("@BotFather", "/setdescription")
-            await asyncio.sleep(1)
+            await asyncio.sleep(2)
             await bot.send_message("@BotFather", botname)
-            await asyncio.sleep(1)
-            await bot.send_message("@BotFather", f"•⎆┊انـا البــوت المسـاعـد الخــاص بـ {rthon_user_link} \n•⎆┊بـواسطـتـي يمكـنك التواصــل مـع مـالكـي 🧸♥️\n•⎆┊قنـاة السـورس 🌐 @TRalls 🌐")
+            await asyncio.sleep(2)
+            await bot.send_message("@BotFather", f"•⎆┊انـا البــوت المسـاعـد الخــاص بـ {rthon_user_link} \n•⎆┊بـواسطـتـي يمكـنك التواصــل مـع مـالكـي 🧸♥️\n•⎆┊قنـاة السـورس 🌐 @Source_R777 🌐")
         except Exception as e:
             print(e)
 
@@ -200,8 +209,8 @@ async def load_plugins(folder, extfolder=None):
 
 
 async def saves():
-    """Startup hygiene routine (777 RTHON | @TRalls)."""
-    LOGS.info("777 RTHON OMEGA | @TRalls | Dev: 5773122107")
+    """Startup hygiene routine (777 RTHON | @Source_R777)."""
+    LOGS.info("777 RTHON OMEGA | @Source_R777 | Dev: @QQCQQC")
 
 
 async def verifyLoggerGroup():
@@ -236,9 +245,9 @@ async def verifyLoggerGroup():
             )
     else:
         descript = "لا تقم بحذف هذه المجموعة أو التغيير إلى مجموعة عامه (وظيفتهـا تخزيـن كـل سجـلات وعمليـات البـوت.)"
-        photozed = await rthon_bot.upload_file(file="TRalls/media/log_group.jpg")
+        photozed = await rthon_bot.upload_file(file=_resolve_media("log_group.jpg"))
         _, groupid = await create_supergroup(
-            "كـروب السجـل TRalls", rthon_bot, Config.TG_BOT_USERNAME, descript, photozed
+            "كـروب السجـل 777 RTHON", rthon_bot, Config.TG_BOT_USERNAME, descript, photozed
         )
         addgvar("PRIVATE_GROUP_BOT_API_ID", groupid)
         print(
@@ -265,7 +274,7 @@ async def verifyLoggerGroup():
             LOGS.error("حدث خطأ اثناء التعرف على فار PM_LOGGER_GROUP_ID.\n" + str(e))
     else:
         descript = "لا تقم بحذف هذه المجموعة أو التغيير إلى مجموعة عامه (وظيفتهـا تخزيـن رسـائل الخـاص.)"
-        photozed = await rthon_bot.upload_file(file="TRalls/media/storage_group.jpg")
+        photozed = await rthon_bot.upload_file(file=_resolve_media("storage_group.jpg"))
         _, groupid = await create_supergroup(
             "كـروب التخـزين", rthon_bot, Config.TG_BOT_USERNAME, descript, photozed
         )

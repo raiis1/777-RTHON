@@ -1,4 +1,4 @@
-"""Secure plugin loader for 777 RTHON (TRalls Edition | Dev: 5773122107)."""
+"""Secure plugin loader for 777 RTHON (@Source_R777 Edition | Dev: @QQCQQC)."""
 
 import importlib
 import sys
