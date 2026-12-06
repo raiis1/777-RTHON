@@ -53,7 +53,7 @@ async def startup_process():
     print("➖➖➖➖➖ 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍™ ➖➖➖➖➖")
     print("تـم التنصـيب .. بنجـاح ✓")
     print(
-        f"⌔┊تـم تنصيـب TRalls يـوزربـوت . . بنجـاح 🧸♥️ \n\n⌔┊تحيـاتي .. @QQCQQC | @TRalls\n⌔┊قنـاة السـورس ↶.\n🌐┊@TRalls "
+        f"⌔┊تـم تنصيـب 777 RTHON يـوزربـوت . . بنجـاح 🧸♥️ \n\n⌔┊تحيـاتي .. @QQCQQC | @Source_R777\n⌔┊قنـاة السـورس ↶.\n🌐┊@Source_R777 "
     )
     print("➖➖➖➖➖ 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍™ ➖➖➖➖➖")
     await verifyLoggerGroup()
