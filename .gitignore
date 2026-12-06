@@ -1,0 +1,70 @@
+# ============================================================
+# 777 RTHON (TRalls Edition) — Hardened .gitignore
+# NEVER commit secrets, sessions, databases, logs, or backups!
+# ============================================================
+
+.env
+.env.*
+!.env.example
+config.py
+local_settings.py
+*.key
+*.pem
+*.crt
+*.p12
+secrets/
+
+# Telegram session files (CRITICAL)
+*.session
+*.session-journal
+*.session-wal
+*.session-shm
+.session_local
+session_string*
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sql.gz
+*.dump
+
+# Runtime data, logs, cache, downloads, backups
+data/
+logs/
+backups/
+downloads/
+downloads_tmp/
+temp/
+tmp/
+cache/
+*.log
+*.log.*
+
+# Python build / cache / virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+ENV/
+env/
+
+# Test & linter caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS & IDE files
+.DS_Store
+DS_Store
+Thumbs.db
+.vscode/
+.idea/

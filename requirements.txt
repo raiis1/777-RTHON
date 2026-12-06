@@ -1,0 +1,37 @@
+# ==============================================================================
+# 777 RTHON OMEGA — Audited Core Python Requirements (Python 3.10+)
+# Legacy broken/duplicate/git-URL dependencies have been cleaned and modernized.
+# Install optional media/postgres extras via: pip install -e ".[media,postgres]"
+# ==============================================================================
+
+# Telegram MTProto
+telethon>=1.36.0,<2.0.0
+cryptg>=0.4.0
+
+# Database & Migrations
+sqlalchemy>=2.0.30,<3.0.0
+alembic>=1.13.1,<2.0.0
+
+# Configuration & Security
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.2.1,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+cryptography>=42.0.0,<44.0.0
+
+# Async Networking & Scheduling
+aiohttp>=3.9.5,<4.0.0
+aiofiles>=23.2.1,<25.0.0
+httpx[http2]>=0.27.0,<1.0.0
+APScheduler>=3.10.4,<4.0.0
+
+# Utilities & System
+Pillow>=10.3.0,<12.0.0
+psutil>=5.9.8,<7.0.0
+pytz>=2024.1
+validators>=0.28.0,<1.0.0
+PyYAML>=6.0.1,<7.0.0
+GitPython>=3.1.43,<4.0.0
+
+# Testing & Quality (Dev)
+pytest>=8.2.0,<9.0.0
+pytest-asyncio>=0.23.6,<1.0.0
