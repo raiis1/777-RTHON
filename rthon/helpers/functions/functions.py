@@ -251,7 +251,7 @@ def ellipse_create(filename, size, border):
     mask = Image.new("L", drawsize, 0)
     draw = ImageDraw.Draw(mask)
     draw.ellipse((0, 0) + drawsize, fill=255, outline="green", width=int(border))
-    mask = mask.resize(img.size, Image.ANTIALIAS)
+    mask = mask.resize(img.size, getattr(Image, 'ANTIALIAS', Image.Resampling.LANCZOS))
     img.putalpha(mask)
     return img, mask
 
@@ -265,7 +265,7 @@ def ellipse_layout_create(filename, size, border):
 def text_draw(font_name, font_size, img, text, hight, stroke_width=0, stroke_fill=None):
     font = ImageFont.truetype(font_name, font_size)
     draw = ImageDraw.Draw(img)
-    w, h = draw.textsize(text, font=font)
+    _bb = draw.textbbox((0, 0), str(text), font=font); w, h = _bb[2] - _bb[0], _bb[3] - _bb[1]
     h += int(h * 0.21)
     draw.text(
         ((1024 - w) / 2, int(hight)),
