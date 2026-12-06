@@ -1,9 +1,19 @@
-import random
-import re
-from datetime import datetime
+# -*- coding: utf-8 -*-
+"""
+777 RTHON — Advanced PM Protection System (الحمايه.py)
+نظام حماية الخاص الاحترافي: رسالة تلقائية قابلة للتخصيص من الفارات، حد تحذيرات مرن (6 / 12 / أي عدد)،
+حظر تلقائي عند تجاوز الحد، كتم، حظر، سماح/قبول، رفض، وقوائم كاملة بالاقتباسات.
+Developer: @QQCQQC (5773122107) | Channel: @TRalls
+"""
 
-from telethon import Button, functions
-from telethon.events import CallbackQuery
+from __future__ import annotations
+
+import html
+import os
+import random
+from datetime import datetime, timedelta, timezone
+
+from telethon import functions
 from telethon.utils import get_display_name
 
 from rthon import rthon_bot
@@ -11,1003 +21,760 @@ from rthon.core.logger import logging
 
 from ..Config import Config
 from ..core.managers import edit_delete, edit_or_reply
-from ..helpers.utils import _format, get_user_from_event, reply_id
+from ..helpers.utils import get_user_from_event, reply_id
 from ..sql_helper import global_collectionjson as sql
-from ..sql_helper import global_list as sqllist
 from ..sql_helper import pmpermit_sql
 from ..sql_helper.globals import addgvar, delgvar, gvarstatus
-from . import mention
+from ..sql_helper.mute_sql import is_muted, mute, unmute
+from . import BOTLOG, BOTLOG_CHATID
 
-plugin_category = "البوت"
+plugin_category = "الحماية"
 LOGS = logging.getLogger(__name__)
-cmdhd = Config.COMMAND_HAND_LER
+cmdhd = Config.COMMAND_HAND_LER or "."
+DEV_ID = 5773122107
 
 
 class PMPERMIT:
     def __init__(self):
-        self.TEMPAPPROVED = []
+        self.TEMPAPPROVED: list[int] = []
 
 
 PMPERMIT_ = PMPERMIT()
 
 
-async def do_pm_permit_action(event, chat):  # sourcery no-metrics
-    reply_to_id = await reply_id(event)
+def _baghdad_date() -> str:
+    tz = timezone(timedelta(hours=3))
+    return datetime.now(tz).strftime("%Y-%m-%d %I:%M %p")
+
+
+def _qbox(lines: list[str], expandable: bool = False) -> str:
+    tag = "<blockquote expandable>" if expandable else "<blockquote>"
+    return f"{tag}" + "\n".join(lines) + "</blockquote>"
+
+
+def _is_pm_enabled() -> bool:
+    val = gvarstatus("pmpermit")
+    return val is not None and str(val).strip().lower() not in ("false", "0", "off", "no")
+
+
+def _get_max_warns() -> int:
     try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    me = await event.client.get_me()
-    mention = f"[{chat.first_name}](tg://user?id={chat.id})"
-    my_mention = f"[{me.first_name}](tg://user?id={me.id})"
-    first = chat.first_name
-    last = chat.last_name
-    fullname = f"{first} {last}" if last else first
-    username = f"@{chat.username}" if chat.username else mention
-    userid = chat.id
-    my_first = me.first_name
-    my_last = me.last_name
-    my_fullname = f"{my_first} {my_last}" if my_last else my_first
-    my_username = f"@{me.username}" if me.username else my_mention
-    if str(chat.id) not in PM_WARNS:
-        PM_WARNS[str(chat.id)] = 0
-    try:
-        MAX_FLOOD_IN_PMS = int(gvarstatus("MAX_FLOOD_IN_PMS") or 6)
+        v = int(str(gvarstatus("MAX_FLOOD_IN_PMS") or "6").strip())
+        return max(1, min(100, v))
     except (ValueError, TypeError):
-        MAX_FLOOD_IN_PMS = 6
-    totalwarns = MAX_FLOOD_IN_PMS + 1
-    warns = PM_WARNS[str(chat.id)] + 1
-    remwarns = totalwarns - warns
-    if PM_WARNS[str(chat.id)] >= MAX_FLOOD_IN_PMS:
+        return 6
+
+
+def _load_json_col(name: str) -> dict:
+    try:
+        col = sql.get_collection(name)
+        return dict(col.json) if col and isinstance(col.json, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_json_col(name: str, data: dict) -> None:
+    try:
+        sql.del_collection(name)
+    except Exception:
+        pass
+    try:
+        sql.add_collection(name, data, {})
+    except Exception as exc:
+        LOGS.warning("Failed saving %s: %s", name, exc)
+
+
+def _load_pm_muted_ids() -> list[int]:
+    col = _load_json_col("pm_muted_list")
+    raw = col.get("ids", [])
+    return [int(x) for x in raw if str(x).isdigit()]
+
+
+def _save_pm_muted_ids(ids: list[int]) -> None:
+    _save_json_col("pm_muted_list", {"ids": sorted(set(int(x) for x in ids))})
+
+
+def _clear_user_pm_state(uid: int) -> tuple[dict, dict, int | None]:
+    warns = _load_json_col("pmwarns")
+    cache = _load_json_col("pmmessagecache")
+    warns.pop(str(uid), None)
+    old_msg_id = cache.pop(str(uid), None)
+    _save_json_col("pmwarns", warns)
+    _save_json_col("pmmessagecache", cache)
+    return warns, cache, old_msg_id
+
+
+class _SafeDict(dict):
+    def __missing__(self, key):
+        return "{" + key + "}"
+
+
+def _render_pm_template(template: str, ctx: dict) -> str:
+    try:
+        return template.format_map(_SafeDict(ctx))
+    except Exception:
+        return template
+
+
+async def do_pm_permit_action(event, chat):
+    reply_to_id = await reply_id(event)
+    PM_WARNS = _load_json_col("pmwarns")
+    PMMESSAGE_CACHE = _load_json_col("pmmessagecache")
+
+    me = await event.client.get_me()
+    first = chat.first_name or "صديقي"
+    last = chat.last_name or ""
+    fullname = f"{first} {last}".strip()
+    mention_html = f'<a href="tg://user?id={chat.id}">{html.escape(first)}</a>'
+    username = f"@{chat.username}" if getattr(chat, "username", None) else mention_html
+
+    my_first = (me.first_name or "المالك") if me else "المالك"
+    my_last = (me.last_name or "") if me else ""
+    my_fullname = f"{my_first} {my_last}".strip()
+    my_mention_html = f'<a href="tg://user?id={me.id}">{html.escape(my_first)}</a>' if me else my_first
+    my_username = f"@{me.username}" if (me and getattr(me, "username", None)) else my_mention_html
+
+    max_warns = _get_max_warns()
+    current = int(PM_WARNS.get(str(chat.id), 0)) + 1
+    remwarns = max(0, max_warns - current)
+
+    ctx = {
+        "mention": mention_html,
+        "المنشن": mention_html,
+        "first": html.escape(first),
+        "الاسم": html.escape(first),
+        "last": html.escape(last),
+        "fullname": html.escape(fullname),
+        "الاسم_الكامل": html.escape(fullname),
+        "username": html.escape(username),
+        "اليوزر": html.escape(username),
+        "userid": chat.id,
+        "الايدي": chat.id,
+        "my_first": html.escape(my_first),
+        "my_last": html.escape(my_last),
+        "my_fullname": html.escape(my_fullname),
+        "my_username": html.escape(my_username),
+        "my_mention": my_mention_html,
+        "warns": current,
+        "التحذيرات": current,
+        "totalwarns": max_warns,
+        "الحد": max_warns,
+        "remwarns": remwarns,
+        "المتبقي": remwarns,
+    }
+
+    # إذا تجاوز الحد المطلوب -> حظر تلقائي فوري
+    if current > max_warns:
+        old_id = PMMESSAGE_CACHE.pop(str(chat.id), None)
+        if old_id:
+            try:
+                await event.client.delete_messages(chat.id, old_id)
+            except Exception:
+                pass
+        PM_WARNS.pop(str(chat.id), None)
+        _save_json_col("pmwarns", PM_WARNS)
+        _save_json_col("pmmessagecache", PMMESSAGE_CACHE)
+
+        custom_block = gvarstatus("pmblock")
+        if custom_block:
+            block_txt = _render_pm_template(custom_block, ctx)
+        else:
+            block_txt = (
+                "<b>🚷 تم حظرك تلقائياً بواسطة نظام حماية الخاص — 777 RTHON</b>\n"
+                + _qbox([
+                    f"• عزيزي {mention_html}، لقد تجاوزت الحد المسموح به للرسائل (<code>{max_warns}</code> محاولات).",
+                    "• تم حظرك تلقائياً لتجنب الإزعاج لحين مراجعة مالك الحساب.",
+                ])
+            )
         try:
-            if str(chat.id) in PMMESSAGE_CACHE:
-                await event.client.delete_messages(
-                    chat.id, PMMESSAGE_CACHE[str(chat.id)]
+            await event.client.send_message(chat.id, block_txt, parse_mode="html", reply_to=reply_to_id)
+        except Exception:
+            try:
+                await event.reply(block_txt)
+            except Exception:
+                pass
+        try:
+            await event.client(functions.contacts.BlockRequest(chat.id))
+        except Exception as exc:
+            LOGS.warning("BlockRequest failed for %s: %s", chat.id, exc)
+
+        if BOTLOG:
+            try:
+                await event.client.send_message(
+                    BOTLOG_CHATID,
+                    f"<b>🚷 #حماية_الخاص — حظر تلقائي</b>\n"
+                    + _qbox([
+                        f"• الشخص: {mention_html} (<code>{chat.id}</code>)",
+                        f"• السبب: تجاوز حد التحذيرات (<code>{max_warns}</code> رسائل)",
+                        f"• الوقت: <code>{_baghdad_date()}</code>",
+                    ]),
+                    parse_mode="html",
                 )
-                del PMMESSAGE_CACHE[str(chat.id)]
-        except Exception as e:
-            LOGS.info(str(e))
-        custompmblock = gvarstatus("pmblock") or None
-        if custompmblock is not None:
-            USER_BOT_WARN_ZERO = custompmblock.format(
-                mention=mention,
-                first=first,
-                last=last,
-                fullname=fullname,
-                username=username,
-                userid=userid,
-                my_first=my_first,
-                my_last=my_last,
-                my_fullname=my_fullname,
-                my_username=my_username,
-                my_mention=my_mention,
-                totalwarns=totalwarns,
-                warns=warns,
-                remwarns=remwarns,
+            except Exception:
+                pass
+        return
+
+    # بناء رسالة التحذير (مخصصة من الفارات أو الافتراضية الأنيقة)
+    custom_txt = gvarstatus("pmpermit_txt")
+    if custom_txt:
+        rendered = _render_pm_template(custom_txt, ctx)
+        has_counter = any(k in custom_txt for k in ("{warns}", "{التحذيرات}", "{totalwarns}", "{الحد}", "{remwarns}", "{المتبقي}"))
+        if not has_counter:
+            warn_text = (
+                f"{rendered}\n\n"
+                + _qbox([
+                    f"⚠️ <b>التحذير:</b> <code>{current} / {max_warns}</code> (متبقي: <code>{remwarns}</code>)",
+                    "• عند تجاوز الحد سيتم حظرك تلقائياً.",
+                ])
             )
         else:
-            USER_BOT_WARN_ZERO = f"**⤶ لقـد حذرتـڪ مـسـبـقـاً مـن الـتـڪـرار** \n**⤶ تـم حـظـرڪ تلقـائيـاً .. الان لا يـمـڪـنـڪ ازعـاجـي🔕**\n\n**⤶ تحيـاتـي** {my_mention} 🥱💞**"
-        msg = await event.reply(USER_BOT_WARN_ZERO)
-        await event.client(functions.contacts.BlockRequest(chat.id))
-        the_message = f"#حمـايـة_الخـاص\
-                            \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظـره\
-                            \n**عـدد رسـائله:** {PM_WARNS[str(chat.id)]}"
-        del PM_WARNS[str(chat.id)]
-        sql.del_collection("pmwarns")
-        sql.del_collection("pmmessagecache")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-        try:
-            return await event.client.send_message(
-                BOTLOG_CHATID,
-                the_message,
-            )
-        except BaseException:
-            return
-    custompmpermit = gvarstatus("pmpermit_txt") or None
-    if custompmpermit is not None:
-        USER_BOT_NO_WARN = custompmpermit.format(
-            mention=mention,
-            first=first,
-            last=last,
-            fullname=fullname,
-            username=username,
-            userid=userid,
-            my_first=my_first,
-            my_last=my_last,
-            my_fullname=my_fullname,
-            my_username=my_username,
-            my_mention=my_mention,
-            totalwarns=totalwarns,
-            warns=warns,
-            remwarns=remwarns,
-        )
-    elif gvarstatus("pmmenu") is None:
-        USER_BOT_NO_WARN = f"""𓆩𝙎𝙊𝙐𝙍𝘾𝙀 TRalls - 𝑷𝑴 𝑺𝑬𝑪𝑼𝑹𝑰𝑻𝒀𓆪
-◐━─━─━─━─𝟕𝟕𝟕─━─━─━─━◐
-
-❞ **هها هلو**  {mention} ❝
-
-**⤶ انا مشغـول حـالياً لا تقـم بازعـاجي والا سـوف يتم حظـرك تلقـائياً.....**
-**⤶ ❨ لديـك** {warns}/{totalwarns} **تحذيرات ❩**
-
-**⤶ فقط قل سبب مجيئك او اختـر احـد الخيـارات بالاسفـل ⬇️ وانتظـر الـرد ⏳**"""
+            warn_text = rendered
     else:
-        USER_BOT_NO_WARN = f"""𓆩𝙎𝙊𝙐𝙍𝘾𝙀 TRalls - 𝑷𝑴 𝑺𝑬𝑪𝑼𝑹𝑰𝑻𝒀𓆪
-◐━─━─━─━─𝟕𝟕𝟕─━─━─━─━◐
+        warn_text = (
+            "<b>🛡️ نظام حماية الخاص — 777 RTHON</b>\n"
+            + _qbox([
+                f"• هلا بيك يا {mention_html} 🌹",
+                "• حالياً صاحب الحساب مشغول أو غير متواجد، اكتب موضوعك برسالة واحدة وانتظر الرد.",
+                f"• ⚠️ <b>محاولاتك:</b> <code>{current} / {max_warns}</code> | متبقي: <code>{remwarns}</code>",
+                "• لا تكرر الرسائل حتى لا يتم حظرك تلقائياً 🚷",
+            ])
+        )
 
-❞ **هها هلو**  {mention} ❝
+    PM_WARNS[str(chat.id)] = current
 
-**⤶ انا مشغـول حـالياً لا تقـم بازعـاجي والا سـوف يتم حظـرك تلقـائياً.....**
-**⤶ ❨ لديـك** {warns}/{totalwarns} **تحذيرات ❩**
+    # إرسال الصورة المخصصة للحماية إن وجدت (رابط أو ملف محلي)
+    pm_pic = (gvarstatus("pmpermit_pic") or "").strip()
+    chosen_pic = None
+    if pm_pic:
+        pics = [p for p in pm_pic.split() if p.startswith(("http://", "https://")) or os.path.isfile(p)]
+        if pics:
+            chosen_pic = random.choice(pics)
 
-**⤶ فقط قل سبب مجيئك وانتظـر الـرد ⏳**"""
-    addgvar("pmpermit_text", USER_BOT_NO_WARN)
-    PM_WARNS[str(chat.id)] += 1
+    msg = None
     try:
-        if gvarstatus("pmmenu") is None:
-            results = await event.client.inline_query(
-                Config.TG_BOT_USERNAME, "pmpermit"
+        if chosen_pic:
+            msg = await event.client.send_file(
+                chat.id,
+                chosen_pic,
+                caption=warn_text,
+                reply_to=reply_to_id,
+                parse_mode="html",
             )
-            msg = await results[0].click(chat.id, reply_to=reply_to_id, hide_via=True)
         else:
-            PM_PIC = gvarstatus("pmpermit_pic")
-            if PM_PIC:
-                CAT = [x for x in PM_PIC.split()]
-                PIC = list(CAT)
-                CAT_IMG = random.choice(PIC)
-            else:
-                CAT_IMG = None
-            if CAT_IMG is not None:
-                msg = await event.client.send_file(
-                    chat.id,
-                    CAT_IMG,
-                    caption=USER_BOT_NO_WARN,
-                    reply_to=reply_to_id,
-                    force_document=False,
-                )
-            else:
-                msg = await event.client.send_message(
-                    chat.id, USER_BOT_NO_WARN, reply_to=reply_to_id
-                )
-    except Exception as e:
-        LOGS.error(e)
-        msg = await event.reply(USER_BOT_NO_WARN)
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    PMMESSAGE_CACHE[str(chat.id)] = msg.id
-    sql.del_collection("pmwarns")
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
+            msg = await event.client.send_message(
+                chat.id,
+                warn_text,
+                reply_to=reply_to_id,
+                parse_mode="html",
+                link_preview=False,
+            )
+    except Exception:
+        try:
+            msg = await event.client.send_message(chat.id, warn_text, reply_to=reply_to_id)
+        except Exception as exc:
+            LOGS.warning("PM warning send failed: %s", exc)
+
+    old_id = PMMESSAGE_CACHE.get(str(chat.id))
+    if old_id:
+        try:
+            await event.client.delete_messages(chat.id, old_id)
+        except Exception:
+            pass
+    if msg:
+        PMMESSAGE_CACHE[str(chat.id)] = msg.id
+
+    _save_json_col("pmwarns", PM_WARNS)
+    _save_json_col("pmmessagecache", PMMESSAGE_CACHE)
 
 
-async def do_pm_options_action(event, chat):
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    if str(chat.id) not in PM_WARNS:
-        text = "**⤶ اخـتـر احـد الخـيـارات بــدون تـڪـرار ، وهـذا هــو تـحـذيـرڪ الاخـيـر 🚸**"
-        await event.reply(text)
-        PM_WARNS[str(chat.id)] = 1
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        # await asyncio.sleep(5)
-        # await msg.delete()
-        return None
-    del PM_WARNS[str(chat.id)]
-    sql.del_collection("pmwarns")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    USER_BOT_WARN_ZERO = "**⤶ لقـد حـذرتــڪ مـسـبـقـاً مـن تـڪـرار الـرسـائـل ...**\n**⤶ تـم حـظـرڪ تلقـائيـاً 🚷.** \n**⤶ الـى ان يـاتـي مـالـڪ الـحـسـاب 😇**"
-
-    await event.reply(USER_BOT_WARN_ZERO)
-    await event.client(functions.contacts.BlockRequest(chat.id))
-    the_message = f"#حمـايـة_الخـاص\
-                            \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظــره\
-                            \n**السبب:** __لم يختر أي من الخيارات المتاحـة واستمـر بتكـرار الرسـائـل🥲.__"
-    sqllist.rm_from_list("pmoptions", chat.id)
-    try:
-        return await event.client.send_message(
-            BOTLOG_CHATID,
-            the_message,
-        )
-    except BaseException:
-        return
-
-
-async def do_pm_enquire_action(event, chat):
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    if str(chat.id) not in PM_WARNS:
-        text = "**⤶ بـرجـاء الانـتـظـار حتـى يتـم قرائـة رسـائلـڪ.💌\n⤶ مـالـڪ الـحـسـاب سَــوف يـرد عـلـيـڪ عـنـد تفــرغـه ..\n⤶ بـرجــاء عـدم تـڪـرار الـرسـائـل لـتـجـنـب الـحـظـر 🚷**"
-        await event.reply(text)
-        PM_WARNS[str(chat.id)] = 1
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        # await asyncio.sleep(5)
-        # await msg.delete()
-        return None
-    del PM_WARNS[str(chat.id)]
-    sql.del_collection("pmwarns")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    USER_BOT_WARN_ZERO = "**⤶ لقـد حـذرتــڪ مـسـبـقـاً مـن تـڪـرار الـرسـائـل ...**\n**⤶ تـم حـظـرڪ تلقـائيـاً 🚷.** \n**⤶ الـى ان يـاتـي مـالـڪ الـحـسـاب 😇**"
-
-    await event.reply(USER_BOT_WARN_ZERO)
-    await event.client(functions.contacts.BlockRequest(chat.id))
-    the_message = f"#حمـايـة_الخـاص\
-                \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظـره\
-                \n**السـبب:** __لقد اختار خيار الاستفسار ولكنه لم ينتظر بعد أن تم إخباره واستمر بتكـرار الرسـائل.__"
-    sqllist.rm_from_list("pmenquire", chat.id)
-    try:
-        return await event.client.send_message(
-            BOTLOG_CHATID,
-            the_message,
-        )
-    except BaseException:
-        return
-
-
-async def do_pm_request_action(event, chat):
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    if str(chat.id) not in PM_WARNS:
-        text = "**⤶ بـرجـاء الانـتـظـار حتـى يتـم قرائـة رسـائلـڪ.💌\n⤶ مـالـڪ الـحـسـاب سَــوف يـرد عـلـيـڪ عـنـد تفــرغـه ..\n⤶ بـرجــاء عـدم تـڪـرار الـرسـائـل لـتـجـنـب الـحـظـر 🚷**"
-        await event.reply(text)
-        PM_WARNS[str(chat.id)] = 1
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        # await asyncio.sleep(5)
-        # await msg.delete()
-        return None
-    del PM_WARNS[str(chat.id)]
-    sql.del_collection("pmwarns")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    USER_BOT_WARN_ZERO = "**⤶ لقـد حـذرتــڪ مـسـبـقـاً مـن تـڪـرار الـرسـائـل ...**\n**⤶ تـم حـظـرڪ تلقـائيـاً 🚷.** \n**⤶ الـى ان يـاتـي مـالـڪ الـحـسـاب 😇**"
-
-    await event.reply(USER_BOT_WARN_ZERO)
-    await event.client(functions.contacts.BlockRequest(chat.id))
-    the_message = f"#حمـايـة_الخـاص\
-                \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظـره\
-                \n**- السـبب :** __He/She opted for the request option but didn't wait after being told also so blocked.__"
-    sqllist.rm_from_list("pmrequest", chat.id)
-    try:
-        return await event.client.send_message(
-            BOTLOG_CHATID,
-            the_message,
-        )
-    except BaseException:
-        return
-
-
-async def do_pm_chat_action(event, chat):
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    if str(chat.id) not in PM_WARNS:
-        text = "**⤶ بـرجـاء الانـتـظـار حتـى يتـم قرائـة رسـائلـڪ.💌\n⤶ مـالـڪ الـحـسـاب سَــوف يـرد عـلـيـڪ عـنـد تفــرغـه ..\n⤶ بـرجــاء عـدم تـڪـرار الـرسـائـل لـتـجـنـب الـحـظـر 🚷**"
-        await event.reply(text)
-        PM_WARNS[str(chat.id)] = 1
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        # await asyncio.sleep(5)
-        # await msg.delete()
-        return None
-    del PM_WARNS[str(chat.id)]
-    sql.del_collection("pmwarns")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    USER_BOT_WARN_ZERO = "**⤶ لقـد حـذرتــڪ مـسـبـقـاً مـن تـڪـرار الـرسـائـل ...**\n**⤶ تـم حـظـرڪ تلقـائيـاً 🚷.** \n**⤶ الـى ان يـاتـي مـالـڪ الـحـسـاب 😇**"
-
-    await event.reply(USER_BOT_WARN_ZERO)
-    await event.client(functions.contacts.BlockRequest(chat.id))
-    the_message = f"#حمـايـة_الخـاص\
-                \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظـره\
-                \n**- السـبب :** __He/She select opted for the chat option but didn't wait after being told also so blocked.__"
-    sqllist.rm_from_list("pmchat", chat.id)
-    try:
-        return await event.client.send_message(
-            BOTLOG_CHATID,
-            the_message,
-        )
-    except BaseException:
-        return
-
-
-async def do_pm_spam_action(event, chat):
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    try:
-        if str(chat.id) in PMMESSAGE_CACHE:
-            await event.client.delete_messages(chat.id, PMMESSAGE_CACHE[str(chat.id)])
-            del PMMESSAGE_CACHE[str(chat.id)]
-    except Exception as e:
-        LOGS.info(str(e))
-    USER_BOT_WARN_ZERO = "**⤶ لقـد حـذرتــڪ مـسـبـقـاً مـن تـڪـرار الـرسـائـل ...**\n**⤶ تـم حـظـرڪ تلقـائيـاً 🚷.** \n**⤶ الـى ان يـاتـي مـالـڪ الـحـسـاب 😇**"
-
-    await event.reply(USER_BOT_WARN_ZERO)
-    await event.client(functions.contacts.BlockRequest(chat.id))
-    the_message = f"#حمـايـة_الخـاص\
-                            \n[{get_display_name(chat)}](tg://user?id={chat.id}) تم حظـره\
-                            \n**- السـبب :** he opted for spam option and messaged again."
-    sqllist.rm_from_list("pmspam", chat.id)
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    try:
-        return await event.client.send_message(
-            BOTLOG_CHATID,
-            the_message,
-        )
-    except BaseException:
-        return
-
-
+# ==================== [ مراقب الرسائل الواردة والصادرة في الخاص ] ====================
 @rthon_bot.rthon_cmd(incoming=True, func=lambda e: e.is_private, edited=False, forword=None)
 async def on_new_private_message(event):
-    if gvarstatus("pmpermit") is None:
+    # إذا كان الشخص مكتوماً في الخاص: احذف رسالته فوراً بصمت حتى لو الحماية متوقفة
+    if is_muted(event.chat_id, event.chat_id):
+        try:
+            await event.delete()
+        except Exception:
+            pass
         return
+
+    if not _is_pm_enabled():
+        return
+
     chat = await event.get_chat()
-    if chat.bot or chat.verified:
+    if not chat or getattr(chat, "bot", False) or getattr(chat, "verified", False) or chat.id == 777000:
         return
     if pmpermit_sql.is_approved(chat.id):
         return
-    if event.chat_id == 5773122107:
-        reason = "**- انـه احـد مطـورين السـورس 🥳♥️𓆰**"
-        try:
-            PM_WARNS = sql.get_collection("pmwarns").json
-        except AttributeError:
-            PM_WARNS = {}
-        if not pmpermit_sql.is_approved(chat.id):
-            if str(chat.id) in PM_WARNS:
-                del PM_WARNS[str(chat.id)]
-            start_date = str(datetime.now().strftime("%B %d, %Y"))
-            pmpermit_sql.approve(
-                chat.id, get_display_name(chat), start_date, chat.username, reason
-            )
-        return await event.client.send_message(chat, "**⪼ اطـلق هـلاو احد مطـورين السـورس هنا اننـي محظـوظ لقدومـك الـي 🙈♥️𓆰**")
-    if event.chat_id == 5773122107:
-        reason = "**- انـه مطـور السـورس 🥳♥️𓆰**"
-        try:
-            PM_WARNS = sql.get_collection("pmwarns").json
-        except AttributeError:
-            PM_WARNS = {}
-        if not pmpermit_sql.is_approved(chat.id):
-            if str(chat.id) in PM_WARNS:
-                del PM_WARNS[str(chat.id)]
-            start_date = str(datetime.now().strftime("%B %d, %Y"))
-            pmpermit_sql.approve(
-                chat.id, get_display_name(chat), start_date, chat.username, reason
-            )
-        return await event.client.send_message(chat, "**⪼ اطـلق هـلاو مطـوري الغـالي اننـي محظـوظ لقدومـك الـي 🙈♥️𓆰**")
     if chat.id in PMPERMIT_.TEMPAPPROVED:
         return
-    if str(chat.id) in sqllist.get_collection_list("pmspam"):
-        return await do_pm_spam_action(event, chat)
-    if str(chat.id) in sqllist.get_collection_list("pmchat"):
-        return await do_pm_chat_action(event, chat)
-    if str(chat.id) in sqllist.get_collection_list("pmrequest"):
-        return await do_pm_request_action(event, chat)
-    if str(chat.id) in sqllist.get_collection_list("pmenquire"):
-        return await do_pm_enquire_action(event, chat)
-    if str(chat.id) in sqllist.get_collection_list("pmoptions"):
-        return await do_pm_options_action(event, chat)
+
+    if chat.id == DEV_ID:
+        pmpermit_sql.approve(
+            chat.id,
+            get_display_name(chat),
+            _baghdad_date(),
+            getattr(chat, "username", None),
+            "مطور السورس الرسمي",
+        )
+        _clear_user_pm_state(chat.id)
+        try:
+            await event.client.send_message(chat.id, "**👑 أهلاً وسهلاً بمطور السورس الرسمي — تم قبولك تلقائياً.**")
+        except Exception:
+            pass
+        return
+
     await do_pm_permit_action(event, chat)
 
 
 @rthon_bot.rthon_cmd(outgoing=True, func=lambda e: e.is_private, edited=False, forword=None)
 async def you_dm_other(event):
-    if gvarstatus("pmpermit") is None:
+    if not _is_pm_enabled():
         return
     chat = await event.get_chat()
-    if chat.bot or chat.verified:
+    if not chat or getattr(chat, "bot", False) or getattr(chat, "verified", False) or getattr(chat, "is_self", False):
         return
-    if str(chat.id) in sqllist.get_collection_list("pmspam"):
+    txt = (event.text or "").strip()
+    if txt.startswith(cmdhd):
         return
-    if str(chat.id) in sqllist.get_collection_list("pmchat"):
+    if is_muted(chat.id, chat.id):
         return
-    if str(chat.id) in sqllist.get_collection_list("pmrequest"):
-        return
-    if str(chat.id) in sqllist.get_collection_list("pmenquire"):
-        return
-    if str(chat.id) in sqllist.get_collection_list("pmoptions"):
-        return
-    if event.text and event.text.startswith(
-        (
-            f"{cmdhd}بلوك",
-            f"{cmdhd}رفض",
-            f"{cmdhd}قبول",
-            f"{cmdhd}da",
-            f"{cmdhd}سماح",
-            f"{cmdhd}tempapprove",
-            f"{cmdhd}tempa",
-            f"{cmdhd}tapprove",
-            f"{cmdhd}ta",
-        )
-    ):
-        return
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    start_date = str(datetime.now().strftime("%B %d, %Y"))
-    if not pmpermit_sql.is_approved(chat.id) and str(chat.id) not in PM_WARNS:
+    if not pmpermit_sql.is_approved(chat.id):
         pmpermit_sql.approve(
-            chat.id, get_display_name(chat), start_date, chat.username, "اووبس . . لـم يتـم رفضـه"
+            chat.id,
+            get_display_name(chat),
+            _baghdad_date(),
+            getattr(chat, "username", None),
+            "تم القبول تلقائياً بالرد",
         )
-        try:
-            PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-        except AttributeError:
-            PMMESSAGE_CACHE = {}
-        if str(chat.id) in PMMESSAGE_CACHE:
+        _, _, old_id = _clear_user_pm_state(chat.id)
+        if old_id:
             try:
-                await event.client.delete_messages(
-                    chat.id, PMMESSAGE_CACHE[str(chat.id)]
-                )
-            except Exception as e:
-                LOGS.info(str(e))
-            del PMMESSAGE_CACHE[str(chat.id)]
-        sql.del_collection("pmmessagecache")
-        sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
+                await event.client.delete_messages(chat.id, old_id)
+            except Exception:
+                pass
 
 
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"show_pmpermit_options")))
-async def on_plug_in_callback_query_handler(event):
-    if event.query.user_id == event.client.uid:
-        text = "⤶ عـذراً سيـدي ، هـذه الـخـيـارات لـلـمـسـتـخـدم الـذي يـراسـلـك 🤷🏻‍♂"
-        return await event.answer(text, cache_time=0, alert=True)
-    text = f"**⤶ حسنا عـزيزي بإمكانك اختيار احد الخيارات في الاسفل للتواصل مع :** {mention}.\n\n**⤶ اختر خيار واحد فقط لنعرف سبب قدومك الـى هنـا 🧐"
-    buttons = [
-        (Button.inline(text="⤶ لـ إسـتـفـسـار مـعـيـن", data="to_enquire_something"),),
-        (Button.inline(text="⤶ لـ طـلـب مـعـيـن", data="to_request_something"),),
-        (Button.inline(text="⤶ لـ الـدردشــه فـقـط", data="to_chat_with_my_master"),),
-        (Button.inline(text="⤶ لـ إزعـاجـي فـقـط", data="to_spam_my_master_inbox"),),
-    ]
-    sqllist.add_to_list("pmoptions", event.query.user_id)
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if str(event.query.user_id) in PM_WARNS:
-        del PM_WARNS[str(event.query.user_id)]
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-    await event.edit(text, buttons=buttons)
-
-
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"to_enquire_something")))
-async def on_plug_in_callback_query_handler(event):
-    if event.query.user_id == event.client.uid:
-        text = "⤶ عـذراً سيـدي ، هـذه الـخـيـارات لـلـمـسـتـخـدم الـذي يـراسـلـك 🤷🏻‍♂"
-        return await event.answer(text, cache_time=0, alert=True)
-    text = "**⤶ حـسـنـاً عـزيـزي ، تـم أرسـال طـلـبـڪ بـنـجـاح 📨 . لا تـقـم بـ إخـتـيـار خـيـار آخــر .**\n**⤶ سيـتـم الـرد عـلـيـڪ عـنـد تـفـرغ الـمـالـڪ .🧸🤍**"
-    sqllist.add_to_list("pmenquire", event.query.user_id)
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if str(event.query.user_id) in PM_WARNS:
-        del PM_WARNS[str(event.query.user_id)]
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-    sqllist.rm_from_list("pmoptions", event.query.user_id)
-    await event.edit(text)
-
-
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"to_request_something")))
-async def on_plug_in_callback_query_handler(event):
-    if event.query.user_id == event.client.uid:
-        text = "⤶ عـذراً سيـدي ، هـذه الـخـيـارات لـلـمـسـتـخـدم الـذي يـراسـلـك 🤷🏻‍♂"
-        return await event.answer(text, cache_time=0, alert=True)
-    text = "**⤶ حـسـنـاً عـزيـزي .. قـمـت بـإبـلاغ مـالـڪ الـحـسـاب بـطلبـڪ**\n**⤶ عـنـدمـا يـڪـون مـالـڪ الـحـسـاب مـتـاحـاً سـوف يـقـوم بـالـرد عـلـيـڪ .. الرجـاء الإنـتـظـار ⏳**\n**⤶ لا تـڪـرر الـرسـائـل حـاليـاً لـ تـجـنـب الـحـظـر 🚷**"
-    sqllist.add_to_list("pmrequest", event.query.user_id)
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if str(event.query.user_id) in PM_WARNS:
-        del PM_WARNS[str(event.query.user_id)]
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-    sqllist.rm_from_list("pmoptions", event.query.user_id)
-    await event.edit(text)
-
-
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"to_chat_with_my_master")))
-async def on_plug_in_callback_query_handler(event):
-    if event.query.user_id == event.client.uid:
-        text = "⤶ عـذراً سيـدي ، هـذه الـخـيـارات لـلـمـسـتـخـدم الـذي يـراسـلـك 🤷🏻‍♂"
-        return await event.answer(text, cache_time=0, alert=True)
-    text = "**⤶ بـالـطـبـع عـزيـزي يـمـكـنـك الـتـحـدث مـع مـالـك الـحـسـاب لـكـن لـيـس الان 🤷🏻‍♂\n\n⤶ نـسـتـطـيـع الـتـكـلـم فـي وقـت آخـر حـالـيـاً أنـا مـشـغـول قـلـيـلاً  - عـنـد تـفـرغـي سـأكـلـمـك بالتـأكيــد .😇🤍**"
-    sqllist.add_to_list("pmchat", event.query.user_id)
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if str(event.query.user_id) in PM_WARNS:
-        del PM_WARNS[str(event.query.user_id)]
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-    sqllist.rm_from_list("pmoptions", event.query.user_id)
-    await event.edit(text)
-
-
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"to_spam_my_master_inbox")))
-async def on_plug_in_callback_query_handler(event):
-    if event.query.user_id == event.client.uid:
-        text = "⤶ عـذراً سيـدي ، هـذه الـخـيـارات لـلـمـسـتـخـدم الـذي يـراسـلـك 🤷🏻‍♂"
-        return await event.answer(text, cache_time=0, alert=True)
-    text = "`███████▄▄███████████▄\
-         \n▓▓▓▓▓▓█░░░░░░░░░░░░░░█\
-         \n▓▓▓▓▓▓█░░░░░░░░░░░░░░█\
-         \n▓▓▓▓▓▓█░░░░░░░░░░░░░░█\
-         \n▓▓▓▓▓▓█░░░░░░░░░░░░░░█\
-         \n▓▓▓▓▓▓█░░░░░░░░░░░░░░█\
-         \n▓▓▓▓▓▓███░░░░░░░░░░░░█\
-         \n██████▀▀▀█░░░░██████▀ \
-         \n░░░░░░░░░█░░░░█\
-         \n░░░░░░░░░░█░░░█\
-         \n░░░░░░░░░░░█░░█\
-         \n░░░░░░░░░░░█░░█\
-         \n░░░░░░░░░░░░▀▀`\
-         \n**⤶ لسـت متفـرغـاً لـ تـراهـاتـك.\
-         \n\n⤶ وهـذا هـو تحذيرك الأخيـر إذا قـمـت بإرسـال رسـالة أخـرى فـ سيتـم حـظـرك تلقـائـيًـا 🚷**"
-    sqllist.add_to_list("pmspam", event.query.user_id)
-    try:
-        PM_WARNS = sql.get_collection("pmspam").json
-    except AttributeError:
-        PM_WARNS = {}
-    if str(event.query.user_id) in PM_WARNS:
-        del PM_WARNS[str(event.query.user_id)]
-        sql.del_collection("pmwarns")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-    sqllist.rm_from_list("pmoptions", event.query.user_id)
-    await event.edit(text)
-
-
+# ==================== [ أوامر تفعيل وتعطيل وضبط الحماية ] ====================
 @rthon_bot.rthon_cmd(
-    pattern="الحمايه (تفعيل|تعطيل)$",
-    command=("الحمايه", plugin_category),
+    pattern=r"(?:(?:الحماية|الحمايه)\s+(تفعيل|تعطيل)|(تفعيل|تعطيل)\s+(?:الحماية|الحمايه|حماية الخاص|حمايه الخاص))$",
+    command=("تفعيل الحماية", plugin_category),
     info={
-        "header": "لـ تفعيـل/تعطيـل حمـايـة الخـاص لـ حسـابـك",
-        "الاسـتخـدام": "{tr}الحمايه تفعيل/تعطيل",
+        "header": "تفعيل أو تعطيل نظام حماية الخاص بالكامل",
+        "الاستخدام": ["{tr}تفعيل الحماية", "{tr}تعطيل الحماية", "{tr}الحماية تفعيل", "{tr}الحماية تعطيل"],
     },
 )
-async def pmpermit_on(event):
-    "Turn on/off pmpermit."
-    input_str = event.pattern_match.group(1)
-    if input_str == "تفعيل":
-        if gvarstatus("pmpermit") is None:
-            addgvar("pmpermit", "true")
-            await edit_delete(
-                event, "**⌔∮تـم تفعيـل امـر حمايـه الخـاص .. بنجـاح 🔕☑️...**"
-            )
-        else:
-            await edit_delete(event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُفعـل  🔐✅**")
-    elif gvarstatus("pmpermit") is not None:
-        delgvar("pmpermit")
-        await edit_delete(
-            event, "**⌔∮تـم تعطيـل أمـر حمايـة الخـاص .. بنجـاح 🔔☑️...**"
-        )
-    else:
-        await edit_delete(event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُعطـل 🔓✅**")
-    if input_str == "تعطيل":
-        if gvarstatus("pmmenu") is None:
-            addgvar("pmmenu", "false")
-            await edit_delete(
-                event,
-                "**⌔∮تـم تعطيـل أمـر حمايـة الخـاص .. بنجـاح 🔔☑️...**",
-            )
-        else:
-            await edit_delete(
-                event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُعطـل 🔓✅**"
-            )
-    elif gvarstatus("pmmenu") is not None:
-        delgvar("pmmenu")
-        await edit_delete(
-            event, "**⌔∮تـم تفعيـل امـر حمايـه الخـاص .. بنجـاح 🔕☑️...**"
-        )
-    else:
-        await edit_delete(
-            event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُفعـل  🔐✅**"
-        )
-
-@rthon_bot.rthon_cmd(
-    pattern="الحماية (تفعيل|تعطيل)$",
-    command=("الحماية", plugin_category),
-    info={
-        "header": "لـ تفعيـل/تعطيـل حمـايـة الخـاص لـ حسـابـك",
-        "الاسـتخـدام": "{tr}الحماية تفعيل/تعطيل",
-    },
-)
-async def pmpermit_on(event):
-    "Turn on/off pmmenu."
-    input_str = event.pattern_match.group(1)
-    if input_str == "تفعيل":
-        if gvarstatus("pmpermit") is None:
-            addgvar("pmpermit", "true")
-            await edit_delete(
-                event, "**⌔∮تـم تفعيـل امـر حمايـه الخـاص .. بنجـاح 🔕☑️...**"
-            )
-        else:
-            await edit_delete(event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُفعـل  🔐✅**")
-    elif gvarstatus("pmpermit") is not None:
-        delgvar("pmpermit")
-        await edit_delete(
-            event, "**⌔∮تـم تعطيـل أمـر حمايـة الخـاص .. بنجـاح 🔔☑️...**"
-        )
-    else:
-        await edit_delete(event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُعطـل 🔓✅**")
-    if input_str == "تعطيل":
-        if gvarstatus("pmmenu") is None:
-            addgvar("pmmenu", "false")
-            await edit_delete(
-                event,
-                "**⌔∮تـم تعطيـل أمـر حمايـة الخـاص .. بنجـاح 🔔☑️...**",
-            )
-        else:
-            await edit_delete(
-                event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُعطـل 🔓✅**"
-            )
-    elif gvarstatus("pmmenu") is not None:
-        delgvar("pmmenu")
-        await edit_delete(
-            event, "**⌔∮تـم تفعيـل امـر حمايـه الخـاص .. بنجـاح 🔕☑️...**"
-        )
-    else:
-        await edit_delete(
-            event, "** ⌔∮ امـر حمايـه الخـاص بالفعـل .. مُفعـل  🔐✅**"
-        )
-
-
-@rthon_bot.rthon_cmd(
-    pattern="(قبول|سماح)(?:\s|$)([\s\S]*)",
-    command=("سماح", plugin_category),
-    info={
-        "header": "لـ السمـاح لـ شخـص بمـراسلتـك خـاص اثنـاء تفعيـل الحمـايـه",
-        "الاسـتخـدام": [
-            "{tr}قبول/سماح + المعـرف/بالـرد + السـبب فـي الكـروب",
-            "{tr}قبول/سماح + السـبب فـي الخـاص",
-        ],
-    },
-)
-async def approve_p_m(event):  # sourcery no-metrics
-    "To approve user to pm"
-    if gvarstatus("pmpermit") is None:
-        return await edit_delete(
+async def toggle_pmpermit(event):
+    action = event.pattern_match.group(1) or event.pattern_match.group(2)
+    if action == "تفعيل":
+        addgvar("pmpermit", "true")
+        addgvar("pmmenu", "false")
+        limit = _get_max_warns()
+        has_custom = "✅ مخصصة" if gvarstatus("pmpermit_txt") else "⚡ افتراضية"
+        await edit_or_reply(
             event,
-            f"** ⌔∮ يـجب تفعيـل امـر الحـمايـه اولاً بإرسـال `{cmdhd}الحمايه تفعيل` لـيشتغل هذا الأمـر ...**",
+            "<b>🛡️ تم تفعيل حماية الخاص بنجاح</b>\n"
+            + _qbox([
+                f"• عدد المحاولات قبل الحظر التلقائي: <code>{limit}</code>",
+                f"• رسالة الحماية: <b>{has_custom}</b>",
+                "• لتغيير العدد: <code>.عدد تحذيرات الحماية 12</code>",
+                "• لتخصيص الرسالة: <code>.اضف رسالة حماية النص</code>",
+                "• للتعطيل: <code>.تعطيل الحماية</code>",
+            ]),
+            parse_mode="html",
         )
+    else:
+        delgvar("pmpermit")
+        await edit_or_reply(
+            event,
+            "<b>🔓 تم تعطيل حماية الخاص بنجاح</b>\n" + _qbox(["لن يتم إرسال رسائل تحذير تلقائية للخاص الآن."]),
+            parse_mode="html",
+        )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:عدد تحذيرات الحماية|عدد تحذيرات الحمايه|عدد الحماية|عدد الحمايه|محاولات الحماية|محاولات الحمايه)(?:\s+(\d+))?$",
+    command=("عدد تحذيرات الحماية", plugin_category),
+    info={
+        "header": "تحديد عدد محاولات الرسائل المسموحة بالخاص قبل الحظر التلقائي (مثلاً 6 أو 12 أو أي عدد)",
+        "الاستخدام": "{tr}عدد تحذيرات الحماية 12",
+    },
+)
+async def set_pm_limit_cmd(event):
+    num_s = event.pattern_match.group(1)
+    if not num_s and event.is_reply:
+        rep = await event.get_reply_message()
+        if rep and (rep.text or "").strip().isdigit():
+            num_s = rep.text.strip()
+    if not num_s or not num_s.isdigit():
+        return await edit_or_reply(
+            event,
+            "<b>🔢 تحديد عدد محاولات حماية الخاص</b>\n"
+            + _qbox([
+                f"• العدد الحالي: <code>{_get_max_warns()}</code> محاولات",
+                "• لتغييره أرسل مثلاً: <code>.عدد تحذيرات الحماية 6</code> أو <code>.عدد تحذيرات الحماية 12</code>",
+                "• يمكنك اختيار أي عدد من <code>1</code> إلى <code>100</code>.",
+            ]),
+            parse_mode="html",
+        )
+    val = max(1, min(100, int(num_s)))
+    addgvar("MAX_FLOOD_IN_PMS", str(val))
+    await edit_or_reply(
+        event,
+        f"<b>✅ تم ضبط حد محاولات حماية الخاص إلى <code>{val}</code> رسائل</b>\n"
+        + _qbox(["عند إرسال الشخص أكثر من هذا العدد بدون موافقتك سيتم حظره تلقائياً 🚷"]),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:اضف رسالة حماية|اضف رساله حمايه|اضف رسالة الحماية|اضف رساله الحمايه)(?:\s+([\s\S]+))?$",
+    command=("اضف رسالة حماية", plugin_category),
+    info={
+        "header": "تعيين رسالة الحماية التلقائية للخاص (مباشرة مع الأمر أو بالرد)",
+        "الاستخدام": ["{tr}اضف رسالة حماية مرحباً {الاسم}، سأرد عليك قريباً", "{tr}اضف رسالة حماية (بالرد على نص)"],
+    },
+)
+async def set_pm_msg_cmd(event):
+    txt = (event.pattern_match.group(1) or "").strip()
+    if not txt and event.is_reply:
+        rep = await event.get_reply_message()
+        txt = (rep.text or "").strip() if rep else ""
+    if not txt:
+        return await edit_or_reply(
+            event,
+            "<b>📝 طريقة تعيين رسالة حماية الخاص</b>\n"
+            + _qbox([
+                "• اكتب النص بعد الأمر مباشرة أو بالرد على رسالة:",
+                "<code>.اضف رسالة حماية هلا بيك {الاسم}، اترك رسالتك وانتظر الرد</code>",
+                "• الرموز المدعومة داخل النص: <code>{الاسم}</code> • <code>{المنشن}</code> • <code>{اليوزر}</code> • <code>{التحذيرات}</code> • <code>{الحد}</code> • <code>{المتبقي}</code>",
+            ]),
+            parse_mode="html",
+        )
+    addgvar("pmpermit_txt", txt)
+    await edit_or_reply(
+        event,
+        "<b>✅ تم حفظ رسالة حماية الخاص بنجاح</b>\n"
+        + _qbox([
+            f"• الرسالة الجديدة:\n{html.escape(txt[:500])}",
+            "• لحذفها والرجوع للافتراضية: <code>.حذف رسالة حماية</code>",
+        ], expandable=True),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:حذف رسالة حماية|حذف رساله حمايه|حذف رسالة الحماية|حذف كليشة الحماية)$",
+    command=("حذف رسالة حماية", plugin_category),
+)
+async def del_pm_msg_cmd(event):
+    delgvar("pmpermit_txt")
+    await edit_or_reply(event, "<b>🗑️ تم حذف رسالة الحماية المخصصة والعودة للرسالة الافتراضية.</b>", parse_mode="html")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:اضف رسالة الحظر|اضف رساله الحظر)(?:\s+([\s\S]+))?$",
+    command=("اضف رسالة الحظر", plugin_category),
+)
+async def set_pm_block_msg_cmd(event):
+    txt = (event.pattern_match.group(1) or "").strip()
+    if not txt and event.is_reply:
+        rep = await event.get_reply_message()
+        txt = (rep.text or "").strip() if rep else ""
+    if not txt:
+        return await edit_delete(event, "❌ اكتب رسالة الحظر التلقائي بعد الأمر أو رد على نص.")
+    addgvar("pmblock", txt)
+    await edit_or_reply(event, "<b>✅ تم حفظ رسالة الحظر التلقائي لحماية الخاص بنجاح.</b>", parse_mode="html")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:حالة الحماية|حاله الحمايه|حالة الحمايه)$",
+    command=("حالة الحماية", plugin_category),
+)
+async def pm_status_cmd(event):
+    enabled = _is_pm_enabled()
+    limit = _get_max_warns()
+    custom_txt = gvarstatus("pmpermit_txt")
+    pm_pic = gvarstatus("pmpermit_pic")
+    approved = pmpermit_sql.get_all_approved() or []
+    muted_ids = _load_pm_muted_ids()
+    await edit_or_reply(
+        event,
+        "<b>🛡️ حالة نظام حماية الخاص — 777 RTHON</b>\n"
+        + _qbox([
+            f"• الحالة: <b>{'🟢 مفعّلة' if enabled else '🔴 معطّلة'}</b>",
+            f"• حد المحاولات قبل الحظر التلقائي: <code>{limit}</code>",
+            f"• رسالة الحماية: <b>{'مخصصة ✅' if custom_txt else 'افتراضية ⚡'}</b>",
+            f"• صورة الحماية: <b>{'مضافة 🖼️' if pm_pic else 'بدون صورة'}</b>",
+            f"• المقبولين (المسموح لهم): <code>{len(approved)}</code>",
+            f"• المكتومين في الخاص: <code>{len(muted_ids)}</code>",
+            "• لعرض كل أوامر الحماية أرسل: <code>.اوامر الحماية</code>",
+        ]),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:اوامر الحماية|اوامر الحمايه|أوامر الحماية)$",
+    command=("اوامر الحماية", plugin_category),
+)
+async def pm_help_cmd(event):
+    await edit_or_reply(
+        event,
+        "<b>🛡️ قائمة أوامر حماية الخاص الكاملة — 777 RTHON</b>\n"
+        + _qbox([
+            "<b>⚙️ التشغيل والتخصيص:</b>",
+            "• <code>.تفعيل الحماية</code> | <code>.تعطيل الحماية</code>",
+            "• <code>.اضف رسالة حماية &lt;نص/بالرد&gt;</code> | <code>.حذف رسالة حماية</code>",
+            "• <code>.اضف صورة الحماية</code> (بالرد على صورة)",
+            "• <code>.اضف رسالة الحظر &lt;نص/بالرد&gt;</code>",
+            "• <code>.عدد تحذيرات الحماية &lt;العدد&gt;</code> (مثلاً 6 أو 12 أو أي عدد)",
+            "• <code>.حالة الحماية</code> — عرض الإعدادات والإحصائيات",
+            "",
+            "<b>👤 التحكم بالأشخاص (بالخاص مباشرة أو بالكروب بالرد/اليوزر):</b>",
+            "• <code>.سماح</code> أو <code>.قبول</code> — السماح للشخص بمراسلتك",
+            "• <code>.قبول مؤقت</code> — سماح مؤقت حتى إعادة التشغيل",
+            "• <code>.رفض</code> | <code>.رفض الكل</code> — إلغاء السماح",
+            "• <code>.كتم</code> | <code>.الغاء كتم</code> / <code>.فك كتم</code> — كتم بالخاص (يحذف رسائله تلقائياً بدون حظر)",
+            "• <code>.حظر</code> / <code>.بلوك</code> | <code>.الغاء حظر</code> / <code>.الغاء بلوك</code>",
+            "• <code>.المقبولين</code> | <code>.المكتومين</code>",
+        ], expandable=True),
+        parse_mode="html",
+    )
+
+
+# ==================== [ أوامر قبول / سماح / رفض / كتم / بلوك ] ====================
+async def _resolve_target_user(event, secondgroup: bool = False):
     if event.is_private:
         user = await event.get_chat()
-        reason = event.pattern_match.group(2)
-    else:
-        user, reason = await get_user_from_event(event, secondgroup=True)
-        if not user:
-            return
-    if not reason:
-        reason = "**⌔∮لـم يـذكـر 🤷🏻‍♂**"
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if not pmpermit_sql.is_approved(user.id):
-        if str(user.id) in PM_WARNS:
-            del PM_WARNS[str(user.id)]
-        start_date = str(datetime.now().strftime("%B %d, %Y"))
-        pmpermit_sql.approve(
-            user.id, get_display_name(user), start_date, user.username, reason
-        )
-        chat = user
-        if str(chat.id) in sqllist.get_collection_list("pmspam"):
-            sqllist.rm_from_list("pmspam", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmchat"):
-            sqllist.rm_from_list("pmchat", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmrequest"):
-            sqllist.rm_from_list("pmrequest", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmenquire"):
-            sqllist.rm_from_list("pmenquire", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmoptions"):
-            sqllist.rm_from_list("pmoptions", chat.id)
-        await edit_delete(
-            event,
-            f"⌔∮ [{user.first_name}](tg://user?id={user.id})\n**⌔∮تـم السـمـاح لـه بـإرسـال الـرسـائـل 💬✓** \n **⌔∮ الـسـبـب ❔  :** {reason}",
-        )
-        try:
-            PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-        except AttributeError:
-            PMMESSAGE_CACHE = {}
-        if str(user.id) in PMMESSAGE_CACHE:
-            try:
-                await event.client.delete_messages(
-                    user.id, PMMESSAGE_CACHE[str(user.id)]
-                )
-            except Exception as e:
-                LOGS.info(str(e))
-            del PMMESSAGE_CACHE[str(user.id)]
-        sql.del_collection("pmwarns")
-        sql.del_collection("pmmessagecache")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    else:
-        await edit_delete(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id}) \n**⌔∮هـو بـالـفـعل فـي قـائـمـة الـسـمـاح ✅**",
-        )
+        grp_idx = 2 if secondgroup else 1
+        reason = (event.pattern_match.group(grp_idx) or "").strip() if event.pattern_match.lastindex and event.pattern_match.lastindex >= grp_idx else ""
+        return user, reason
+    user, reason = await get_user_from_event(event, secondgroup=secondgroup)
+    return user, (reason or "").strip()
 
 
 @rthon_bot.rthon_cmd(
-    pattern="t(emp)?(a|approve)(?:\s|$)([\s\S]*)",
-    command=("tapprove", plugin_category),
-    info={
-        "header": "To approve user to direct message you for temporarily.",
-        "note": "Heroku restarts every 24 hours so with every restart it dissapproves every temp approved user",
-        "الاسـتخـدام": [
-            "{tr}ta/tapprove <username/reply reason> in group",
-            "{tr}ta/tapprove <reason> in pm",
-        ],
-    },
+    pattern=r"(قبول|سماح)(?:\s|$)([\s\S]*)",
+    command=("قبول", plugin_category),
+    info={"header": "السماح لشخص بمراسلتك في الخاص (قبول/سماح)", "الاستخدام": ["{tr}قبول", "{tr}سماح"]},
 )
-async def tapprove_pm(event):  # sourcery no-metrics
-    "Temporarily approve user to pm"
-    if gvarstatus("pmpermit") is None:
-        return await edit_delete(
-            event,
-            f"** ⌔∮ يـجب تفعيـل امـر الحـمايـه اولاً بإرسـال `{cmdhd}الحمايه تفعيل` لـيشتغل هذا الأمـر ...**",
-        )
-    if event.is_private:
-        user = await event.get_chat()
-        reason = event.pattern_match.group(3)
-    else:
-        user, reason = await get_user_from_event(event, thirdgroup=True)
-        if not user:
-            return
-    if not reason:
-        reason = "**⌔∮لـم يـذكـر 🤷🏻‍♂**"
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    if (user.id not in PMPERMIT_.TEMPAPPROVED) and (
-        not pmpermit_sql.is_approved(user.id)
-    ):
-        if str(user.id) in PM_WARNS:
-            del PM_WARNS[str(user.id)]
+async def approve_p_m(event):
+    user, reason = await _resolve_target_user(event, secondgroup=True)
+    if not user:
+        return
+    if getattr(user, "id", 0) == event.client.uid:
+        return await edit_delete(event, "❌ لا يمكنك قبول نفسك.")
+    reason = reason or "بموافقة مالك الحساب"
+
+    _, _, old_id = _clear_user_pm_state(user.id)
+    if old_id:
+        try:
+            await event.client.delete_messages(user.id, old_id)
+        except Exception:
+            pass
+    if is_muted(user.id, user.id):
+        unmute(user.id, user.id)
+        mids = [x for x in _load_pm_muted_ids() if x != user.id]
+        _save_pm_muted_ids(mids)
+
+    pmpermit_sql.approve(
+        user.id,
+        get_display_name(user),
+        _baghdad_date(),
+        getattr(user, "username", None),
+        reason,
+    )
+    await edit_or_reply(
+        event,
+        f"<b>✅ تم السماح والقبول بنجاح</b>\n"
+        + _qbox([
+            f"• الشخص: <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a>",
+            f"• الآيدي: <code>{user.id}</code>",
+            f"• السبب: <code>{html.escape(reason)}</code>",
+        ]),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:قبول مؤقت|سماح مؤقت|t(?:emp)?a(?:pprove)?)(?:\s|$)([\s\S]*)",
+    command=("قبول مؤقت", plugin_category),
+)
+async def temp_approve_pm(event):
+    user, _ = await _resolve_target_user(event, secondgroup=False)
+    if not user:
+        return
+    if user.id not in PMPERMIT_.TEMPAPPROVED:
         PMPERMIT_.TEMPAPPROVED.append(user.id)
-        chat = user
-        if str(chat.id) in sqllist.get_collection_list("pmspam"):
-            sqllist.rm_from_list("pmspam", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmchat"):
-            sqllist.rm_from_list("pmchat", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmrequest"):
-            sqllist.rm_from_list("pmrequest", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmenquire"):
-            sqllist.rm_from_list("pmenquire", chat.id)
-        if str(chat.id) in sqllist.get_collection_list("pmoptions"):
-            sqllist.rm_from_list("pmoptions", chat.id)
-        await edit_delete(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id}) is __temporarily approved to pm__\n**Reason :** __{reason}__",
-        )
-        try:
-            PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-        except AttributeError:
-            PMMESSAGE_CACHE = {}
-        if str(user.id) in PMMESSAGE_CACHE:
-            try:
-                await event.client.delete_messages(
-                    user.id, PMMESSAGE_CACHE[str(user.id)]
-                )
-            except Exception as e:
-                LOGS.info(str(e))
-            del PMMESSAGE_CACHE[str(user.id)]
-        sql.del_collection("pmwarns")
-        sql.del_collection("pmmessagecache")
-        sql.add_collection("pmwarns", PM_WARNS, {})
-        sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
-    elif pmpermit_sql.is_approved(user.id):
-        await edit_delete(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id}) __is in approved list__",
-        )
-    else:
-        await edit_delete(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id}) __is already in temporary approved list__",
-        )
+    _clear_user_pm_state(user.id)
+    await edit_or_reply(
+        event,
+        f"<b>⏳ تم قبول <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a> بشكل مؤقت حتى إعادة التشغيل.</b>",
+        parse_mode="html",
+    )
 
 
 @rthon_bot.rthon_cmd(
-    pattern="(رف|رفض)(?:\s|$)([\s\S]*)",
+    pattern=r"(رف|رفض)(?:\s|$)([\s\S]*)",
     command=("رفض", plugin_category),
-    info={
-        "header": "لـ رفـض الاشخـاص مـن الخـاص اثنـاء تفعيـل الحمـايـه",
-        "امـر مضـاف": {"الكل": "لـ رفـض الكـل"},
-        "الاسـتخـدام": [
-            "{tr}رف/رفض <المعـرف/بالـرد> فـي الكـروب",
-            "{tr}رف/رفض فـي الخـاص",
-            "{tr}رف/رفض الكل لـ رفـض الكـل",
-        ],
-    },
+    info={"header": "رفض شخص وإلغاء السماح له بالخاص (أو .رفض الكل)", "الاستخدام": ["{tr}رفض", "{tr}رفض الكل"]},
 )
 async def disapprove_p_m(event):
-    "To disapprove user to direct message you."
-    if gvarstatus("pmpermit") is None:
-        return await edit_delete(
-            event,
-            f"** ⌔∮ يـجب تفعيـل امـر الحـمايـه اولاً بإرسـال `{cmdhd}الحمايه تفعيل` لـيشتغل هذا الأمـر ...**",
-        )
-    if event.is_private:
-        user = await event.get_chat()
-        reason = event.pattern_match.group(2)
-
-    else:
-        reason = event.pattern_match.group(2)
-        if reason != "الكل":
-            user, reason = await get_user_from_event(event, secondgroup=True)
-            if not user:
-                return
-    if reason == "الكل":
+    raw_arg = (event.pattern_match.group(2) or "").strip()
+    if raw_arg == "الكل":
         pmpermit_sql.disapprove_all()
-        return await edit_delete(
-            event, "**⌔∮حــسـنـا تــم رفـض الـجـمـيـع .. بنجـاح 💯**"
-        )
-    if not reason:
-        reason = "**⌔∮ لـم يـذكـر 💭**"
+        PMPERMIT_.TEMPAPPROVED.clear()
+        return await edit_or_reply(event, "<b>✅ تم رفض وإزالة جميع المقبولين من قائمة السماح.</b>", parse_mode="html")
+
+    user, reason = await _resolve_target_user(event, secondgroup=True)
+    if not user:
+        return
+    reason = reason or "تم إلغاء السماح"
+    changed = False
     if pmpermit_sql.is_approved(user.id):
         pmpermit_sql.disapprove(user.id)
-        await edit_or_reply(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id})\n**⌔∮تـم رفـضـه مـن أرسـال الـرسـائـل ⚠️**\n**⌔∮ الـسـبـب ❔  :** {reason}",
-        )
-    elif user.id in PMPERMIT_.TEMPAPPROVED:
+        changed = True
+    if user.id in PMPERMIT_.TEMPAPPROVED:
         PMPERMIT_.TEMPAPPROVED.remove(user.id)
+        changed = True
+    _clear_user_pm_state(user.id)
+
+    if changed:
         await edit_or_reply(
             event,
-            f"[{user.first_name}](tg://user?id={user.id})\n**⌔∮تـم رفـضـه مـن أرسـال الـرسـائـل ⚠️**\n**⌔∮ الـسـبـب ❔  :** {reason}",
+            f"<b>⚠️ تم رفض وإلغاء السماح بنجاح</b>\n"
+            + _qbox([
+                f"• الشخص: <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a>",
+                f"• السبب: <code>{html.escape(reason)}</code>",
+            ]),
+            parse_mode="html",
         )
     else:
-        await edit_delete(
-            event,
-            f"[{user.first_name}](tg://user?id={user.id})\n **⌔∮لــم تـتـم الـمـوافـقـة عـلـيـه مـسـبـقـاً ❕ **",
-        )
+        await edit_delete(event, f"ℹ️ المستخدم `{get_display_name(user)}` ليس في قائمة المقبولين أصلاً.")
 
 
-@rthon_bot.rthon_cmd(pattern="بلوك(?:\s|$)([\s\S]*)")
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:بلوك|حظر الخاص)(?:\s|$)([\s\S]*)",
+    command=("بلوك", plugin_category),
+    info={"header": "حظر الشخص في الخاص وحذف تحذيراته", "الاستخدام": "{tr}بلوك [السبب]"},
+)
 async def block_p_m(event):
-    if event.is_private:
-        user = await event.get_chat()
-        reason = event.pattern_match.group(1)
-    else:
-        user, reason = await get_user_from_event(event)
-        if not user:
-            return
-    if not reason:
-        reason = "**⌔∮ لـم يـذكـر 💭**"
-    try:
-        PM_WARNS = sql.get_collection("pmwarns").json
-    except AttributeError:
-        PM_WARNS = {}
-    try:
-        PMMESSAGE_CACHE = sql.get_collection("pmmessagecache").json
-    except AttributeError:
-        PMMESSAGE_CACHE = {}
-    if str(user.id) in PM_WARNS:
-        del PM_WARNS[str(user.id)]
-    if str(user.id) in PMMESSAGE_CACHE:
+    user, reason = await _resolve_target_user(event, secondgroup=False)
+    if not user:
+        return
+    if user.id == event.client.uid:
+        return await edit_delete(event, "❌ لا يمكنك حظر نفسك.")
+    if user.id == DEV_ID:
+        return await edit_delete(event, "❌ لا يمكن حظر مطور السورس.")
+    reason = reason or "إزعاج"
+    _, _, old_id = _clear_user_pm_state(user.id)
+    if old_id:
         try:
-            await event.client.delete_messages(user.id, PMMESSAGE_CACHE[str(user.id)])
-        except Exception as e:
-            LOGS.info(str(e))
-        del PMMESSAGE_CACHE[str(user.id)]
+            await event.client.delete_messages(user.id, old_id)
+        except Exception:
+            pass
     if pmpermit_sql.is_approved(user.id):
         pmpermit_sql.disapprove(user.id)
-    sql.del_collection("pmwarns")
-    sql.del_collection("pmmessagecache")
-    sql.add_collection("pmwarns", PM_WARNS, {})
-    sql.add_collection("pmmessagecache", PMMESSAGE_CACHE, {})
+    if user.id in PMPERMIT_.TEMPAPPROVED:
+        PMPERMIT_.TEMPAPPROVED.remove(user.id)
+
     await event.client(functions.contacts.BlockRequest(user.id))
     await edit_or_reply(
         event,
-        f"**- المسـتخـدم :**  [{user.first_name}](tg://user?id={user.id}) **تم حظـره بنجـاح .. لايمكنـه ازعـاجـك الان**\n\n**- السـبب :** {reason}",
+        f"<b>🚷 تم حظر المستخدم بنجاح</b>\n"
+        + _qbox([
+            f"• الشخص: <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a> (<code>{user.id}</code>)",
+            f"• السبب: <code>{html.escape(reason)}</code>",
+        ]),
+        parse_mode="html",
     )
 
 
-@rthon_bot.rthon_cmd(pattern="الغاء بلوك(?:\s|$)([\s\S]*)")
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:الغاء بلوك|إلغاء بلوك|فك بلوك|الغاء حظر الخاص|فك حظر الخاص)(?:\s|$)([\s\S]*)",
+    command=("الغاء بلوك", plugin_category),
+)
 async def unblock_pm(event):
-    if event.is_private:
-        user = await event.get_chat()
-        reason = event.pattern_match.group(1)
-    else:
-        user, reason = await get_user_from_event(event)
-        if not user:
-            return
-    if not reason:
-        reason = "**⌔∮ لـم يـذكـر 💭**"
+    user, _ = await _resolve_target_user(event, secondgroup=False)
+    if not user:
+        return
     await event.client(functions.contacts.UnblockRequest(user.id))
     await edit_or_reply(
         event,
-        f"**- المسـتخـدم :**  [{user.first_name}](tg://user?id={user.id}) **تم الغـاء حظـره بنجـاح .. يمكنـه التكلـم معـك الان**\n\n**- السـبب :** {reason}",
+        f"<b>✅ تم إلغاء الحظر عن <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a> بنجاح.</b>",
+        parse_mode="html",
     )
 
 
-@rthon_bot.rthon_cmd(pattern="المقبولين$")
-async def approve_p_m(event):
-    if gvarstatus("pmpermit") is None:
-        return await edit_delete(
-            event,
-            f"** ⌔∮ يـجب تفعيـل امـر الحـمايـه اولاً بإرسـال `{cmdhd}الحمايه تفعيل` لـيشتغل هذا الأمـر ...**",
-        )
-    approved_users = pmpermit_sql.get_all_approved()
-    APPROVED_PMs = "**- قائمـة المسمـوح لهـم ( المقبـوليـن ) :**\n\n"
-    if len(approved_users) > 0:
-        for user in approved_users:
-            APPROVED_PMs += f"**• 👤 الاسـم :** {_format.mentionuser(user.first_name , user.user_id)}\n**- الايـدي :** `{user.user_id}`\n**- المعـرف :** @{user.username}\n**- التـاريخ : **__{user.date}__\n**- السـبب : **__{user.reason}__\n\n"
-    else:
-        APPROVED_PMs = "**- انت لـم توافـق على اي شخـص بعـد**"
+@rthon_bot.rthon_cmd(
+    pattern=r"كتم الخاص(?:\s|$)([\s\S]*)",
+    command=("كتم الخاص", plugin_category),
+    info={"header": "كتم شخص في الخاص (حذف جميع رسائله تلقائياً بدون حظره)", "الاستخدام": "{tr}كتم الخاص"},
+)
+async def pm_mute_cmd(event):
+    user, _ = await _resolve_target_user(event, secondgroup=False)
+    if not user:
+        return
+    if user.id == event.client.uid or user.id == DEV_ID:
+        return await edit_delete(event, "❌ لا يمكن كتم هذا الحساب.")
+    if not is_muted(user.id, user.id):
+        mute(user.id, user.id)
+    mids = _load_pm_muted_ids()
+    if user.id not in mids:
+        mids.append(user.id)
+        _save_pm_muted_ids(mids)
     await edit_or_reply(
         event,
-        APPROVED_PMs,
-        file_name="قائمـة الحمايـة.txt",
-        caption="**- ️قائمـة المسمـوح لهـم ( المقبوليـن )**\n\n**- سـورس TRalls** 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 ",
+        f"<b>🔇 تم كتم <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a> في الخاص</b>\n"
+        + _qbox(["سيتم حذف أي رسالة يرسلها لك تلقائياً بصمت دون حظره."]),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:الغاء كتم الخاص|فك كتم الخاص)(?:\s|$)([\s\S]*)",
+    command=("فك كتم الخاص", plugin_category),
+)
+async def pm_unmute_cmd(event):
+    user, _ = await _resolve_target_user(event, secondgroup=False)
+    if not user:
+        return
+    if is_muted(user.id, user.id):
+        unmute(user.id, user.id)
+    mids = [x for x in _load_pm_muted_ids() if x != user.id]
+    _save_pm_muted_ids(mids)
+    await edit_or_reply(
+        event,
+        f"<b>🔊 تم فك كتم <a href='tg://user?id={user.id}'>{html.escape(get_display_name(user))}</a> في الخاص بنجاح.</b>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(pattern=r"(?:المقبولين|المسموحين)$", command=("المقبولين", plugin_category))
+async def list_approved_pms(event):
+    approved_users = pmpermit_sql.get_all_approved() or []
+    if not approved_users:
+        return await edit_or_reply(event, "ℹ️ <b>لا يوجد أشخاص في قائمة المقبولين بعد.</b>", parse_mode="html")
+    lines = []
+    for idx, u in enumerate(approved_users[:40], 1):
+        uname = f"@{u.username}" if u.username else "بدون يوزر"
+        lines.append(f"{idx}. <a href='tg://user?id={u.user_id}'>{html.escape(u.first_name or 'مستخدم')}</a> (<code>{u.user_id}</code>) | {html.escape(uname)}")
+    await edit_or_reply(
+        event,
+        f"<b>✅ قائمة المقبولين في الخاص ({len(approved_users)})</b>\n" + _qbox(lines, expandable=True),
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(pattern=r"المكتومين$", command=("المكتومين", plugin_category))
+async def list_muted_pms(event):
+    mids = _load_pm_muted_ids()
+    if not mids:
+        return await edit_or_reply(event, "ℹ️ <b>لا يوجد أشخاص مكتومين في الخاص حالياً.</b>", parse_mode="html")
+    lines = [f"• 🔇 <a href='tg://user?id={uid}'>مستخدم</a> — <code>{uid}</code>" for uid in mids]
+    await edit_or_reply(
+        event,
+        f"<b>🔇 قائمة المكتومين في الخاص ({len(mids)})</b>\n" + _qbox(lines, expandable=True),
+        parse_mode="html",
     )

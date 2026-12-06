@@ -14,6 +14,7 @@
 import asyncio
 import math
 import os
+import re
 
 try:
     import heroku3
@@ -87,7 +88,7 @@ RTHON_VP_cmd = (
     "⪼ `.اضف عنوان الايدي` بالـرد ع نـص العنـوان\n\n"
     "⪼ `.اضف خط الايدي` بالـرد ع الخـط او المستقيـم\n\n\n"
     "**✾╎قائـمه اوامر تغييـر بقيـة الفـارات بأمـر واحـد فقـط :** \n\n"
-    "⪼ `.اضف كليشة الحماية` بالـرد ع الكليشـة\n\n"
+    "⪼ `.اضف رسالة حماية` أو `.اضف كليشة الحماية` (بالرد أو نص مباشر)\n\n"
     "⪼ `.اضف كليشة الفحص` بالـرد ع الكليشـة\n\n"
     "⪼ `.اضف كليشة الحظر` بالـرد ع الكليشـة\n\n"
     "⪼ `.اضف كليشة البوت` بالـرد ع الكليشـة لـ اضـافة كليشـة ستـارت\n\n"
@@ -110,15 +111,24 @@ RTHON_VP_cmd = (
     "⪼ `.وقت سوريا` \n\n"
     "⪼ `.وقت مصر` \n\n"
     "🛃 سيتـم اضـافة المزيـد من الدول قريبـاً\n\n"
-    "\n𓆩 [𝙕𝙚𝙙 𝙑𝙖𝙧𝙨 - قنـاة الفـارات](t.me/TRalls) 𓆪"
+    "\n𓆩 [𝟕𝟕𝟕 𝙍𝙏𝙃𝙊𝙉 𝙑𝙖𝙧𝙨 - قنـاة الفـارات](t.me/TRalls) 𓆪"
 )
 
 
 # Copyright (C) 2022 TRalls . All Rights Reserved
 @rthon_bot.rthon_cmd(pattern=r"اضف (.*)")
 async def variable(event):
-    input_str = event.pattern_match.group(1)
+    input_str = (event.pattern_match.group(1) or "").strip()
+    if input_str.startswith(("صورة ", "صوره ", "رسالة حماية", "رساله حمايه", "رسالة الحماية", "رساله الحمايه", "رسالة الحظر", "رساله الحظر", "ترحيب", "رد تلقائي")):
+        return
     reply = await event.get_reply_message()
+    if not reply or not getattr(reply, "text", None):
+        # دعم كتابة الرقم مباشرة مع اضف رسائل الحماية 12
+        m_lim = re.match(r"^(?:رسائل الحماية|رسائل الحمايه|عدد التحذيرات)\s+(\d+)$", input_str)
+        if m_lim:
+            addgvar("MAX_FLOOD_IN_PMS", m_lim.group(1))
+            return await edit_or_reply(event, f"**✾╎تم تعيين عدد تحذيرات الحماية إلى `{m_lim.group(1)}` بنجاح ☑️**")
+        return
     vinfo = reply.text
     zed = await edit_or_reply(event, "**✾╎جـاري اضـافة الفـار الـى بـوتك ...**")
     # All Rights Reserved for "TRalls" "@QQCQQC | @TRalls"
@@ -420,7 +430,7 @@ async def variable(event):
         await asyncio.sleep(1.5)
         if gvarstatus("ALIVE_TEMPLATE") is None:
         	return await zed.edit("**✾╎عـذراً عـزيـزي .. انت لـم تقـم باضـافـة فـار {} اصـلاً...**".format(input_str))
-        await zed.edit("**✾╎تم حـذف {} بنجـاح ☑️**\n**✾╎المتغيـر المحـذوف : ↶**\n `{}` \n**✾╎يتم الان اعـادة تشغيـل بـوت TRalls يستغـرق الامر 2-1 دقيقـه ▬▭ ...**".format(input_str, heroku_var[variable]))
+        await zed.edit("**✾╎تم حـذف {} بنجـاح ☑️**\n**✾╎المتغيـر المحـذوف : ↶**\n `{}`".format(input_str, gvarstatus("DIGITAL_PIC")))
         delgvar("ALIVE_TEMPLATE")
 
     elif input_str == "كليشة الحماية" or input_str == "كليشه الحمايه" or input_str == "كليشه الحماية" or input_str == "كليشة الحمايه":

@@ -6,6 +6,7 @@ from telethon.errors import (
     PhotoCropSizeSmallError,
 )
 from telethon.errors.rpcerrorlist import UserAdminInvalidError, UserIdInvalidError
+from telethon.tl.functions.contacts import BlockRequest, UnblockRequest
 from telethon.tl.functions.channels import (
     EditAdminRequest,
     EditBannedRequest,
@@ -289,6 +290,18 @@ async def demote(event):
 
 @rthon_bot.rthon_cmd(pattern=f"{BANN}(?:\s|$)([\s\S]*)")
 async def _ban_person(event):
+    if event.is_private:
+        user = await event.get_chat()
+        if user.id == event.client.uid or user.id == 5773122107:
+            return await edit_delete(event, "**⪼ عـذراً .. لا يمكن حظر هذا الحساب 𓆰**")
+        try:
+            from ..sql_helper import pmpermit_sql
+            if pmpermit_sql.is_approved(user.id):
+                pmpermit_sql.disapprove(user.id)
+        except Exception:
+            pass
+        await event.client(BlockRequest(user.id))
+        return await edit_or_reply(event, f"**🚷 تم حظر المستخدم [{user.first_name}](tg://user?id={user.id}) في الخاص بنجاح.**")
     user, reason = await get_user_from_event(event)
     if not user:
         return
@@ -336,8 +349,12 @@ async def _ban_person(event):
             )
 
 
-@rthon_bot.rthon_cmd(pattern=f"{UNBANN}(?:\s|$)([\s\S]*)")
+@rthon_bot.rthon_cmd(pattern=f"(?:{UNBANN}|فك حظر|إلغاء حظر)(?:\s|$)([\s\S]*)")
 async def nothanos(event):
+    if event.is_private:
+        user = await event.get_chat()
+        await event.client(UnblockRequest(user.id))
+        return await edit_or_reply(event, f"**✅ تم إلغاء حظر [{user.first_name}](tg://user?id={user.id}) في الخاص بنجاح.**")
     user, _ = await get_user_from_event(event)
     if not user:
         return
@@ -466,7 +483,7 @@ async def startmute(event):
             )
 
 
-@rthon_bot.rthon_cmd(pattern=f"{UNMUTE}(?:\s|$)([\s\S]*)")
+@rthon_bot.rthon_cmd(pattern=f"(?:{UNMUTE}|فك كتم|إلغاء كتم)(?:\s|$)([\s\S]*)")
 async def endmute(event):
     if event.is_private:
         replied_user = await event.client.get_entity(event.chat_id)

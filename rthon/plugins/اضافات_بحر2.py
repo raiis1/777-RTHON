@@ -63,6 +63,8 @@ async def demote_2000_cmd(event):
 
 @rthon_bot.rthon_cmd(pattern="حظر$", command=("حظر", plugin_category))
 async def ban_2000_cmd(event):
+    if event.is_private:
+        return
     if not event.is_reply:
         return await edit_or_reply(event, "❌ ردّ على رسالة العضو لحظرها.")
     reply = await event.get_reply_message()
@@ -75,6 +77,8 @@ async def ban_2000_cmd(event):
 
 @rthon_bot.rthon_cmd(pattern="الغاء_حظر$", command=("الغاء_حظر", plugin_category))
 async def unban_2000_cmd(event):
+    if event.is_private:
+        return
     if not event.is_reply:
         return await edit_or_reply(event, "❌ ردّ على رسالة العضو لإلغاء الحظر.")
     reply = await event.get_reply_message()
@@ -87,6 +91,8 @@ async def unban_2000_cmd(event):
 
 @rthon_bot.rthon_cmd(pattern="كتم$", command=("كتم", plugin_category))
 async def mute_2000_cmd(event):
+    if event.is_private:
+        return
     if not event.is_reply:
         return await edit_or_reply(event, "❌ ردّ على رسالة العضو لكتمه.")
     reply = await event.get_reply_message()
@@ -99,6 +105,8 @@ async def mute_2000_cmd(event):
 
 @rthon_bot.rthon_cmd(pattern="فك_كتم$", command=("فك_كتم", plugin_category))
 async def unmute_2000_cmd(event):
+    if event.is_private:
+        return
     if not event.is_reply:
         return await edit_or_reply(event, "❌ ردّ على رسالة العضو لفك الكتم.")
     reply = await event.get_reply_message()
@@ -111,6 +119,8 @@ async def unmute_2000_cmd(event):
 
 @rthon_bot.rthon_cmd(pattern="طرد$", command=("طرد", plugin_category))
 async def kick_2000_cmd(event):
+    if event.is_private:
+        return
     if not event.is_reply:
         return await edit_or_reply(event, "❌ ردّ على رسالة العضو لطرده.")
     reply = await event.get_reply_message()

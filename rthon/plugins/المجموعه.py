@@ -520,67 +520,118 @@ async def stats(event):  # sourcery no-metrics
 #         await catevent.edit(re
 
 
-moment_worker = []
-@rthon_bot.rthon_cmd(pattern="all?(.*)")
-async def tagall(event):
-  global moment_worker
-  if event.is_private:
-    return await edit_or_reply(event, "**- عـذراً ... هـذه ليـست مجمـوعـة ؟!**")
-  if event.pattern_match.group(1):
-    mode = "by_cmd"
-    msg = event.pattern_match.group(1)
-  elif event.reply_to_msg_id:
-    mode = "by_reply"
-    msg = event.reply_to_msg_id
-    if msg == None:
-        return await edit_or_reply(event, "**- عـذراً ... الرسـالة غيـر ظـاهـرة للأعضـاء الجـدد ؟!**")
-  elif event.pattern_match.group(1) and event.reply_to_msg_id:
-    return await edit_or_reply(event, "**- اضـف نـص لـ الامـر . . .**\n\n**- مثـال :** `.all وينكـم`")
-  else:
-    return await edit_or_reply(event, "**- بالـرد عـلى رسـالـه . . او باضـافة نـص مـع الامـر**")
-  if mode == "by_cmd":
-    moment_worker.append(event.chat_id)
-    usrnum = 0
-    usrtxt = ""
-    async for usr in rthon_bot.iter_participants(event.chat_id):
-      usrnum += 1
-      usrtxt += f"- [{usr.first_name}](tg://user?id={usr.id}) "
-      if event.chat_id not in moment_worker:
-        await edit_or_reply(event, "**- تم إيقـاف تـاك all**")
-        return
-      if usrnum == 5:
-        await rthon_bot.send_message(event.chat_id, f"{usrtxt}\n\n- {msg}")
-        await asyncio.sleep(2)
-        usrnum = 0
-        usrtxt = ""
-  if mode == "by_reply":
-    moment_worker.append(event.chat_id)
-    usrnum = 0
-    usrtxt = ""
-    async for usr in rthon_bot.iter_participants(event.chat_id):
-      usrnum += 1
-      usrtxt += f"- [{usr.first_name}](tg://user?id={usr.id}) "
-      if event.chat_id not in moment_worker:
-        await edit_or_reply(event, "**- تم إيقـاف تـاك all**")
-        return
-      if usrnum == 5:
-        await rthon_bot.send_message(event.chat_id, usrtxt, reply_to=msg)
-        await asyncio.sleep(2)
-        usrnum = 0
-        usrtxt = ""
+moment_worker = set()
+
+IRAQI_TAG_PHRASES = [
+    "وينكم يا غوالي الكروب؟ اشتقنالكم 🌹✨",
+    "گعدوا كافي نوم يا حلوين تعالوا نسولف ☕😂",
+    "منورين الكروب واحد واحد يا أهل الذوق 👑🤍",
+    "هلا بالزينين! شخباركم اليوم؟ طمنونا عليكم 💬🔥",
+    "أحلى لمّة وأحلى ناس بالكروب كله 🌟",
+    "صوتكم مسموع؟ يلا نريد تفاعل حلو اليوم ⚡🎉",
+    "يا هلا ومرحباً بأطيب أعضاء، لا تختفون عنا 🫶",
+    "شعجب الكروب هادئ اليوم؟ وين الحماس يا شباب وبنات 🚀",
+    "تحية حب وتقدير لكل الموجودين هنا 💐👑",
+    "تعالوا شوية نغير جو وندردش سوية 😄✨",
+    "وجودكم يحلّي الكروب، لا تبخلون علينا بتفاعلكم 🤍🔥",
+    "يلا يا أبطال الكروب، أريد الكل يثبت وجوده هسة 👇⚡",
+]
 
 
+async def _run_smart_tag(event, custom_msg: str = "", reply_msg_id: int | None = None, delay: float = 3.0, admins_only: bool = False):
+    if event.is_private:
+        return await edit_or_reply(event, "❌ **هذا الأمر يعمل داخل المجموعات فقط.**")
+    cid = event.chat_id
+    if cid in moment_worker:
+        return await edit_or_reply(event, "⚠️ **يوجد تاك شغال حالياً في هذه المجموعة، أوقفه أولاً بـ `.ايقاف التاك`.**")
 
-@rthon_bot.rthon_cmd(pattern="ايقاف التاك?(.*)")
-async def stop_tagall(event):
-  if not event.chat_id in moment_worker:
-    return await edit_or_reply(event, '**- عـذراً .. لا يوجـد هنـاك تـاك لـ إيقـافـه ؟!**')
-  else:
+    moment_worker.add(cid)
+    status = await edit_or_reply(
+        event,
+        f"<b>📣 بدء التاك الاحترافي في المجموعة...</b>\n"
+        f"<blockquote>• الفاصل الزمني: <code>{delay:.1f} ثانية</code> بين كل دفعة\n"
+        f"• للإيقاف بأي وقت أرسل: <code>.ايقاف التاك</code></blockquote>",
+        parse_mode="html",
+    )
+
+    from telethon.errors import FloodWaitError
+    from telethon.tl.types import ChannelParticipantsAdmins
+    import html as _html
+    import random as _random
+
+    batch = []
+    tagged_total = 0
+    phrase_idx = _random.randint(0, len(IRAQI_TAG_PHRASES) - 1)
+    kwargs = {"filter": ChannelParticipantsAdmins} if admins_only else {}
+
     try:
-      moment_worker.remove(event.chat_id)
-    except:
-      pass
-    return await edit_or_reply(event, '**- تم إيقـاف تـاك all .. بنجـاح ✓**')
+        async for usr in rthon_bot.iter_participants(cid, **kwargs):
+            if cid not in moment_worker:
+                break
+            if getattr(usr, "bot", False) or getattr(usr, "deleted", False):
+                continue
+            fname = _html.escape((usr.first_name or "عضو")[:18])
+            batch.append(f'<a href="tg://user?id={usr.id}">{fname}</a>')
+            tagged_total += 1
+            if len(batch) >= 5:
+                phrase = _html.escape(custom_msg) if custom_msg else IRAQI_TAG_PHRASES[phrase_idx % len(IRAQI_TAG_PHRASES)]
+                phrase_idx += 1
+                body = f"<b>{phrase}</b>\n" + " • ".join(batch)
+                try:
+                    await rthon_bot.send_message(cid, body, reply_to=reply_msg_id, parse_mode="html")
+                except FloodWaitError as fw:
+                    await asyncio.sleep(fw.seconds + 3)
+                batch.clear()
+                await asyncio.sleep(delay)
+
+        if batch and cid in moment_worker:
+            phrase = _html.escape(custom_msg) if custom_msg else IRAQI_TAG_PHRASES[phrase_idx % len(IRAQI_TAG_PHRASES)]
+            body = f"<b>{phrase}</b>\n" + " • ".join(batch)
+            try:
+                await rthon_bot.send_message(cid, body, reply_to=reply_msg_id, parse_mode="html")
+            except Exception:
+                pass
+    finally:
+        stopped_early = cid not in moment_worker
+        moment_worker.discard(cid)
+
+    try:
+        if stopped_early:
+            await status.edit(f"<b>⏹️ تم إيقاف التاك بعد منشن <code>{tagged_total}</code> عضو.</b>", parse_mode="html")
+        else:
+            await status.edit(f"<b>✅ اكتمل التاك الاحترافي بنجاح لـ <code>{tagged_total}</code> عضو.</b>", parse_mode="html")
+    except Exception:
+        pass
+
+
+@rthon_bot.rthon_cmd(pattern=r"(?:تاك الكل|تاك عراقي|تاك احترافي|تاكل الكل|تاك|all)(?:\s+([\s\S]*))?$")
+async def tagall_pro(event):
+    raw = (event.pattern_match.group(1) or "").strip()
+    delay = 3.0
+    if raw.startswith("وقت "):
+        parts = raw.split(maxsplit=2)
+        if len(parts) >= 2:
+            try:
+                delay = max(1.5, min(30.0, float(parts[1])))
+                raw = parts[2].strip() if len(parts) >= 3 else ""
+            except ValueError:
+                pass
+    reply_id_target = event.reply_to_msg_id if (event.reply_to_msg_id and not raw) else None
+    await _run_smart_tag(event, custom_msg=raw, reply_msg_id=reply_id_target, delay=delay, admins_only=False)
+
+
+@rthon_bot.rthon_cmd(pattern=r"تاك للمشرفين(?:\s+([\s\S]*))?$")
+async def tag_admins_pro(event):
+    raw = (event.pattern_match.group(1) or "").strip() or "نداء لمشرفين الكروب الغوالي 👑"
+    await _run_smart_tag(event, custom_msg=raw, delay=2.5, admins_only=True)
+
+
+@rthon_bot.rthon_cmd(pattern=r"(?:ايقاف التاك|إيقاف التاك|ايقاف تاك)(?:\s|$).*")
+async def stop_tagall(event):
+    if event.chat_id not in moment_worker:
+        return await edit_or_reply(event, "ℹ️ **لا يوجد تاك شغال في هذه المجموعة حالياً.**")
+    moment_worker.discard(event.chat_id)
+    return await edit_or_reply(event, "<b>⏹️ تم إيقاف التاك بنجاح ✓</b>", parse_mode="html")
 
 
 @rthon_bot.rthon_cmd(pattern="تجميع الاعضاء$")
@@ -594,56 +645,6 @@ async def scrapmem(event):
         for member in members:
             writer.writerow([member.id, member.access_hash])
     await xx.edit("**⪼ تم تجميع الاعضاء بنجاح 𓆰،**")
-
-
-@rthon_bot.rthon_cmd(pattern="تاك?(.*)")
-async def tagall(event):
-  global moment_worker
-  if event.is_private:
-    return await edit_or_reply(event, "**- عـذراً ... هـذه ليـست مجمـوعـة ؟!**")
-  if event.pattern_match.group(1):
-    mode = "by_cmd"
-    msg = event.pattern_match.group(1)
-  elif event.reply_to_msg_id:
-    mode = "by_reply"
-    msg = event.reply_to_msg_id
-    if msg == None:
-        return await edit_or_reply(event, "**- عـذراً ... الرسـالة غيـر ظـاهـرة للأعضـاء الجـدد ؟!**")
-  elif event.pattern_match.group(1) and event.reply_to_msg_id:
-    return await edit_or_reply(event, "**- اضـف نـص لـ الامـر . . .**\n\n**- مثـال :** `.all وينكـم`")
-  else:
-    return await edit_or_reply(event, "**- بالـرد عـلى رسـالـه . . او باضـافة نـص مـع الامـر**")
-  if mode == "by_cmd":
-    moment_worker.append(event.chat_id)
-    usrnum = 0
-    usrtxt = ""
-    async for usr in rthon_bot.iter_participants(event.chat_id):
-      usrnum += 1
-      usrtxt += f"- [{usr.first_name}](tg://user?id={usr.id}) "
-      if event.chat_id not in moment_worker:
-        await edit_or_reply(event, "**- تم إيقـاف تـاك all**")
-        return
-      if usrnum == 5:
-        await rthon_bot.send_message(event.chat_id, f"{usrtxt}\n\n- {msg}")
-        await asyncio.sleep(2)
-        usrnum = 0
-        usrtxt = ""
-  if mode == "by_reply":
-    moment_worker.append(event.chat_id)
-    usrnum = 0
-    usrtxt = ""
-    async for usr in rthon_bot.iter_participants(event.chat_id):
-      usrnum += 1
-      usrtxt += f"- [{usr.first_name}](tg://user?id={usr.id}) "
-      if event.chat_id not in moment_worker:
-        await edit_or_reply(event, "**- تم إيقـاف تـاك all**")
-        return
-      if usrnum == 5:
-        await rthon_bot.send_message(event.chat_id, usrtxt, reply_to=msg)
-        await asyncio.sleep(2)
-        usrnum = 0
-        usrtxt = ""
-
 
 
 @rthon_bot.rthon_cmd(pattern="اضف الاعضاء$")
