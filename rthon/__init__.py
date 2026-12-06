@@ -45,7 +45,7 @@ def close_connection(*_):
 
 signal.signal(signal.SIGTERM, close_connection)
 
-UPSTREAM_REPO_URL = Config.UPSTREAM_REPO or "https://github.com/TRalls/777-RTHON"
+UPSTREAM_REPO_URL = Config.UPSTREAM_REPO or "https://github.com/raiis1/777-RTHON"
 
 if Config.PRIVATE_GROUP_BOT_API_ID == 0:
     if gvarstatus("PRIVATE_GROUP_BOT_API_ID") is None:
