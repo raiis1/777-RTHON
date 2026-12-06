@@ -358,7 +358,7 @@ async def formatJSON(outData, manga=False):
     msg += f"\n**Year** : {jsonData['startDate']['year']}"
     msg += f"\n**Score** : {jsonData['averageScore']}"
     msg += f"\n**Popularity** : {jsonData['popularity']}"
-    # https://t.me/TRalls
+    # https://t.me/Source_R777
     zed = f"{jsonData['description']}"
     msg += " __" + re.sub("<br>", "\n", zed) + "__"
     msg = re.sub("<b>", "__**", msg)
