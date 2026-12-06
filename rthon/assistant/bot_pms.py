@@ -113,7 +113,7 @@ async def bot_start(event):
                 Button.url("قنـاة السـورس", "https://t.me/TRalls"),
                 Button.url(
                     "مطـور السـورس",
-                    "tg://user?id=5773122107",
+                    "https://t.me/QQCQQC",
                 ),
             )
         ]
