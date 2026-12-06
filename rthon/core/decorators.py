@@ -1,4 +1,4 @@
-"""Owner & sudo authorization decorator for 777 RTHON (@TRalls | Dev: @QQCQQC)."""
+"""Owner & sudo authorization decorator for 777 RTHON (@Source_R777 | Dev: @QQCQQC)."""
 import asyncio
 from telethon.errors import FloodWaitError, MessageNotModifiedError
 from telethon.events import CallbackQuery
@@ -18,6 +18,6 @@ def check_owner(func):
             except MessageNotModifiedError:
                 pass
         elif isinstance(c_q, CallbackQuery.Event):
-            msg = gvarstatus("HELP_TEXT") or "- عذراً .. هذه اللوحة خاصة بمالك البوت (@TRalls | @QQCQQC)"
+            msg = gvarstatus("HELP_TEXT") or "- عذراً .. هذه اللوحة خاصة بمالك البوت (@Source_R777 | @QQCQQC)"
             await c_q.answer(msg, alert=True)
     return wrapper

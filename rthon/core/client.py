@@ -158,7 +158,7 @@ class RthonClient(TelegramClient):
                         ftext = f"\nيتم تحميل هذا الملف فقط هنا ،\
                                   \n\nنسجل فقـط تقريـر الخطـأ وتـاريخـه ،\
                                   \n\nنحن نحترم خصوصيتك.\
-                                  \n\nفقـط قـم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس @TRalls\
+                                  \n\nفقـط قـم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس @Source_R777\
                                   \n\n--------بـدء تتبـع سجـل TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍--------\
                                   \n- التـاريـخ : {date}\n- ايـدي الكـروب : {str(check.chat_id)}\
                                   \n- ايـدي الشخـص : {str(check.sender_id)}\
@@ -179,7 +179,7 @@ class RthonClient(TelegramClient):
                         pastelink = await paste_message(
                             ftext, pastetype="s", markdown=False
                         )
-                        link = "[@QQCQQC | @TRalls](https://t.me/QQCQQC)"
+                        link = "[@QQCQQC | @Source_R777](https://t.me/QQCQQC)"
                         text = (
                             "**✘ تقـريـر خطـأ TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 ✘**\n\n"
                             + "- يمكنك الإبـلاغ عن هـذا الخطـأ .. "
@@ -279,7 +279,7 @@ class RthonClient(TelegramClient):
                         ftext = f"\nيتم تحميل هذا الملف فقط هنا ،\
                                   \n\nنسجل فقـط تقريـر الخطـأ وتـاريخـه ،\
                                   \n\nنحن نحترم خصوصيتك.\
-                                  \n\nفقـط قـم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس @TRalls\
+                                  \n\nفقـط قـم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس @Source_R777\
                                   \n\n--------بـدء تتبـع سجـل TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍--------\
                                   \n- التـاريـخ : {date}\n- ايـدي الكـروب : {str(check.chat_id)}\
                                   \n- ايـدي الشخـص : {str(check.sender_id)}\
@@ -301,7 +301,7 @@ class RthonClient(TelegramClient):
                             ftext, pastetype="s", markdown=False
                         )
                         text = "**✘ تقـريـر خطـأ TRalls 𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 ✘**\n\n"
-                        link = "[@QQCQQC | @TRalls](https://t.me/QQCQQC)"
+                        link = "[@QQCQQC | @Source_R777](https://t.me/QQCQQC)"
                         text += "- يمكنك الإبـلاغ عن هـذا الخطـأ .. "
                         text += f"- فقط قم بإعـادة توجيـه هـذه الرسـالة إلى مطـور السـورس {link}.\n"
                         text += (

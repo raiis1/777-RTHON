@@ -1,4 +1,4 @@
-"""Bounded ThreadPoolExecutor for 777 RTHON (@TRalls | Dev: @QQCQQC)."""
+"""Bounded ThreadPoolExecutor for 777 RTHON (@Source_R777 | Dev: @QQCQQC)."""
 from __future__ import annotations
 import asyncio, os
 from concurrent.futures import Future, ThreadPoolExecutor

@@ -259,7 +259,7 @@ async def inline_handler(event):  # sourcery no-metrics
             buttons = [
                 (
                     Button.inline("Stats", data="stats"),
-                    Button.url("𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍™ 𓅛", "https://t.me/TRalls"),
+                    Button.url("𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍™ 𓅛", "https://t.me/Source_R777"),
                 )
             ]
             ALIVE_PIC = gvarstatus("ALIVE_PIC") or "TRalls/media/alive_777.jpg"
@@ -609,7 +609,7 @@ async def inline_handler(event):  # sourcery no-metrics
     else:
         buttons = [
             (
-                Button.url("قنـاة السـورس", "https://t.me/TRalls"),
+                Button.url("قنـاة السـورس", "https://t.me/Source_R777"),
                 Button.url(
                     "مطـور السـورس",
                     "https://t.me/QQCQQC",
@@ -628,7 +628,7 @@ async def inline_handler(event):  # sourcery no-metrics
             type="photo",
             title="𝟕𝟕𝟕 𝐑𝐓𝐇𝐎𝐍 𓅛",
             description="روابـط التنصـيب",
-            url="https://t.me/TRalls",
+            url="https://t.me/Source_R777",
             thumb=photo,
             content=photo,
             send_message=types.InputBotInlineMessageMediaAuto(

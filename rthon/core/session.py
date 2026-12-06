@@ -1,4 +1,4 @@
-"""Telethon session bootstrap for 777 RTHON (TRalls Edition)."""
+"""Telethon session bootstrap for 777 RTHON (@Source_R777 Edition)."""
 
 import sys
 
