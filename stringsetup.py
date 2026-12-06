@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""777 RTHON — Local Session Setup Utility (TRalls Edition | Dev: 5773122107)."""
+"""777 RTHON — Local Session Setup Utility (@Source_R777 Edition | Dev: @QQCQQC)."""
 
 import os
 from telethon.sessions import StringSession
 from telethon.sync import TelegramClient
 
 print(
-    """=== 777 RTHON | @TRalls — Session Setup ===
+    """=== 777 RTHON | @Source_R777 — Session Setup ===
 1. اذهب إلى https://my.telegram.org
 2. سجّل الدخول بحسابك ثم افتح API Development Tools
 3. احصل على APP_ID و API_HASH
