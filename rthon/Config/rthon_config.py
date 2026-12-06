@@ -1,4 +1,4 @@
-"""Configuration loader for 777 RTHON (@TRalls | Dev: @QQCQQC)."""
+"""Configuration loader for 777 RTHON (@Source_R777 | Dev: @QQCQQC)."""
 from __future__ import annotations
 import os
 from pathlib import Path
