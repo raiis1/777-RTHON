@@ -1,10 +1,11 @@
 """
-777 RTHON — COMMAND CENTER (Premium Copyable-Command Blockquote Menu v7.0)
+777 RTHON — Classic Clean Transparent 3x3 Blockquote Commands Menu
 Developer: @QQCQQC | Channel: @Source_R777
 """
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import time
@@ -18,11 +19,8 @@ from ..core import check_owner
 from ..core.managers import edit_or_reply
 from ..sql_helper.globals import gvarstatus
 
-HEADER_BOX = (
-    "<b>777 RTHON  COMMAND CENTER</b>\n"
-    "🟢 ONLINE     PREMIUM COMMANDS\n"
-)
 RIGHTS_BOX = "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>"
+PER_PAGE = 9  # 3 أزرار أفقي × 3 أزرار عمودي
 
 
 def _resolve_cmd_pic() -> str:
@@ -38,83 +36,8 @@ def _resolve_cmd_pic() -> str:
 RTHON_CMD_PIC = _resolve_cmd_pic()
 TG_BOT = Config.TG_BOT_USERNAME
 
-# ==================== نصوص الصفحات الرئيسية (4 صفحات متناسقة وبنفس الشكل) ====================
+# ==================== جميع الأقسام (1 - 38) مع النسخ الذكي للأمر فقط ====================
 
-MENU_PAGE_1 = (
-    HEADER_BOX
-    + "<b>〔صفحة 1/4〕 الأقسام الأساسية والخدمات</b>\n"
-    + "<i>اضغط على رقم القسم من الأزرار أو انسخ الأمر مباشرة</i>\n"
-    + "<blockquote>"
-    + "<code>.م1</code> — البحث والتحميل\n"
-    + "<code>.م2</code> — أوامر البوت والسورس\n"
-    + "<code>.م3</code> — التوقيت التلقائي والثيمات\n"
-    + "<code>.م4</code> — حماية الكروب\n"
-    + "<code>.م5</code> — إدارة المجموعة والتاك العراقي\n"
-    + "<code>.م6</code> — حماية الخاص والحساب 🛡️\n"
-    + "<code>.م7</code> — الميديا والصيغ والملصقات\n"
-    + "<code>.م8</code> — أوامر الفارات والتخصيص\n"
-    + "<code>.م9</code> — الخدمات والترحيب والترجمة"
-    + "</blockquote>\n"
-    + RIGHTS_BOX
-)
-
-MENU_PAGE_2 = (
-    HEADER_BOX
-    + "<b>〔صفحة 2/4〕 التسلية والألعاب والأدوات</b>\n"
-    + "<i>اضغط على رقم القسم من الأزرار أو انسخ الأمر مباشرة</i>\n"
-    + "<blockquote>"
-    + "<code>.م10</code> — الألعاب والفعاليات\n"
-    + "<code>.م11</code> — التسلية المرتبة (.تسليه ← .تسليه12) 🔥\n"
-    + "<code>.م12</code> — التحشيش والرفع\n"
-    + "<code>.م13</code> — الستوريات والرياكشنات\n"
-    + "<code>.م14</code> — الأفتارات والخلفيات\n"
-    + "<code>.م15</code> — الأدوات الاحترافية والسيرفر\n"
-    + "<code>.م16</code> — التسلية الذكية والأسئلة\n"
-    + "<code>.م17</code> — تفاعلات ورسوم بحر 777\n"
-    + "<code>.م18</code> — الأسعار والملاحظات والتشفير\n"
-    + "<code>.م19</code> — الذاتية التلقائية وإضافات بحر²"
-    + "</blockquote>\n"
-    + RIGHTS_BOX
-)
-
-MENU_PAGE_3 = (
-    HEADER_BOX
-    + "<b>〔صفحة 3/4〕 الحزم الذكية والترفيه العراقي</b>\n"
-    + "<i>اضغط على رقم القسم من الأزرار أو انسخ الأمر مباشرة</i>\n"
-    + "<blockquote>"
-    + "<code>.م20</code> — أوامر السوبر ⚡\n"
-    + "<code>.م21</code> — حزمة التطوير الذكي 👑\n"
-    + "<code>.م22</code> — حزمة الاحتراف والأمان 💎\n"
-    + "<code>.م23</code> — حزمة النخبة والذكاء 🔮\n"
-    + "<code>.م24</code> — الانتحال والترجمة المطوّرة 🌐\n"
-    + "<code>.م25</code> — الترفيه العراقي والتفاعلات 🎭\n"
-    + "<code>.م26</code> — المقالب والضيافة الممتعة 🔥\n"
-    + "<code>.م27</code> — المقاييس وتحليل الشخصية 🎯\n"
-    + "<code>.م28</code> — الأدوات الذكية والزخرفة ✨\n"
-    + "<code>.م29</code> — ترحيب المطور والترتيبات 👑"
-    + "</blockquote>\n"
-    + RIGHTS_BOX
-)
-
-MENU_PAGE_4 = (
-    HEADER_BOX
-    + "<b>〔صفحة 4/4〕 الحزم الحصرية والإضافات الجديدة 🆕</b>\n"
-    + "<i>اضغط على رقم القسم من الأزرار أو انسخ الأمر مباشرة</i>\n"
-    + "<blockquote>"
-    + "<code>.م30</code> — المتزوجين والعشاق 💍\n"
-    + "<code>.م31</code> — الكبار فقط 🔞\n"
-    + "<code>.م32</code> — أدوات تليغرام الخارقة 2026 ⚡\n"
-    + "<code>.م33</code> — المال والبيزنس والأمان 📊\n"
-    + "<code>.م34</code> — ألعاب ومواقف نادرة ⚖️\n"
-    + "<code>.م35</code> — أدوات الرسائل والميديا والإضافات 📩🆕\n"
-    + "<code>.م36</code> — النكد والحرق والدراما العراقية 🔥😭🆕\n"
-    + "<code>.م37</code> — اللهجة والضيافة العراقية الأصيلة 🇮🇶☕🆕\n"
-    + "<code>.م38</code> — ألعاب الكروبات والسباقات السريعة 🏎️🎲🆕"
-    + "</blockquote>\n"
-    + RIGHTS_BOX
-)
-
-# Each entry: (copyable_command, non_copyable_arg_hint, non_copyable_description)
 SECTIONS: dict[int, tuple[str, list[tuple[str, str, str]]]] = {
     1: ("البحث والتحميل", [
         (".بحث", "+ كلمة", "بحث سريع بالإنترنت واليوتيوب"),
@@ -733,6 +656,47 @@ SECTIONS: dict[int, tuple[str, list[tuple[str, str, str]]]] = {
     ]),
 }
 
+TOTAL_SECTIONS = len(SECTIONS)
+TOTAL_PAGES = math.ceil(TOTAL_SECTIONS / PER_PAGE)
+
+
+def _page_nums(page: int) -> list[int]:
+    page = max(1, min(TOTAL_PAGES, page))
+    start = (page - 1) * PER_PAGE + 1
+    end = min(TOTAL_SECTIONS, start + PER_PAGE - 1)
+    return list(range(start, end + 1))
+
+
+def _format_page(page: int) -> str:
+    page = max(1, min(TOTAL_PAGES, page))
+    nums = _page_nums(page)
+    lines = [f"<code>.م{n}</code> — {SECTIONS[n][0]}" for n in nums]
+    body = "\n".join(lines)
+    return (
+        f"<b>🌊 لوحة أوامر 777 RTHON الشفافة ({page}/{TOTAL_PAGES})</b>\n"
+        f"<blockquote>{body}</blockquote>\n"
+        + RIGHTS_BOX
+    )
+
+
+def _buttons_for_page(page: int):
+    page = max(1, min(TOTAL_PAGES, page))
+    nums = _page_nums(page)
+    rows = []
+    # شبكة 3 أزرار أفقي × 3 أزرار عمودي (أرقام شفافة فقط)
+    for i in range(0, len(nums), 3):
+        chunk = nums[i : i + 3]
+        rows.append([Button.inline(f"{n:02d}", data=f"rsec_{n}") for n in chunk])
+
+    # سهمان فقط للتقليب: السابق والتالي
+    prev_p = TOTAL_PAGES if page == 1 else page - 1
+    next_p = 1 if page == TOTAL_PAGES else page + 1
+    rows.append([
+        Button.inline("⇐ السابق", data=f"rpage_{prev_p}"),
+        Button.inline("التالي ⇒", data=f"rpage_{next_p}"),
+    ])
+    return rows
+
 
 def _format_section(num: int) -> str:
     title, items = SECTIONS[num]
@@ -742,52 +706,11 @@ def _format_section(num: int) -> str:
         lines.append(f"<code>{cmd}</code>{arg_part} — {desc}")
     body = "\n".join(lines)
     return (
-        HEADER_BOX
-        + f"<b>〔.م{num}〕 {title}</b>\n"
-        + "<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n"
-        + f"<blockquote expandable>{body}</blockquote>\n"
+        f"<b>🌊 قسم (<code>.م{num}</code>) — {title}</b>\n"
+        "<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n"
+        f"<blockquote expandable>{body}</blockquote>\n"
         + RIGHTS_BOX
     )
-
-
-def _buttons_page_1():
-    return [
-        [Button.inline("❶", data="rsec_1"), Button.inline("❷", data="rsec_2"), Button.inline("❸", data="rsec_3")],
-        [Button.inline("❹", data="rsec_4"), Button.inline("❺", data="rsec_5"), Button.inline("❻", data="rsec_6")],
-        [Button.inline("❼", data="rsec_7"), Button.inline("❽", data="rsec_8"), Button.inline("❾", data="rsec_9")],
-        [Button.inline("التالي (2/4) ⇒", data="rpage_2"), Button.inline("🆕 الحصرية (4/4)", data="rpage_4")],
-    ]
-
-
-def _buttons_page_2():
-    return [
-        [Button.inline("❿", data="rsec_10"), Button.inline("⓫ التسلية 🔥", data="rsec_11"), Button.inline("⓬", data="rsec_12")],
-        [Button.inline("⓭", data="rsec_13"), Button.inline("⓮", data="rsec_14"), Button.inline("⓯", data="rsec_15"), Button.inline("⓰", data="rsec_16")],
-        [Button.inline("⓱", data="rsec_17"), Button.inline("⓲", data="rsec_18"), Button.inline("⓳", data="rsec_19")],
-        [Button.inline("⇐ السابق (1/4)", data="rpage_1"), Button.inline("التالي (3/4) ⇒", data="rpage_3")],
-    ]
-
-
-def _buttons_page_3():
-    return [
-        [Button.inline("⓴ السوبر ⚡", data="rsec_20"), Button.inline("㉑ التطوير 👑", data="rsec_21")],
-        [Button.inline("㉒ الاحتراف 💎", data="rsec_22"), Button.inline("㉓ النخبة 🔮", data="rsec_23")],
-        [Button.inline("㉔ الانتحال والترجمة 🌐", data="rsec_24"), Button.inline("㉕ الترفيه 🎭", data="rsec_25")],
-        [Button.inline("㉖ المقالب 🔥", data="rsec_26"), Button.inline("㉗ المقاييس 🎯", data="rsec_27")],
-        [Button.inline("㉘ أدوات ذكية ✨", data="rsec_28"), Button.inline("㉙ المطور 👑", data="rsec_29")],
-        [Button.inline("⇐ السابق (2/4)", data="rpage_2"), Button.inline("التالي (4/4) 🆕 ⇒", data="rpage_4")],
-    ]
-
-
-def _buttons_page_4():
-    return [
-        [Button.inline("㉚ المتزوجين 💍", data="rsec_30"), Button.inline("㉛ الكبار 🔞", data="rsec_31")],
-        [Button.inline("㉜ تليغرام الخارق ⚡", data="rsec_32"), Button.inline("㉝ المال 📊", data="rsec_33")],
-        [Button.inline("㉞ ألعاب نادرة ⚖️", data="rsec_34"), Button.inline("㉟ الرسائل 📩", data="rsec_35")],
-        [Button.inline("㊱ النكد والحرق 🔥", data="rsec_36"), Button.inline("㊲ عراقيات 🇮🇶", data="rsec_37")],
-        [Button.inline("㊳ ألعاب وسباقات 🏎️", data="rsec_38")],
-        [Button.inline("⇐ السابق (3/4)", data="rpage_3"), Button.inline("🏠 الأولى (1/4)", data="rpage_1")],
-    ]
 
 
 def _has_valid_pic(pic: str | None) -> bool:
@@ -803,14 +726,18 @@ async def rthon_inline_menus(event):
     builder = event.builder
     pic = _resolve_cmd_pic()
     if query.startswith("الاوامر"):
-        btns = _buttons_page_1()
+        parts = query.split()
+        page = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 1
+        page = max(1, min(TOTAL_PAGES, page))
+        txt = _format_page(page)
+        btns = _buttons_for_page(page)
         if _has_valid_pic(pic) and pic.endswith((".jpg", ".png")):
-            res = builder.photo(pic, text=MENU_PAGE_1, buttons=btns, parse_mode="html")
+            res = builder.photo(pic, text=txt, buttons=btns, parse_mode="html")
         else:
-            res = builder.article(title="777 RTHON — COMMAND CENTER", text=MENU_PAGE_1, buttons=btns, parse_mode="html")
+            res = builder.article(title="777 RTHON — الأوامر", text=txt, buttons=btns, parse_mode="html")
         await event.answer([res])
     elif query.startswith("Source_R777") or query.startswith("TRalls"):
-        txt = HEADER_BOX + "<b>🌊 قناة ومطور سورس 777 RTHON</b>\n" + RIGHTS_BOX
+        txt = "<b>🌊 قناة ومطور سورس 777 RTHON</b>\n" + RIGHTS_BOX
         btns = [[Button.url("📢 قناة السورس @Source_R777", "https://t.me/Source_R777"), Button.url("👨‍💻 المطور @QQCQQC", "https://t.me/QQCQQC")]]
         if _has_valid_pic(pic) and pic.endswith((".jpg", ".png")):
             res = builder.photo(pic, text=txt, buttons=btns, parse_mode="html")
@@ -820,11 +747,11 @@ async def rthon_inline_menus(event):
     elif query.startswith("سورس"):
         tm = time.strftime("%I:%M %p")
         txt = (
-            HEADER_BOX
-            + f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
-            + f"• الوقت: <code>{tm}</code>\n"
-            + f"• القوائم: <code>4 صفحات / {len(SECTIONS)} قسم متكامل</code>\n"
-            + "• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
+            "<b>🌊 سورس 777 RTHON OMEGA</b>\n"
+            f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
+            f"• الوقت: <code>{tm}</code>\n"
+            f"• القوائم: <code>{TOTAL_PAGES} صفحات / {TOTAL_SECTIONS} قسم</code>\n"
+            "• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
             + RIGHTS_BOX
         )
         btns = [[Button.url("📢 @Source_R777", "https://t.me/Source_R777"), Button.url("👨‍💻 @QQCQQC", "https://t.me/QQCQQC")]]
@@ -835,41 +762,35 @@ async def rthon_inline_menus(event):
         await event.answer([res])
 
 
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rpage_(1|2|3|4)$")))
+@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rpage_(\d+)$")))
 @check_owner
 async def cb_pages(event):
-    page = event.pattern_match.group(1).decode()
-    if page == "1":
-        await event.edit(MENU_PAGE_1, buttons=_buttons_page_1(), parse_mode="html")
-    elif page == "2":
-        await event.edit(MENU_PAGE_2, buttons=_buttons_page_2(), parse_mode="html")
-    elif page == "3":
-        await event.edit(MENU_PAGE_3, buttons=_buttons_page_3(), parse_mode="html")
-    else:
-        await event.edit(MENU_PAGE_4, buttons=_buttons_page_4(), parse_mode="html")
+    page = max(1, min(TOTAL_PAGES, int(event.pattern_match.group(1).decode())))
+    await event.edit(_format_page(page), buttons=_buttons_for_page(page), parse_mode="html")
 
 
 @rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rsec_(\d+)$")))
 @check_owner
 async def cb_sections(event):
     num = int(event.pattern_match.group(1).decode())
-    if num <= 9:
-        back = "rpage_1"
-    elif num <= 19:
-        back = "rpage_2"
-    elif num <= 29:
-        back = "rpage_3"
-    else:
-        back = "rpage_4"
-    await event.edit(_format_section(num), buttons=[[Button.inline("⬅️ رجـوع", data=back)]], parse_mode="html")
+    if num not in SECTIONS:
+        return
+    back_page = ((num - 1) // PER_PAGE) + 1
+    await event.edit(
+        _format_section(num),
+        buttons=[[Button.inline("⬅️ رجـوع", data=f"rpage_{back_page}")]],
+        parse_mode="html",
+    )
 
 
 # ==================== Userbot Commands (.الاوامر / .الأوامر / .م1 .. .م38) ====================
 
-@rthon_bot.rthon_cmd(pattern="الاوامر(?: |$)(.*)")
+@rthon_bot.rthon_cmd(pattern=r"الاوامر(?:\s+(\d+))?$")
 async def cmd_inline_menu(event):
     tg_bot = Config.TG_BOT_USERNAME or TG_BOT
-    res = await event.client.inline_query(tg_bot, "الاوامر")
+    p_arg = (event.pattern_match.group(1) or "").strip()
+    q = f"الاوامر {p_arg}" if p_arg else "الاوامر"
+    res = await event.client.inline_query(tg_bot, q)
     await res[0].click(event.chat_id)
     await event.delete()
 
@@ -894,10 +815,8 @@ async def cmd_source(event):
 async def cmd_text_menu(event):
     lines = [f"<code>.م{k}</code> — {v[0]}" for k, v in SECTIONS.items()]
     txt = (
-        HEADER_BOX
-        + f"<b>〔الفهرس الكامل〕 {len(SECTIONS)} قسم</b>\n"
-        + "<i>اضغط على رقم القسم لنسخه · الشرح لا يُنسخ</i>\n"
-        + "<blockquote expandable>" + "\n".join(lines) + "</blockquote>\n"
+        f"<b>🌊 قائمة أوامر 777 RTHON ({TOTAL_SECTIONS} قسم)</b>\n"
+        "<blockquote expandable>" + "\n".join(lines) + "</blockquote>\n"
         + RIGHTS_BOX
     )
     await edit_or_reply(event, txt, parse_mode="html")
@@ -907,5 +826,5 @@ async def cmd_text_menu(event):
 async def cmd_menu_number(event):
     num = int(event.pattern_match.group(1))
     if num not in SECTIONS:
-        return await edit_or_reply(event, f"❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م{max(SECTIONS)}`.")
+        return await edit_or_reply(event, f"❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م{TOTAL_SECTIONS}`.")
     await edit_or_reply(event, _format_section(num), parse_mode="html")
