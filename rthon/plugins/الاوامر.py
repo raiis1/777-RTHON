@@ -1,5 +1,5 @@
 """
-777 RTHON — 3-Page Compact Blockquote Transparent Commands Menu
+777 RTHON — 4-Page Stylish Compact Blockquote Transparent Commands Menu (v6.0)
 Developer: @QQCQQC | Channel: @Source_R777
 """
 
@@ -34,10 +34,10 @@ def _resolve_cmd_pic() -> str:
 RTHON_CMD_PIC = _resolve_cmd_pic()
 TG_BOT = Config.TG_BOT_USERNAME
 
-# ==================== نصوص القوائم (3 صفحات متناسقة ومتوازنة) ====================
+# ==================== القوائم الرئيسية (4 صفحات متناسقة وبسيطة) ====================
 
 MENU_PAGE_1 = (
-    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (1/3)</b>\n"
+    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (1/4)</b>\n"
     "<blockquote>"
     "<b>❶</b> البحث والتحميل  |  <b>❷</b> أوامر البوت\n"
     "<b>❸</b> التوقيت التلقائي  |  <b>❹</b> حماية الكروب\n"
@@ -49,7 +49,7 @@ MENU_PAGE_1 = (
 )
 
 MENU_PAGE_2 = (
-    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (2/3)</b>\n"
+    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (2/4)</b>\n"
     "<blockquote>"
     "<b>❿</b> الألعاب  |  <b>⓫</b> التسلية القديمة\n"
     "<b>⓬</b> التحشيش  |  <b>⓭</b> الستوريات\n"
@@ -61,13 +61,23 @@ MENU_PAGE_2 = (
 )
 
 MENU_PAGE_3 = (
-    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (3/3)</b>\n"
+    "<b>🌊 لوحة أوامر 777 RTHON الشفافة (3/4)</b>\n"
     "<blockquote>"
     "<b>⓴</b> أوامر السوبر ⚡  |  <b>㉑</b> التطوير الذكي 👑\n"
     "<b>㉒</b> الاحتراف والأمان 💎  |  <b>㉓</b> النخبة والذكاء 🔮\n"
     "<b>㉔</b> الانتحال والترجمة 🌐  |  <b>㉕</b> الترفيه العراقي 🎭\n"
-    "<b>㉖</b> المقالب والتفاعلات 🔥  |  <b>㉗</b> المقاييس والتحليل 🎯\n"
-    "<b>㉘</b> الأدوات الذكية ✨  |  <b>㉙</b> ترحيب المطور والترتيب 👑"
+    "<b>㉖</b> المقالب والتفاعلات 🔥  |  <b>㉗</b> المقاييس والتحليل 🎯"
+    "</blockquote>\n"
+    + RIGHTS_BOX
+)
+
+MENU_PAGE_4 = (
+    "<b>🌊 الحزم الحصرية الجديدة — 777 RTHON (4/4) 🆕</b>\n"
+    "<blockquote>"
+    "<b>㉘</b> الأدوات الذكية ✨  |  <b>㉙</b> ترحيب المطور والترتيب 👑\n"
+    "<b>㉚</b> المتزوجين والعشاق 💍  |  <b>㉛</b> الكبار فقط 🔞\n"
+    "<b>㉜</b> تليغرام الخارق 2026 ⚡  |  <b>㉝</b> المال والبيزنس 📊\n"
+    "<b>㉞</b> ألعاب ومواقف نادرة ⚖️"
     "</blockquote>\n"
     + RIGHTS_BOX
 )
@@ -132,6 +142,26 @@ SECTIONS = {
         "ترحيب المطور والترتيبات 👑",
         ".تفعيل ترحيب المطور • .تعطيل ترحيب المطور • .حالة ترحيب المطور • .كليشة ترحيب المطور [نص] • .حالة الانتحال • .فحص الاوامر • .ترتيب الحساب • .احصائيات السورس",
     ),
+    30: (
+        "أوامر المتزوجين والعشاق 💍❤️",
+        ".عقد زواج [بالرد] • .طلاق [بالرد] • .توافق الحب [بالرد] • .نسبة الغيرة [بالرد] • .نسبة الوفاء [بالرد] • .غزل عراقي [بالرد] • .رسالة حب [بالرد] • .اعتذار [بالرد] • .منو الغلطان [بالرد] • .ذكرى زواج [YYYY-MM-DD] • .موعدنا • .اختبار العشاق • .قلب نابض [بالرد] • .هدية حبيبي [بالرد] • .لقب حبيبي [بالرد]",
+    ),
+    31: (
+        "أوامر الكبار فقط 🔞🔥",
+        ".صراحة كبار • .جرأة كبار • .لو خيروك كبار • .نكت كبار • .سؤال جريء • .تحدي المتزوجين • .لعبة السهرة • .اعتراف ليلي • .كشف الجرأة [بالرد] • .مزاج الليل [بالرد] • .عقاب جريء [بالرد] • .زرفة برو [بالرد] • .قفل الكبار • .فتح الكبار",
+    ),
+    32: (
+        "أدوات تليغرام الخارقة (2026) ⚡",
+        ".حفظ مقيد [رابط الرسالة] • .حفظ ستوري [معرف/بالرد] • .مترجم حي [عربي/انكليزي] • .مترجم رسائلي [لغة] • .ايقاف مترجم حي • .تفاعل تلقائي [إيموجي] • .ايقاف تفاعل • .رادار اونلاين [بالرد/معرف] • .ايقاف رادار • .رسائل متلاشية [ثواني] • .ايقاف متلاشية • .تفريغ صوت [بالرد] • .كروبات مشتركة [بالرد/معرف] • .وضع التركيز [سبب] • .ايقاف التركيز",
+    ),
+    33: (
+        "المال والبيزنس والأمان 📊💼",
+        ".لوحة الاسواق • .حاسبة اللوت [رصيد] [مخاطرة%] [ستوب] • .حاسبة اعلانات [ميزانية] [نقرات] [مبيعات] [ربح] • .صنع اقتباس [بالرد/نص] • .كشف شبح • .قائمة مهام [مهمة] • .تشييك [رقم] • .مسح قائمتي • .خزنة سرية [اسم | مفتاح | نص] • .فتح خزنة [اسم | مفتاح] • .خزنتي • .كشف رابط [رابط]",
+    ),
+    34: (
+        "ألعاب ومواقف تفاعلية نادرة ⚖️🎲",
+        ".كشف الكذب [بالرد] • .محكمة الكروب [بالرد] • .سجن [بالرد] • .افراج [بالرد] • .عراف [بالرد] • .حجرة • .ورقة • .مقص • .مافيا سريع [أسماء بـ |] • .توقع مباراة [فريق1 | فريق2] • .قصف جبهة [بالرد] • .تقييم بروفايل [بالرد] • .منو الاقوى [بالرد أو اسم1 | اسم2] • .سؤال عميق",
+    ),
 }
 
 
@@ -149,7 +179,7 @@ def _buttons_page_1():
         [Button.inline("❶", data="rsec_1"), Button.inline("❷", data="rsec_2"), Button.inline("❸", data="rsec_3")],
         [Button.inline("❹", data="rsec_4"), Button.inline("❺", data="rsec_5"), Button.inline("❻", data="rsec_6")],
         [Button.inline("❼", data="rsec_7"), Button.inline("❽", data="rsec_8"), Button.inline("❾", data="rsec_9")],
-        [Button.inline("التالي (2/3) ⇒", data="rpage_2")],
+        [Button.inline("التالي (2/4) ⇒", data="rpage_2"), Button.inline("🆕 الحصرية (4/4)", data="rpage_4")],
     ]
 
 
@@ -158,17 +188,27 @@ def _buttons_page_2():
         [Button.inline("❿", data="rsec_10"), Button.inline("⓫", data="rsec_11"), Button.inline("⓬", data="rsec_12"), Button.inline("⓭", data="rsec_13")],
         [Button.inline("⓮", data="rsec_14"), Button.inline("⓯", data="rsec_15"), Button.inline("⓰", data="rsec_16")],
         [Button.inline("⓱", data="rsec_17"), Button.inline("⓲", data="rsec_18"), Button.inline("⓳", data="rsec_19")],
-        [Button.inline("⇐ السابق (1/3)", data="rpage_1"), Button.inline("التالي (3/3) ⇒", data="rpage_3")],
+        [Button.inline("⇐ السابق (1/4)", data="rpage_1"), Button.inline("التالي (3/4) ⇒", data="rpage_3")],
     ]
 
 
 def _buttons_page_3():
     return [
-        [Button.inline("⓴ السوبر ⚡", data="rsec_20"), Button.inline("㉑ التطوير 👑", data="rsec_21"), Button.inline("㉒ الاحتراف 💎", data="rsec_22")],
-        [Button.inline("㉓ النخبة 🔮", data="rsec_23"), Button.inline("㉔ الانتحال والترجمة 🌐", data="rsec_24")],
-        [Button.inline("㉕ الترفيه العراقي 🎭", data="rsec_25"), Button.inline("㉖ المقالب 🔥", data="rsec_26"), Button.inline("㉗ المقاييس 🎯", data="rsec_27")],
+        [Button.inline("⓴ السوبر ⚡", data="rsec_20"), Button.inline("㉑ التطوير 👑", data="rsec_21")],
+        [Button.inline("㉒ الاحتراف 💎", data="rsec_22"), Button.inline("㉓ النخبة 🔮", data="rsec_23")],
+        [Button.inline("㉔ الانتحال والترجمة 🌐", data="rsec_24"), Button.inline("㉕ الترفيه 🎭", data="rsec_25")],
+        [Button.inline("㉖ المقالب 🔥", data="rsec_26"), Button.inline("㉗ المقاييس 🎯", data="rsec_27")],
+        [Button.inline("⇐ السابق (2/4)", data="rpage_2"), Button.inline("التالي (4/4) 🆕 ⇒", data="rpage_4")],
+    ]
+
+
+def _buttons_page_4():
+    return [
         [Button.inline("㉘ أدوات ذكية ✨", data="rsec_28"), Button.inline("㉙ الترتيب والمطور 👑", data="rsec_29")],
-        [Button.inline("⇐ السابق (2/3)", data="rpage_2"), Button.inline("🏠 الأولى (1/3)", data="rpage_1")],
+        [Button.inline("㉚ المتزوجين 💍", data="rsec_30"), Button.inline("㉛ الكبار فقط 🔞", data="rsec_31")],
+        [Button.inline("㉜ تليغرام الخارق ⚡", data="rsec_32"), Button.inline("㉝ المال والبيزنس 📊", data="rsec_33")],
+        [Button.inline("㉞ ألعاب ومواقف نادرة ⚖️", data="rsec_34")],
+        [Button.inline("⇐ السابق (3/4)", data="rpage_3"), Button.inline("🏠 الأولى (1/4)", data="rpage_1")],
     ]
 
 
@@ -205,7 +245,7 @@ async def rthon_inline_menus(event):
             f"<b>🌊 سورس 777 RTHON OMEGA</b>\n"
             f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
             f"• الوقت: <code>{tm}</code>\n"
-            f"• القوائم: <code>3 صفحات / 29 قسم</code>\n"
+            f"• القوائم: <code>4 صفحات / 34 قسم متكامل</code>\n"
             f"• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
             + RIGHTS_BOX
         )
@@ -217,7 +257,7 @@ async def rthon_inline_menus(event):
         await event.answer([res])
 
 
-@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rpage_(1|2|3)$")))
+@rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rpage_(1|2|3|4)$")))
 @check_owner
 async def cb_pages(event):
     page = event.pattern_match.group(1).decode()
@@ -225,8 +265,10 @@ async def cb_pages(event):
         await event.edit(MENU_PAGE_1, buttons=_buttons_page_1(), parse_mode="html")
     elif page == "2":
         await event.edit(MENU_PAGE_2, buttons=_buttons_page_2(), parse_mode="html")
-    else:
+    elif page == "3":
         await event.edit(MENU_PAGE_3, buttons=_buttons_page_3(), parse_mode="html")
+    else:
+        await event.edit(MENU_PAGE_4, buttons=_buttons_page_4(), parse_mode="html")
 
 
 @rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rsec_(\d+)$")))
@@ -237,12 +279,14 @@ async def cb_sections(event):
         back = "rpage_1"
     elif num <= 19:
         back = "rpage_2"
-    else:
+    elif num <= 27:
         back = "rpage_3"
+    else:
+        back = "rpage_4"
     await event.edit(_format_section(num), buttons=[[Button.inline("⬅️ رجـوع", data=back)]], parse_mode="html")
 
 
-# ==================== Userbot Commands (.الاوامر / .الأوامر / .م1 .. .م29) ====================
+# ==================== Userbot Commands (.الاوامر / .الأوامر / .م1 .. .م34) ====================
 
 @rthon_bot.rthon_cmd(pattern="الاوامر(?: |$)(.*)")
 async def cmd_inline_menu(event):
@@ -272,7 +316,7 @@ async def cmd_source(event):
 async def cmd_text_menu(event):
     lines = [f"<code>.م{k}</code> ➪ {v[0]}" for k, v in SECTIONS.items()]
     txt = (
-        "<b>🌊 قائمة أوامر 777 RTHON (اضغط على رقم القائمة — 29 قسم)</b>\n"
+        "<b>🌊 قائمة أوامر 777 RTHON (اضغط على رقم القائمة — 34 قسم)</b>\n"
         "<blockquote expandable>" + "\n".join(lines) + "</blockquote>\n"
         + RIGHTS_BOX
     )
@@ -283,5 +327,5 @@ async def cmd_text_menu(event):
 async def cmd_menu_number(event):
     num = int(event.pattern_match.group(1))
     if num not in SECTIONS:
-        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م29`.")
+        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م34`.")
     await edit_or_reply(event, _format_section(num), parse_mode="html")
