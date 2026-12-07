@@ -39,47 +39,43 @@ TG_BOT = Config.TG_BOT_USERNAME
 MENU_PAGE_1 = (
     "<b>🌊 لوحة أوامر 777 RTHON الشفافة (1/4)</b>\n"
     "<blockquote>"
-    "<b>❶</b> البحث والتحميل  |  <b>❷</b> أوامر البوت\n"
-    "<b>❸</b> التوقيت التلقائي  |  <b>❹</b> حماية الكروب\n"
-    "<b>❺</b> إدارة المجموعة والتاك  |  <b>❻</b> حماية الخاص والحساب\n"
-    "<b>❼</b> الميديا والصيغ  |  <b>❽</b> أوامر الفارات\n"
-    "<b>❾</b> الخدمات والترحيب"
+    "<b>01</b> البحث والتحميل  |  <b>02</b> أوامر البوت\n"
+    "<b>03</b> التوقيت التلقائي  |  <b>04</b> حماية الكروب\n"
+    "<b>05</b> إدارة المجموعة والتاك  |  <b>06</b> حماية الخاص والحساب\n"
+    "<b>07</b> الميديا والصيغ  |  <b>08</b> أوامر الفارات\n"
+    "<b>09</b> الخدمات والترحيب"
     "</blockquote>\n"
-    + RIGHTS_BOX
 )
 
 MENU_PAGE_2 = (
     "<b>🌊 لوحة أوامر 777 RTHON الشفافة (2/4)</b>\n"
     "<blockquote>"
-    "<b>❿</b> الألعاب  |  <b>⓫</b> التسلية القديمة\n"
-    "<b>⓬</b> التحشيش  |  <b>⓭</b> الستوريات\n"
-    "<b>⓮</b> الأفتارات  |  <b>⓯</b> أدوات احترافية\n"
-    "<b>⓰</b> تسلية ذكية  |  <b>⓱</b> تفاعلات بحر\n"
-    "<b>⓲</b> أسعار وملاحظات  |  <b>⓳</b> الذاتية وإضافات بحر"
+    "<b>10</b> الألعاب  |  <b>11</b> التسلية القديمة\n"
+    "<b>12</b> التحشيش  |  <b>13</b> الستوريات\n"
+    "<b>14</b> الأفتارات  |  <b>15</b> أدوات احترافية\n"
+    "<b>16</b> تسلية ذكية  |  <b>17</b> تفاعلات بحر\n"
+    "<b>18</b> أسعار وملاحظات  |  <b>19</b> الذاتية وإضافات بحر"
     "</blockquote>\n"
-    + RIGHTS_BOX
 )
 
 MENU_PAGE_3 = (
     "<b>🌊 لوحة أوامر 777 RTHON الشفافة (3/4)</b>\n"
     "<blockquote>"
-    "<b>⓴</b> أوامر السوبر ⚡  |  <b>㉑</b> التطوير الذكي 👑\n"
-    "<b>㉒</b> الاحتراف والأمان 💎  |  <b>㉓</b> النخبة والذكاء 🔮\n"
-    "<b>㉔</b> الانتحال والترجمة 🌐  |  <b>㉕</b> الترفيه العراقي 🎭\n"
-    "<b>㉖</b> المقالب والتفاعلات 🔥  |  <b>㉗</b> المقاييس والتحليل 🎯"
+    "<b>20</b> أوامر السوبر ⚡  |  <b>21</b> التطوير الذكي 👑\n"
+    "<b>22</b> الاحتراف والأمان 💎  |  <b>23</b> النخبة والذكاء 🔮\n"
+    "<b>24</b> الانتحال والترجمة 🌐  |  <b>25</b> الترفيه العراقي 🎭\n"
+    "<b>26</b> المقالب والتفاعلات 🔥  |  <b>27</b> المقاييس والتحليل 🎯"
     "</blockquote>\n"
-    + RIGHTS_BOX
 )
 
 MENU_PAGE_4 = (
     "<b>🌊 الحزم الحصرية الجديدة — 777 RTHON (4/4) 🆕</b>\n"
     "<blockquote>"
-    "<b>㉘</b> الأدوات الذكية ✨  |  <b>㉙</b> ترحيب المطور والترتيب 👑\n"
-    "<b>㉚</b> المتزوجين والعشاق 💍  |  <b>㉛</b> الكبار فقط 🔞\n"
-    "<b>㉜</b> تليغرام الخارق 2026 ⚡  |  <b>㉝</b> المال والبيزنس 📊\n"
-    "<b>㉞</b> ألعاب ومواقف نادرة ⚖️  |  <b>㉟</b> إدارة الرسائل والميديا 🧰"
+    "<b>28</b> الأدوات الذكية ✨  |  <b>29</b> ترحيب المطور والترتيب 👑\n"
+    "<b>30</b> المتزوجين والعشاق 💍  |  <b>31</b> الكبار فقط 🔞\n"
+    "<b>32</b> تليغرام الخارق 2026 ⚡  |  <b>33</b> المال والبيزنس 📊\n"
+    "<b>34</b> ألعاب ومواقف نادرة ⚖️  |  <b>35</b> إدارة الرسائل والميديا 🧰"
     "</blockquote>\n"
-    + RIGHTS_BOX
 )
 
 SECTIONS = {
@@ -170,48 +166,57 @@ SECTIONS = {
 
 
 def _format_section(num: int) -> str:
-    title, cmds = SECTIONS[num]
+    title, raw_commands = SECTIONS[num]
+    commands = [item.strip() for item in raw_commands.split("•") if item.strip()]
+    command_blocks = chr(10).join(
+        f"<blockquote><code>{_html_escape(command)}</code></blockquote>"
+        for command in commands
+    )
+    return f"<b>〔{num:02d}〕 {title}</b>{chr(10)}{command_blocks}"
+
+
+def _html_escape(value: str) -> str:
     return (
-        f"<b>🌊 قسم ({num}) — {title}</b>\n"
-        f"<blockquote expandable>{cmds}</blockquote>\n"
-        + RIGHTS_BOX
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
     )
 
 
 def _buttons_page_1():
     return [
-        [Button.inline("❶", data="rsec_1"), Button.inline("❷", data="rsec_2"), Button.inline("❸", data="rsec_3")],
-        [Button.inline("❹", data="rsec_4"), Button.inline("❺", data="rsec_5"), Button.inline("❻", data="rsec_6")],
-        [Button.inline("❼", data="rsec_7"), Button.inline("❽", data="rsec_8"), Button.inline("❾", data="rsec_9")],
+        [Button.inline("01", data="rsec_1"), Button.inline("02", data="rsec_2"), Button.inline("03", data="rsec_3")],
+        [Button.inline("04", data="rsec_4"), Button.inline("05", data="rsec_5"), Button.inline("06", data="rsec_6")],
+        [Button.inline("07", data="rsec_7"), Button.inline("08", data="rsec_8"), Button.inline("09", data="rsec_9")],
         [Button.inline("التالي (2/4) ⇒", data="rpage_2"), Button.inline("🆕 الحصرية (4/4)", data="rpage_4")],
     ]
 
 
 def _buttons_page_2():
     return [
-        [Button.inline("❿", data="rsec_10"), Button.inline("⓫", data="rsec_11"), Button.inline("⓬", data="rsec_12"), Button.inline("⓭", data="rsec_13")],
-        [Button.inline("⓮", data="rsec_14"), Button.inline("⓯", data="rsec_15"), Button.inline("⓰", data="rsec_16")],
-        [Button.inline("⓱", data="rsec_17"), Button.inline("⓲", data="rsec_18"), Button.inline("⓳", data="rsec_19")],
+        [Button.inline("10", data="rsec_10"), Button.inline("11", data="rsec_11"), Button.inline("12", data="rsec_12"), Button.inline("13", data="rsec_13")],
+        [Button.inline("14", data="rsec_14"), Button.inline("15", data="rsec_15"), Button.inline("16", data="rsec_16")],
+        [Button.inline("17", data="rsec_17"), Button.inline("18", data="rsec_18"), Button.inline("19", data="rsec_19")],
         [Button.inline("⇐ السابق (1/4)", data="rpage_1"), Button.inline("التالي (3/4) ⇒", data="rpage_3")],
     ]
 
 
 def _buttons_page_3():
     return [
-        [Button.inline("⓴ السوبر ⚡", data="rsec_20"), Button.inline("㉑ التطوير 👑", data="rsec_21")],
-        [Button.inline("㉒ الاحتراف 💎", data="rsec_22"), Button.inline("㉓ النخبة 🔮", data="rsec_23")],
-        [Button.inline("㉔ الانتحال والترجمة 🌐", data="rsec_24"), Button.inline("㉕ الترفيه 🎭", data="rsec_25")],
-        [Button.inline("㉖ المقالب 🔥", data="rsec_26"), Button.inline("㉗ المقاييس 🎯", data="rsec_27")],
+        [Button.inline("20", data="rsec_20"), Button.inline("21", data="rsec_21")],
+        [Button.inline("22", data="rsec_22"), Button.inline("23", data="rsec_23")],
+        [Button.inline("24", data="rsec_24"), Button.inline("25", data="rsec_25")],
+        [Button.inline("26", data="rsec_26"), Button.inline("27", data="rsec_27")],
         [Button.inline("⇐ السابق (2/4)", data="rpage_2"), Button.inline("التالي (4/4) 🆕 ⇒", data="rpage_4")],
     ]
 
 
 def _buttons_page_4():
     return [
-        [Button.inline("㉘ أدوات ذكية ✨", data="rsec_28"), Button.inline("㉙ الترتيب والمطور 👑", data="rsec_29")],
-        [Button.inline("㉚ المتزوجين 💍", data="rsec_30"), Button.inline("㉛ الكبار فقط 🔞", data="rsec_31")],
-        [Button.inline("㉜ تليغرام الخارق ⚡", data="rsec_32"), Button.inline("㉝ المال والبيزنس 📊", data="rsec_33")],
-        [Button.inline("㉞ ألعاب ومواقف نادرة ⚖️", data="rsec_34"), Button.inline("㉟ إدارة الرسائل 🧰", data="rsec_35")],
+        [Button.inline("28", data="rsec_28"), Button.inline("29", data="rsec_29")],
+        [Button.inline("30", data="rsec_30"), Button.inline("31", data="rsec_31")],
+        [Button.inline("32", data="rsec_32"), Button.inline("33", data="rsec_33")],
+        [Button.inline("34", data="rsec_34"), Button.inline("35", data="rsec_35")],
         [Button.inline("⇐ السابق (3/4)", data="rpage_3"), Button.inline("🏠 الأولى (1/4)", data="rpage_1")],
     ]
 
@@ -320,7 +325,7 @@ async def cmd_source(event):
 async def cmd_text_menu(event):
     lines = [f"<code>.م{k}</code> ➪ {v[0]}" for k, v in SECTIONS.items()]
     txt = (
-        "<b>🌊 قائمة أوامر 777 RTHON (اضغط على رقم القائمة — 34 قسم)</b>\n"
+        "<b>🌊 قائمة أوامر 777 RTHON (الأقسام مرقمة)</b>\n"
         "<blockquote expandable>" + "\n".join(lines) + "</blockquote>\n"
         + RIGHTS_BOX
     )
