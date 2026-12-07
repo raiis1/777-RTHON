@@ -23,7 +23,7 @@ from .sql_helper.globals import addgvar, delgvar, gvarstatus
 __brand__ = "𝟕𝟕𝟕 RTHON"
 __channel__ = "@Source_R777"
 __developer_id__ = 5773122107
-__version__ = "6.0.0"
+__version__ = "7.0.0"
 __license__ = "GNU Affero General Public License v3.0"
 __author__ = "777 TRalls <https://t.me/Source_R777>"
 __copyright__ = f"777 RTHON Copyright (C) 2026 {__author__}"
