@@ -5,9 +5,14 @@
 from __future__ import annotations
 
 import asyncio
+import io
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
 
 from rthon import rthon_bot
-from ..core.managers import edit_or_reply
+from ..core.managers import edit_delete, edit_or_reply
 from ..sql_helper.globals import addgvar, gvarstatus
 
 plugin_category = "الادوات"
@@ -49,6 +54,15 @@ DIGIT_STYLES = {
     "14": "１２３４５６７８９０",
 }
 
+THEME_NAMES = {
+    "1": "سايبر أزرق وذهبي 💎",
+    "2": "ملكي أسود وذهبي 👑",
+    "3": "بنفسجي كوني 🔮",
+    "4": "زمردي فاخر 🌿",
+    "5": "أحمر ناري 🔥",
+    "6": "منتصف الليل الفضي 🌙",
+}
+
 RTHON_VP_cmd = (
     "<b>⚡ أوامر التوقيت التلقائي والزخارف — 777 RTHON</b>\n"
     "<blockquote expandable>"
@@ -59,14 +73,75 @@ RTHON_VP_cmd = (
     "<b>🎨 تغيير خط صورة البروفايل الوقتي:</b>\n"
     "• <code>.وقتيه 1</code> حتى <code>.وقتيه 17</code>\n\n"
     "<b>🔢 تغيير زخرفة أرقام الاسم والبايو الوقتي:</b>\n"
-    "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n"
+    "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n\n"
+    "<b>✨ إضافات الثيمات والمعاينة وضبط الوقت:</b>\n"
+    "• <code>.ثيم الوقتي 1</code> حتى <code>6</code> | <code>.معاينة الوقتي</code> | <code>.معاينة الخطوط</code>\n"
+    "• <code>.خلفية الوقتي</code> (بالرد على صورة) | <code>.حذف خلفية الوقتي</code>\n"
+    "• <code>.ضبط الوقت</code> | <code>.فحص الوقت</code> | <code>.حالة الوقتي</code>\n"
     "</blockquote>\n"
     "👨‍💻 @QQCQQC | 📢 @Source_R777"
 )
 
 
+def _trigger_live_refresh(kind: str) -> None:
+    mod = sys.modules.get("rthon.plugins.الوقتي")
+    fn = getattr(mod, "trigger_instant_refresh", None) if mod is not None else None
+    if callable(fn):
+        try:
+            fn(kind)
+        except Exception:
+            pass
+
+
+def _render_fonts_gallery() -> bytes:
+    cols, rows = 3, 6
+    cell_w, cell_h = 340, 120
+    pad = 16
+    w = cols * cell_w + (cols + 1) * pad
+    h = rows * cell_h + (rows + 1) * pad + 60
+
+    img = Image.new("RGB", (w, h), (14, 18, 30))
+    draw = ImageDraw.Draw(img)
+
+    try:
+        f_head = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28)
+        f_lbl = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
+    except Exception:
+        f_head = f_lbl = ImageFont.load_default()
+
+    draw.text((pad, 16), "777 RTHON — Clock Fonts Preview (1 - 17)", fill=(255, 210, 90), font=f_head)
+
+    for idx in range(1, 18):
+        key = str(idx)
+        fp = FONT_STYLES[key]
+        r = (idx - 1) // cols
+        c = (idx - 1) % cols
+        x0 = pad + c * (cell_w + pad)
+        y0 = 64 + pad + r * (cell_h + pad)
+        x1, y1 = x0 + cell_w, y0 + cell_h
+
+        draw.rounded_rectangle((x0, y0, x1, y1), radius=16, fill=(24, 32, 52), outline=(0, 185, 235), width=2)
+        draw.text((x0 + 14, y0 + 10), f"#{key}", fill=(255, 210, 90), font=f_lbl)
+
+        try:
+            f_sample = ImageFont.truetype(fp, 48) if os.path.isfile(fp) else f_head
+        except Exception:
+            f_sample = f_head
+
+        sample = "12:30"
+        bb = draw.textbbox((0, 0), sample, font=f_sample)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        tx = x0 + (cell_w - tw) / 2 - bb[0]
+        ty = y0 + 24 + (cell_h - 24 - th) / 2 - bb[1]
+        draw.text((tx, ty), sample, fill=(255, 255, 255), font=f_sample)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92)
+    return buf.getvalue()
+
+
 @rthon_bot.rthon_cmd(
-    pattern=r"وقتيه(?:\s|$)([\s\S]*)",
+    pattern=r"وقتي[هة](?:\s|$)([\s\S]*)",
     command=("وقتيه", plugin_category),
     info={"header": "اختيار خط البروفايل الوقتي (1-17)", "usage": "{tr}وقتيه 1"},
 )
@@ -76,18 +151,22 @@ async def set_pic_font(event):
         return await edit_or_reply(
             event,
             "<b>🎨 اختر رقم خط البروفايل الوقتي من 1 إلى 17</b>\n"
-            "<blockquote>مثال: <code>.وقتيه 1</code> أو <code>.وقتيه 17</code></blockquote>",
+            "<blockquote>• مثال: <code>.وقتيه 1</code> أو <code>.وقتيه 17</code>\n"
+            "• لمشاهدة شكل كل الخطوط بصورة واحدة: <code>.معاينة الخطوط</code></blockquote>",
             parse_mode="html",
         )
     font_path = FONT_STYLES[choice]
+    if not os.path.isfile(font_path):
+        return await edit_delete(event, f"⚠️ ملف الخط رقم `{choice}` غير موجود على السيرفر: `{font_path}`")
     existed = gvarstatus("DEFAULT_PIC") is not None
     addgvar("DEFAULT_PIC", font_path)
+    _trigger_live_refresh("pic")
     action = "تغيير" if existed else "إضافة"
     await edit_or_reply(
         event,
         f"<b>✅ تم {action} خط البروفايل الوقتي ({choice}) بنجاح</b>\n"
         f"<blockquote>• الخط: <code>{font_path}</code>\n"
-        f"• أرسل <code>.البروفايل تلقائي</code> لتفعيله مباشرة بدون إعادة تشغيل.</blockquote>",
+        f"• تم التحديث الفوري تلقائياً (أرسل <code>.البروفايل تلقائي</code> أو <code>.معاينة الوقتي</code>).</blockquote>",
         parse_mode="html",
     )
 
@@ -108,6 +187,8 @@ async def set_digit_style(event):
         )
     style = DIGIT_STYLES[choice]
     addgvar("ZI_FN", style)
+    _trigger_live_refresh("name")
+    _trigger_live_refresh("bio")
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل زخرفة الأرقام رقم ({choice}) بنجاح</b>\n"
@@ -115,6 +196,52 @@ async def set_digit_style(event):
         f"• يعمل تلقائياً وفوراً مع <code>.الاسم تلقائي</code> و <code>.البايو تلقائي</code> بدون إعادة تشغيل.</blockquote>",
         parse_mode="html",
     )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"ثيم الوقتي(?:\s|$)([\s\S]*)",
+    command=("ثيم الوقتي", plugin_category),
+    info={"header": "اختيار ثيم تصميم صورة البروفايل الوقتي (1-6)", "usage": "{tr}ثيم الوقتي 2"},
+)
+async def set_pic_theme(event):
+    choice = (event.pattern_match.group(1) or "").strip()
+    if choice not in THEME_NAMES:
+        lines = "\n".join(f"• <code>.ثيم الوقتي {k}</code> ➪ {v}" for k, v in THEME_NAMES.items())
+        return await edit_or_reply(
+            event,
+            f"<b>🎨 ثيمات البروفايل الوقتي الفخمة (1 - 6)</b>\n<blockquote>{lines}</blockquote>",
+            parse_mode="html",
+        )
+    addgvar("AUTOPIC_THEME", choice)
+    _trigger_live_refresh("pic")
+    await edit_or_reply(
+        event,
+        f"<b>✅ تم تفعيل ثيم البروفايل الوقتي رقم ({choice}) بنجاح</b>\n"
+        f"<blockquote>• الثيم: <b>{THEME_NAMES[choice]}</b>\n"
+        f"• تم التحديث فوراً (للمعاينة السريعة أرسل: <code>.معاينة الوقتي</code>).</blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"معاينة الخطوط$",
+    command=("معاينة الخطوط", plugin_category),
+    info={"header": "إرسال صورة تعرض شكل جميع خطوط البروفايل الوقتي (1-17)"},
+)
+async def preview_fonts_cmd(event):
+    status = await edit_or_reply(event, "🎨 **جاري تجهيز لوحة معاينة الخطوط الـ 17...**")
+    try:
+        jpg_bytes = await asyncio.to_thread(_render_fonts_gallery)
+        bio = io.BytesIO(jpg_bytes)
+        bio.name = "fonts_preview_777.jpg"
+        await event.client.send_file(
+            event.chat_id,
+            bio,
+            caption="🎨 **معاينة جميع خطوط البروفايل الوقتي (1 - 17)**\nاختر رقم الخط بالأمر: `.وقتيه [الرقم]`",
+        )
+        await status.delete()
+    except Exception as exc:
+        await edit_delete(status, f"❌ تعذر إنشاء معاينة الخطوط: `{exc}`")
 
 
 @rthon_bot.rthon_cmd(
