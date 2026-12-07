@@ -1,5 +1,5 @@
 """
-777 RTHON — 4-Page Stylish Compact Blockquote Transparent Commands Menu (v6.0)
+777 RTHON — 4-Page Stylish Compact Blockquote Transparent Commands Menu (v6.1)
 Developer: @QQCQQC | Channel: @Source_R777
 """
 
@@ -77,7 +77,7 @@ MENU_PAGE_4 = (
     "<b>㉘</b> الأدوات الذكية ✨  |  <b>㉙</b> ترحيب المطور والترتيب 👑\n"
     "<b>㉚</b> المتزوجين والعشاق 💍  |  <b>㉛</b> الكبار فقط 🔞\n"
     "<b>㉜</b> تليغرام الخارق 2026 ⚡  |  <b>㉝</b> المال والبيزنس 📊\n"
-    "<b>㉞</b> ألعاب ومواقف نادرة ⚖️"
+    "<b>㉞</b> ألعاب ومواقف نادرة ⚖️  |  <b>㉟</b> إدارة الرسائل والميديا 🧰"
     "</blockquote>\n"
     + RIGHTS_BOX
 )
@@ -162,6 +162,10 @@ SECTIONS = {
         "ألعاب ومواقف تفاعلية نادرة ⚖️🎲",
         ".كشف الكذب [بالرد] • .محكمة الكروب [بالرد] • .سجن [بالرد] • .افراج [بالرد] • .عراف [بالرد] • .حجرة • .ورقة • .مقص • .مافيا سريع [أسماء بـ |] • .توقع مباراة [فريق1 | فريق2] • .قصف جبهة [بالرد] • .تقييم بروفايل [بالرد] • .منو الاقوى [بالرد أو اسم1 | اسم2] • .سؤال عميق",
     ),
+    35: (
+        "إدارة الرسائل والميديا 🧰",
+        ".تفاصيل الرسالة [بالرد] • .تفاعلات الرسالة [بالرد] • .المثبتة [عدد] • .احصاء الوسائط [عدد] • .تصدير المحادثة [عدد]",
+    ),
 }
 
 
@@ -207,7 +211,7 @@ def _buttons_page_4():
         [Button.inline("㉘ أدوات ذكية ✨", data="rsec_28"), Button.inline("㉙ الترتيب والمطور 👑", data="rsec_29")],
         [Button.inline("㉚ المتزوجين 💍", data="rsec_30"), Button.inline("㉛ الكبار فقط 🔞", data="rsec_31")],
         [Button.inline("㉜ تليغرام الخارق ⚡", data="rsec_32"), Button.inline("㉝ المال والبيزنس 📊", data="rsec_33")],
-        [Button.inline("㉞ ألعاب ومواقف نادرة ⚖️", data="rsec_34")],
+        [Button.inline("㉞ ألعاب ومواقف نادرة ⚖️", data="rsec_34"), Button.inline("㉟ إدارة الرسائل 🧰", data="rsec_35")],
         [Button.inline("⇐ السابق (3/4)", data="rpage_3"), Button.inline("🏠 الأولى (1/4)", data="rpage_1")],
     ]
 
@@ -245,7 +249,7 @@ async def rthon_inline_menus(event):
             f"<b>🌊 سورس 777 RTHON OMEGA</b>\n"
             f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
             f"• الوقت: <code>{tm}</code>\n"
-            f"• القوائم: <code>4 صفحات / 34 قسم متكامل</code>\n"
+            f"• القوائم: <code>4 صفحات / 35 قسم متكامل</code>\n"
             f"• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
             + RIGHTS_BOX
         )
@@ -327,5 +331,5 @@ async def cmd_text_menu(event):
 async def cmd_menu_number(event):
     num = int(event.pattern_match.group(1))
     if num not in SECTIONS:
-        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م34`.")
+        return await edit_or_reply(event, "❌ رقم القائمة غير موجود. القوائم المتاحة من `.م1` إلى `.م35`.")
     await edit_or_reply(event, _format_section(num), parse_mode="html")
