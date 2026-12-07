@@ -36,13 +36,40 @@ TG_BOT = Config.TG_BOT_USERNAME
 
 # ==================== القوائم الرئيسية (4 صفحات متناسقة وبسيطة) ====================
 
+# دليل الأقسام: يوضح وظيفة كل رقم فوق الأزرار قبل فتح القسم.
+PAGE_SECTIONS = {
+    1: [
+        "01 البحث والتحميل", "02 أوامر البوت", "03 التوقيت التلقائي",
+        "04 حماية الكروب", "05 إدارة المجموعة والتاك", "06 حماية الخاص والحساب",
+        "07 الميديا والصيغ", "08 أوامر الفارات", "09 الخدمات والترحيب",
+    ],
+    2: [
+        "10 الألعاب", "11 التسلية القديمة", "12 التحشيش", "13 الستوريات",
+        "14 الأفتارات", "15 الأدوات الاحترافية والسيرفر",
+        "16 التسلية الذكية والألعاب", "17 تفاعلات ورسوم بحر 777",
+        "18 أسعار وملاحظات وإضافات", "19 الذاتية التلقائية وإضافات بحر²",
+    ],
+    3: [
+        "20 أوامر السوبر", "21 التطوير الذكي", "22 الاحتراف والأمان",
+        "23 النخبة والذكاء", "24 الانتحال والترجمة", "25 الترفيه العراقي",
+        "26 المقالب والتفاعلات", "27 المقاييس وتحليل الشخصية",
+    ],
+    4: [
+        "28 الأدوات الذكية والزخرفة", "29 ترحيب المطور والترتيبات",
+        "30 المتزوجين والعشاق", "31 أوامر الكبار فقط",
+        "32 أدوات تليغرام الخارقة", "33 المال والبيزنس والأمان",
+        "34 ألعاب ومواقف تفاعلية", "35 إدارة الرسائل والميديا",
+    ],
+}
+
 def _menu_page(page: int, subtitle: str) -> str:
+    directory = "\n".join(f"<code>{_html_escape(item)}</code>" for item in PAGE_SECTIONS[page])
     return (
         "<b>777 RTHON</b>  <code>COMMAND CENTER</code>\n"
         "<blockquote>🟢 <b>ONLINE</b>     <i>PREMIUM GLASS INTERFACE</i></blockquote>\n"
-        f"<b>{subtitle}</b>\n"
-        f"<i>PAGE 0{page} / 04</i>\n"
-        "<i>اختر رقماً لعرض الأوامر واضغط على أي أمر لنسخه</i>"
+        f"<b>{subtitle}</b>  <code>0{page} / 04</code>\n"
+        f"<blockquote>{directory}</blockquote>\n"
+        "<blockquote><i>اختر رقم القسم لعرض أوامره، ثم اضغط على أي اقتباس لنسخ الأمر</i></blockquote>"
     )
 
 MENU_PAGE_1 = _menu_page(1, "القائمة الرئيسية")
@@ -174,11 +201,9 @@ def _html_escape(value: str) -> str:
 
 
 def _section_button(num: int):
-    # Telegram controls native button backgrounds; colored markers provide
-    # a consistent premium color system across Telegram clients.
-    palette = ("🔹", "🟣", "🟢", "🟠", "🔵", "🟡")
-    marker = palette[(num - 1) % len(palette)]
-    return Button.inline(f"{marker} {num:02d}", data=f"rsec_{num}")
+    # أزرار رقمية نظيفة بلا دوائر أو رموز لونية؛ ألوان خلفية الأزرار
+    # تتحكم بها واجهة تيليجرام ولا يدعمها Telethon كتنسيق مخصص.
+    return Button.inline(f"{num:02d}", data=f"rsec_{num}")
 
 
 def _three_column_rows(first: int, last: int):
