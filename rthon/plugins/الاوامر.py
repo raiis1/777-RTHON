@@ -1,5 +1,5 @@
 """
-777 RTHON — 4-Page Stylish Compact Blockquote Transparent Commands Menu (v6.1)
+777 RTHON — 4-Page Stylish Compact Blockquote Transparent Commands Menu (v6.2)
 Developer: @QQCQQC | Channel: @Source_R777
 """
 
@@ -10,6 +10,11 @@ import re
 import time
 
 from telethon import Button, events
+from telethon.errors import (
+    BotResponseTimeoutError,
+    ChatSendInlineForbiddenError,
+    MessageNotModifiedError,
+)
 from telethon.events import CallbackQuery
 
 from rthon import __version__, rthon_bot
@@ -21,10 +26,19 @@ from ..sql_helper.globals import gvarstatus
 RIGHTS_BOX = "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>"
 
 
+def _html_escape(value: str) -> str:
+    return (
+        str(value)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
 def _resolve_cmd_pic() -> str:
     custom = gvarstatus("CMD_PIC")
-    if custom:
-        return custom
+    if custom and str(custom).strip():
+        return str(custom).strip()
     for candidate in ("TRalls/media/commands_777.jpg", "TRallstests/media/commands_777.jpg"):
         if os.path.isfile(candidate):
             return candidate
@@ -36,7 +50,6 @@ TG_BOT = Config.TG_BOT_USERNAME
 
 # ==================== القوائم الرئيسية (4 صفحات متناسقة وبسيطة) ====================
 
-# دليل الأقسام: يوضح وظيفة كل رقم فوق الأزرار قبل فتح القسم.
 PAGE_SECTIONS = {
     1: [
         "01 البحث والتحميل", "02 أوامر البوت", "03 التوقيت التلقائي",
@@ -62,15 +75,17 @@ PAGE_SECTIONS = {
     ],
 }
 
+
 def _menu_page(page: int, subtitle: str) -> str:
     directory = "\n".join(f"<code>{_html_escape(item)}</code>" for item in PAGE_SECTIONS[page])
     return (
         "<b>777 RTHON</b>  <code>COMMAND CENTER</code>\n"
         "<blockquote>🟢 <b>ONLINE</b>     <i>PREMIUM GLASS INTERFACE</i></blockquote>\n"
-        f"<b>{subtitle}</b>  <code>0{page} / 04</code>\n"
+        f"<b>{_html_escape(subtitle)}</b>  <code>0{page} / 04</code>\n"
         f"<blockquote>{directory}</blockquote>\n"
         "<blockquote><i>اختر رقم القسم لعرض أوامره، ثم اضغط على أي اقتباس لنسخ الأمر</i></blockquote>"
     )
+
 
 MENU_PAGE_1 = _menu_page(1, "القائمة الرئيسية")
 MENU_PAGE_2 = _menu_page(2, "الأقسام الأساسية")
@@ -171,8 +186,6 @@ def _format_section(num: int) -> str:
         item = raw.strip()
         if not item:
             continue
-        # The command name is copyable; bracketed usage notes (e.g. [بالرد],
-        # [نص], [عدد]) are displayed as guidance and are never part of the copy.
         match = re.match(r"^(.*?)(\s*\[.*\])$", item)
         if match:
             command, note = match.group(1).strip(), match.group(2).strip()
@@ -192,17 +205,16 @@ def _format_section(num: int) -> str:
     )
 
 
-def _html_escape(value: str) -> str:
+def _build_text_menu() -> str:
+    lines = [f"<code>.م{k}</code> ➪ {_html_escape(v[0])}" for k, v in SECTIONS.items()]
     return (
-        value.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
+        "<b>777 RTHON  ·  COMMAND CENTER</b>\n"
+        "<blockquote>🟢 ONLINE</blockquote>\n"
+        "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"
     )
 
 
 def _section_button(num: int):
-    # أزرار رقمية نظيفة بلا دوائر أو رموز لونية؛ ألوان خلفية الأزرار
-    # تتحكم بها واجهة تيليجرام ولا يدعمها Telethon كتنسيق مخصص.
     return Button.inline(f"{num:02d}", data=f"rsec_{num}")
 
 
@@ -236,31 +248,60 @@ def _buttons_page_4():
 
 
 def _has_valid_pic(pic: str | None) -> bool:
-    return bool(pic and (pic.startswith("http") or os.path.isfile(pic)))
+    if not pic:
+        return False
+    clean = pic.lower().split("?")[0]
+    if not clean.endswith((".jpg", ".jpeg", ".png", ".webp")):
+        return False
+    return pic.startswith(("http://", "https://")) or os.path.isfile(pic)
+
+
+async def _build_inline_result(builder, pic: str | None, title: str, text: str, buttons):
+    if _has_valid_pic(pic):
+        try:
+            return await builder.photo(pic, text=text, buttons=buttons, parse_mode="html")
+        except Exception:
+            pass
+    return await builder.article(title=title, text=text, buttons=buttons, parse_mode="html")
+
+
+async def _send_inline_or_fallback(event, query: str, fallback_text: str):
+    tg_bot = (Config.TG_BOT_USERNAME or TG_BOT or "").strip()
+    if not tg_bot:
+        return await edit_or_reply(event, fallback_text, parse_mode="html")
+    try:
+        res = await event.client.inline_query(tg_bot, query)
+        if not res:
+            return await edit_or_reply(event, fallback_text, parse_mode="html")
+        await res[0].click(event.chat_id, reply_to=event.reply_to_msg_id)
+        await event.delete()
+    except (ChatSendInlineForbiddenError, BotResponseTimeoutError, IndexError):
+        await edit_or_reply(event, fallback_text, parse_mode="html")
+    except Exception:
+        await edit_or_reply(event, fallback_text, parse_mode="html")
 
 
 # ==================== Inline Handlers (.الاوامر / .777 / .سورس) ====================
 
-@rthon_bot.tgbot.on(events.InlineQuery)
+@rthon_bot.tgbot.on(events.InlineQuery(pattern=re.compile(r"^(الاوامر|Source_R777|TRalls|سورس)")))
 @check_owner
 async def rthon_inline_menus(event):
     query = (event.text or "").strip()
     builder = event.builder
     pic = _resolve_cmd_pic()
+
     if query.startswith("الاوامر"):
-        btns = _buttons_page_1()
-        if _has_valid_pic(pic) and pic.endswith((".jpg", ".png")):
-            res = builder.photo(pic, text=MENU_PAGE_1, buttons=btns, parse_mode="html")
-        else:
-            res = builder.article(title="777 RTHON — الأوامر", text=MENU_PAGE_1, buttons=btns, parse_mode="html")
+        res = await _build_inline_result(
+            builder, pic, "777 RTHON — الأوامر", MENU_PAGE_1, _buttons_page_1()
+        )
         await event.answer([res])
-    elif query.startswith("Source_R777") or query.startswith("TRalls"):
+    elif query.startswith(("Source_R777", "TRalls")):
         txt = "<b>🌊 قناة ومطور سورس 777 RTHON</b>\n" + RIGHTS_BOX
-        btns = [[Button.url("📢 قناة السورس @Source_R777", "https://t.me/Source_R777"), Button.url("👨‍💻 المطور @QQCQQC", "https://t.me/QQCQQC")]]
-        if _has_valid_pic(pic) and pic.endswith((".jpg", ".png")):
-            res = builder.photo(pic, text=txt, buttons=btns, parse_mode="html")
-        else:
-            res = builder.article(title="777 RTHON — @Source_R777", text=txt, buttons=btns, parse_mode="html")
+        btns = [[
+            Button.url("📢 قناة السورس @Source_R777", "https://t.me/Source_R777"),
+            Button.url("👨‍💻 المطور @QQCQQC", "https://t.me/QQCQQC"),
+        ]]
+        res = await _build_inline_result(builder, pic, "777 RTHON — @Source_R777", txt, btns)
         await event.answer([res])
     elif query.startswith("سورس"):
         tm = time.strftime("%I:%M %p")
@@ -272,11 +313,11 @@ async def rthon_inline_menus(event):
             f"• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
             + RIGHTS_BOX
         )
-        btns = [[Button.url("📢 @Source_R777", "https://t.me/Source_R777"), Button.url("👨‍💻 @QQCQQC", "https://t.me/QQCQQC")]]
-        if _has_valid_pic(pic) and pic.endswith((".jpg", ".png")):
-            res = builder.photo(pic, text=txt, buttons=btns, parse_mode="html")
-        else:
-            res = builder.article(title="777 RTHON Source", text=txt, buttons=btns, parse_mode="html")
+        btns = [[
+            Button.url("📢 @Source_R777", "https://t.me/Source_R777"),
+            Button.url("👨‍💻 @QQCQQC", "https://t.me/QQCQQC"),
+        ]]
+        res = await _build_inline_result(builder, pic, "777 RTHON Source", txt, btns)
         await event.answer([res])
 
 
@@ -284,20 +325,25 @@ async def rthon_inline_menus(event):
 @check_owner
 async def cb_pages(event):
     page = event.pattern_match.group(1).decode()
-    if page == "1":
-        await event.edit(MENU_PAGE_1, buttons=_buttons_page_1(), parse_mode="html")
-    elif page == "2":
-        await event.edit(MENU_PAGE_2, buttons=_buttons_page_2(), parse_mode="html")
-    elif page == "3":
-        await event.edit(MENU_PAGE_3, buttons=_buttons_page_3(), parse_mode="html")
-    else:
-        await event.edit(MENU_PAGE_4, buttons=_buttons_page_4(), parse_mode="html")
+    pages = {
+        "1": (MENU_PAGE_1, _buttons_page_1),
+        "2": (MENU_PAGE_2, _buttons_page_2),
+        "3": (MENU_PAGE_3, _buttons_page_3),
+        "4": (MENU_PAGE_4, _buttons_page_4),
+    }
+    text, btn_fn = pages[page]
+    try:
+        await event.edit(text, buttons=btn_fn(), parse_mode="html")
+    except MessageNotModifiedError:
+        await event.answer()
 
 
 @rthon_bot.tgbot.on(CallbackQuery(data=re.compile(rb"rsec_(\d+)$")))
 @check_owner
 async def cb_sections(event):
     num = int(event.pattern_match.group(1).decode())
+    if num not in SECTIONS:
+        return await event.answer("❌ القسم غير موجود", alert=True)
     if num <= 9:
         back = "rpage_1"
     elif num <= 19:
@@ -306,44 +352,46 @@ async def cb_sections(event):
         back = "rpage_3"
     else:
         back = "rpage_4"
-    await event.edit(_format_section(num), buttons=[[Button.inline("⬅️ رجـوع", data=back)]], parse_mode="html")
+    try:
+        await event.edit(
+            _format_section(num),
+            buttons=[[Button.inline("⬅️ رجـوع", data=back)]],
+            parse_mode="html",
+        )
+    except MessageNotModifiedError:
+        await event.answer()
 
 
-# ==================== Userbot Commands (.الاوامر / .الأوامر / .م1 .. .م34) ====================
+# ==================== Userbot Commands (.الاوامر / .الأوامر / .م1 .. .م35) ====================
 
 @rthon_bot.rthon_cmd(pattern="الاوامر(?: |$)(.*)")
 async def cmd_inline_menu(event):
-    tg_bot = Config.TG_BOT_USERNAME or TG_BOT
-    res = await event.client.inline_query(tg_bot, "الاوامر")
-    await res[0].click(event.chat_id)
-    await event.delete()
+    await _send_inline_or_fallback(event, "الاوامر", _build_text_menu())
 
 
 @rthon_bot.rthon_cmd(pattern="(Source_R777|رثون|777)$")
 async def cmd_channels(event):
-    tg_bot = Config.TG_BOT_USERNAME or TG_BOT
-    res = await event.client.inline_query(tg_bot, "Source_R777")
-    await res[0].click(event.chat_id)
-    await event.delete()
+    fallback = "<b>🌊 قناة ومطور سورس 777 RTHON</b>\n" + RIGHTS_BOX
+    await _send_inline_or_fallback(event, "Source_R777", fallback)
 
 
 @rthon_bot.rthon_cmd(pattern="سورس$")
 async def cmd_source(event):
-    tg_bot = Config.TG_BOT_USERNAME or TG_BOT
-    res = await event.client.inline_query(tg_bot, "سورس")
-    await res[0].click(event.chat_id)
-    await event.delete()
+    tm = time.strftime("%I:%M %p")
+    fallback = (
+        f"<b>🌊 سورس 777 RTHON OMEGA</b>\n"
+        f"<blockquote>• الإصدار: <code>v{__version__}</code>\n"
+        f"• الوقت: <code>{tm}</code>\n"
+        f"• القوائم: <code>4 صفحات / 35 قسم متكامل</code>\n"
+        f"• الحالة: آمن ومستقر 100% ✓</blockquote>\n"
+        + RIGHTS_BOX
+    )
+    await _send_inline_or_fallback(event, "سورس", fallback)
 
 
 @rthon_bot.rthon_cmd(pattern="الأوامر(?: |$)(.*)")
 async def cmd_text_menu(event):
-    lines = [f"<code>.م{k}</code> ➪ {v[0]}" for k, v in SECTIONS.items()]
-    txt = (
-        "<b>777 RTHON  ·  COMMAND CENTER</b>\n"
-        "<blockquote>🟢 ONLINE</blockquote>\n"
-        "<blockquote expandable>" + "\n".join(lines) + "</blockquote>"
-    )
-    await edit_or_reply(event, txt, parse_mode="html")
+    await edit_or_reply(event, _build_text_menu(), parse_mode="html")
 
 
 @rthon_bot.rthon_cmd(pattern=r"م(\d{1,2})(?: |$)(.*)")
