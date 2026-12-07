@@ -16,7 +16,7 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 from telethon import utils
 from telethon.errors import FloodWaitError
 from telethon.tl import functions
@@ -86,79 +86,183 @@ _TZ_ALIASES = {
     "ألمانيا": ("Europe/Berlin", "BERLIN", 1),
 }
 
+# 0 = بدون ثيم (الساعة صافية فقط) + 10 ثيمات فخمة احترافية
 CLOCK_THEMES = {
+    "0": {
+        "name": "بدون ثيم (الساعة صافية فقط)",
+        "plain": True,
+        "bg_top": (6, 6, 8),
+        "bg_bot": (6, 6, 8),
+        "glow": (0, 0, 0),
+        "outer_ring": (255, 255, 255),
+        "inner_ring": (200, 200, 200),
+        "tick": (120, 120, 120),
+        "title": (225, 225, 232),
+        "time": (255, 255, 255),
+        "sub": (195, 200, 210),
+        "date": (175, 180, 190),
+        "shadow": (0, 0, 0),
+    },
     "1": {
         "name": "سايبر أزرق وذهبي",
-        "bg_top": (10, 15, 32),
-        "bg_bot": (26, 44, 78),
-        "outer_ring": (0, 205, 255),
-        "inner_ring": (255, 205, 80),
-        "tick": (70, 165, 210),
-        "title": (255, 212, 95),
+        "bg_top": (7, 13, 30),
+        "bg_bot": (20, 38, 72),
+        "glow": (0, 165, 255),
+        "outer_ring": (0, 212, 255),
+        "inner_ring": (255, 208, 86),
+        "tick": (56, 155, 205),
+        "title": (255, 216, 104),
         "time": (255, 255, 255),
-        "sub": (115, 228, 255),
-        "date": (205, 218, 238),
+        "sub": (120, 232, 255),
+        "date": (202, 220, 242),
+        "shadow": (0, 0, 0),
     },
     "2": {
         "name": "ملكي أسود وذهبي",
-        "bg_top": (10, 10, 12),
-        "bg_bot": (34, 27, 14),
-        "outer_ring": (218, 175, 62),
-        "inner_ring": (255, 224, 130),
-        "tick": (165, 132, 48),
-        "title": (245, 206, 95),
-        "time": (255, 250, 235),
-        "sub": (230, 190, 90),
-        "date": (205, 195, 170),
+        "bg_top": (8, 8, 10),
+        "bg_bot": (32, 24, 11),
+        "glow": (212, 162, 46),
+        "outer_ring": (228, 184, 68),
+        "inner_ring": (255, 230, 145),
+        "tick": (158, 122, 42),
+        "title": (248, 212, 106),
+        "time": (255, 251, 238),
+        "sub": (236, 198, 96),
+        "date": (210, 196, 165),
+        "shadow": (0, 0, 0),
     },
     "3": {
-        "name": "بنفسجي كوني",
-        "bg_top": (18, 10, 36),
-        "bg_bot": (58, 20, 88),
-        "outer_ring": (235, 95, 225),
-        "inner_ring": (130, 180, 255),
-        "tick": (175, 105, 220),
-        "title": (255, 165, 240),
+        "name": "بنفسجي نيون مجرّي",
+        "bg_top": (15, 7, 34),
+        "bg_bot": (54, 16, 86),
+        "glow": (196, 62, 245),
+        "outer_ring": (236, 98, 240),
+        "inner_ring": (136, 190, 255),
+        "tick": (162, 96, 218),
+        "title": (255, 174, 246),
         "time": (255, 255, 255),
-        "sub": (165, 210, 255),
-        "date": (225, 205, 245),
+        "sub": (172, 216, 255),
+        "date": (226, 206, 248),
+        "shadow": (0, 0, 0),
     },
     "4": {
         "name": "زمردي فاخر",
-        "bg_top": (8, 24, 20),
-        "bg_bot": (18, 62, 48),
-        "outer_ring": (45, 225, 160),
-        "inner_ring": (238, 198, 88),
-        "tick": (60, 175, 130),
-        "title": (245, 210, 105),
-        "time": (248, 255, 250),
-        "sub": (115, 245, 195),
-        "date": (198, 232, 218),
+        "bg_top": (6, 22, 18),
+        "bg_bot": (14, 58, 44),
+        "glow": (28, 205, 142),
+        "outer_ring": (46, 232, 166),
+        "inner_ring": (242, 202, 92),
+        "tick": (52, 168, 124),
+        "title": (248, 214, 110),
+        "time": (248, 255, 252),
+        "sub": (122, 248, 198),
+        "date": (198, 234, 220),
+        "shadow": (0, 0, 0),
     },
     "5": {
-        "name": "أحمر ناري",
-        "bg_top": (26, 8, 12),
-        "bg_bot": (72, 16, 22),
-        "outer_ring": (255, 82, 65),
-        "inner_ring": (255, 195, 85),
-        "tick": (190, 75, 65),
-        "title": (255, 195, 100),
+        "name": "أحمر قرمزي ناري",
+        "bg_top": (22, 6, 10),
+        "bg_bot": (68, 12, 20),
+        "glow": (238, 48, 52),
+        "outer_ring": (255, 86, 72),
+        "inner_ring": (255, 200, 92),
+        "tick": (182, 66, 60),
+        "title": (255, 202, 110),
         "time": (255, 250, 248),
-        "sub": (255, 145, 125),
-        "date": (235, 200, 198),
+        "sub": (255, 152, 134),
+        "date": (238, 204, 200),
+        "shadow": (0, 0, 0),
     },
     "6": {
-        "name": "منتصف الليل الفضي",
-        "bg_top": (14, 18, 26),
-        "bg_bot": (36, 44, 58),
-        "outer_ring": (205, 220, 238),
-        "inner_ring": (125, 148, 178),
-        "tick": (130, 148, 172),
-        "title": (220, 232, 248),
+        "name": "تيتانيوم فضي فاخر",
+        "bg_top": (12, 16, 24),
+        "bg_bot": (34, 42, 56),
+        "glow": (145, 175, 215),
+        "outer_ring": (212, 226, 244),
+        "inner_ring": (132, 156, 188),
+        "tick": (126, 146, 172),
+        "title": (226, 236, 250),
         "time": (255, 255, 255),
-        "sub": (175, 198, 225),
-        "date": (195, 208, 225),
+        "sub": (182, 204, 230),
+        "date": (198, 212, 228),
+        "shadow": (0, 0, 0),
     },
+    "7": {
+        "name": "وردي روز قولد أنيق",
+        "bg_top": (26, 14, 22),
+        "bg_bot": (64, 30, 46),
+        "glow": (244, 138, 168),
+        "outer_ring": (248, 168, 188),
+        "inner_ring": (252, 212, 178),
+        "tick": (186, 114, 138),
+        "title": (255, 218, 198),
+        "time": (255, 248, 250),
+        "sub": (252, 186, 204),
+        "date": (238, 208, 218),
+        "shadow": (0, 0, 0),
+    },
+    "8": {
+        "name": "أوشن فيروزي نيون",
+        "bg_top": (5, 20, 28),
+        "bg_bot": (10, 56, 72),
+        "glow": (0, 215, 215),
+        "outer_ring": (42, 242, 234),
+        "inner_ring": (150, 245, 255),
+        "tick": (44, 168, 178),
+        "title": (156, 248, 245),
+        "time": (248, 255, 255),
+        "sub": (108, 238, 235),
+        "date": (192, 232, 236),
+        "shadow": (0, 0, 0),
+    },
+    "9": {
+        "name": "كاربون رياضي برتقالي",
+        "bg_top": (12, 12, 14),
+        "bg_bot": (32, 24, 18),
+        "glow": (255, 122, 24),
+        "outer_ring": (255, 138, 36),
+        "inner_ring": (255, 214, 118),
+        "tick": (166, 94, 38),
+        "title": (255, 186, 96),
+        "time": (255, 252, 246),
+        "sub": (255, 162, 82),
+        "date": (218, 204, 190),
+        "shadow": (0, 0, 0),
+    },
+    "10": {
+        "name": "لؤلؤي أبيض ملكي",
+        "bg_top": (245, 243, 238),
+        "bg_bot": (218, 214, 204),
+        "glow": (205, 170, 82),
+        "outer_ring": (176, 138, 46),
+        "inner_ring": (68, 72, 82),
+        "tick": (146, 136, 118),
+        "title": (156, 116, 28),
+        "time": (22, 26, 36),
+        "sub": (118, 92, 34),
+        "date": (84, 88, 98),
+        "shadow": (255, 255, 255),
+        "light": True,
+    },
+}
+
+TIME_COLORS = {
+    "تلقائي": None,
+    "ابيض": (255, 255, 255),
+    "أبيض": (255, 255, 255),
+    "ذهبي": (255, 212, 92),
+    "سماوي": (88, 224, 255),
+    "وردي": (255, 148, 198),
+    "اخضر": (82, 242, 166),
+    "أخضر": (82, 242, 166),
+    "احمر": (255, 86, 86),
+    "أحمر": (255, 86, 86),
+    "اصفر": (255, 234, 92),
+    "أصفر": (255, 234, 92),
+    "بنفسجي": (214, 146, 255),
+    "برتقالي": (255, 152, 62),
+    "اسود": (18, 18, 22),
+    "أسود": (18, 18, 22),
 }
 
 _AR_FORMS = {
@@ -272,7 +376,7 @@ def _sync_network_utc_offset(force: bool = False) -> float:
         "https://api.telegram.org/",
     ):
         try:
-            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "777-RTHON/7.0"})
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "777-RTHON/8.0"})
             t0 = time.time()
             with urllib.request.urlopen(req, timeout=5) as resp:
                 t1 = time.time()
@@ -371,6 +475,26 @@ def _stylize_digits(text: str) -> str:
     return text
 
 
+def _get_effective_theme_id(now_dt: datetime | None = None) -> str:
+    if _is_enabled("AUTOPIC_AUTO_THEME"):
+        dt = now_dt or _baghdad_now()
+        return str((dt.hour % 10) + 1)
+    tid = (gvarstatus("AUTOPIC_THEME") or "1").strip()
+    if tid in ("بدون", "صافي", "off", "none"):
+        return "0"
+    return tid if tid in CLOCK_THEMES else "1"
+
+
+def _get_effective_title(title_text: str | None = None) -> str:
+    raw = gvarstatus("AUTOPIC_TITLE") if title_text is None else title_text
+    if raw is None:
+        return ""
+    s = str(raw).strip()
+    if s in ("", "__NONE__", "بدون", "none", "off"):
+        return ""
+    return s[:22]
+
+
 def _load_font(size: int, clean_only: bool = False, arabic: bool = False) -> ImageFont.ImageFont:
     arabic_candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -443,106 +567,293 @@ def _download_bg_if_needed() -> str | None:
     return None
 
 
-def _render_clock_avatar(title_text: str, now_dt: datetime | None = None) -> bytes:
+def _draw_centered_text(draw, img_w: int, text: str, y_pos: float, font, fill, shadow_fill=(0, 0, 0), shadow_offset: int = 4, rtl: bool = False):
+    kw = {"direction": "rtl"} if (rtl and features.check("raqm")) else {}
+    try:
+        bb = draw.textbbox((0, 0), text, font=font, **kw)
+    except Exception:
+        kw = {}
+        bb = draw.textbbox((0, 0), text, font=font)
+    tw, th_px = bb[2] - bb[0], bb[3] - bb[1]
+    x = (img_w - tw) / 2.0 - bb[0]
+    y = y_pos - th_px / 2.0 - bb[1]
+    if shadow_offset > 0 and shadow_fill is not None:
+        # Clean soft multi-directional shadow so text pops sharply on any photo or dark/light theme
+        for dx, dy in ((shadow_offset, shadow_offset), (-2, 2), (2, -2), (0, shadow_offset)):
+            draw.text((x + dx, y + dy), text, font=font, fill=shadow_fill, **kw)
+    draw.text((x, y), text, font=font, fill=fill, **kw)
+
+
+def _render_clock_avatar(
+    title_text: str | None = None,
+    now_dt: datetime | None = None,
+    override_theme: str | None = None,
+    ignore_bg: bool = False,
+) -> bytes:
+    """
+    Renders a razor-sharp 640x640 clock avatar using 2x supersampling (1280x1280 -> 640x640).
+    - Zero city/BAGHDAD clutter.
+    - Supports theme '0' (بدون ثيم: pure clean clock without glass box, rings, or borders).
+    - Supports 10 luxury radial-glow watch themes ('1'..'10').
+    - Supports optional custom name, toggleable date, digit color, clock position & size.
+    """
     now = now_dt or _baghdad_now()
     mode = (gvarstatus("CLOCK_MODE") or "12").strip()
     time_str = now.strftime("%H:%M") if mode == "24" else now.strftime("%I:%M")
-    ampm_str = "24H" if mode == "24" else now.strftime("%p")
-    date_str = now.strftime("%Y - %m - %d")
-    _, tz_label = _resolve_tz()
-    theme_id = (gvarstatus("AUTOPIC_THEME") or "1").strip()
-    th = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])
+    ampm_str = "" if mode == "24" else now.strftime("%p")
+    date_str = now.strftime("%Y • %m • %d")
 
-    bg_path = _download_bg_if_needed()
+    theme_id = override_theme if override_theme in CLOCK_THEMES else _get_effective_theme_id(now)
+    th = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])
+    is_plain = bool(th.get("plain"))
+
+    clean_title = _get_effective_title(title_text)
+    is_ar_title = _has_arabic(clean_title)
+    display_title = _shape_arabic_rtl(clean_title) if is_ar_title else clean_title
+
+    show_date_raw = gvarstatus("AUTOPIC_SHOW_DATE")
+    # Default: date OFF in plain mode (pure clock), ON in themed mode unless disabled
+    if show_date_raw is None:
+        show_date = not is_plain
+    else:
+        show_date = str(show_date_raw).strip().lower() in ("true", "1", "yes", "on")
+
+    color_name = (gvarstatus("AUTOPIC_COLOR") or "تلقائي").strip()
+    custom_time_color = TIME_COLORS.get(color_name)
+    time_fill = custom_time_color if custom_time_color is not None else th["time"]
+    shadow_fill = (240, 240, 240) if (time_fill == (18, 18, 22)) else th.get("shadow", (0, 0, 0))
+
+    pos_mode = (gvarstatus("AUTOPIC_POS") or "وسط").strip()
+    size_mode = (gvarstatus("AUTOPIC_SIZE") or "وسط").strip()
+    size_mult = {"صغير": 0.80, "وسط": 1.0, "كبير": 1.18}.get(size_mode, 1.0)
+
+    # Render at 2x resolution (1280x1280) for razor-sharp anti-aliased rings and text
+    S = 1280
+    bg_path = None if ignore_bg else _download_bg_if_needed()
+
     if bg_path and os.path.isfile(bg_path):
         try:
             base = Image.open(bg_path).convert("RGBA")
             w, h = base.size
             side = min(w, h)
             left, top = (w - side) // 2, (h - side) // 2
-            base = base.crop((left, top, left + side, top + side)).resize((640, 640), Image.Resampling.LANCZOS)
+            base = base.crop((left, top, left + side, top + side)).resize((S, S), Image.Resampling.LANCZOS)
 
-            overlay = Image.new("RGBA", (640, 640), (0, 0, 0, 0))
-            od = ImageDraw.Draw(overlay)
-            od.rounded_rectangle((70, 215, 570, 445), radius=42, fill=(8, 12, 22, 160), outline=(*th["outer_ring"], 210), width=4)
-            composed = Image.alpha_composite(base, overlay).convert("RGB")
-            draw = ImageDraw.Draw(composed)
+            if pos_mode == "فوق":
+                cy_main = 340
+            elif pos_mode == "تحت":
+                cy_main = 940
+            else:
+                cy_main = 640
 
-            f_big = _load_font(122, clean_only=False)
-            f_small = _load_font(30, clean_only=True)
-            bb = draw.textbbox((0, 0), time_str, font=f_big)
-            tw, th_px = bb[2] - bb[0], bb[3] - bb[1]
-            tx, ty = (640 - tw) / 2 - bb[0], 305 - th_px / 2 - bb[1]
-            draw.text((tx + 3, ty + 3), time_str, font=f_big, fill=(0, 0, 0))
-            draw.text((tx, ty), time_str, font=f_big, fill=(255, 255, 255))
+            if is_plain:
+                # وضع بدون ثيم على صورتك: الساعة فقط صافية بدون أي صندوق أو إطار أو دوائر
+                composed = base.convert("RGB")
+                draw = ImageDraw.Draw(composed)
+                f_big = _load_font(int(265 * size_mult), clean_only=False)
+                f_med = _load_font(74, clean_only=True, arabic=is_ar_title)
+                f_small = _load_font(54, clean_only=True)
 
-            sub_txt = f"{ampm_str}  •  {tz_label}"
-            sb = draw.textbbox((0, 0), sub_txt, font=f_small)
-            stw = sb[2] - sb[0]
-            draw.text(((640 - stw) / 2, 392), sub_txt, font=f_small, fill=th["sub"])
+                _draw_centered_text(draw, S, time_str, cy_main, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+                if display_title:
+                    _draw_centered_text(draw, S, display_title, cy_main - int(190 * size_mult), f_med, time_fill, shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+                if show_date:
+                    _draw_centered_text(draw, S, date_str, cy_main + int(175 * size_mult), f_small, time_fill, shadow_fill=shadow_fill, shadow_offset=3)
+            else:
+                # وضع ثيم فوق صورتك: كبسولة زجاجية أنيقة بلون الثيم بدون كلمة بغداد
+                overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+                od = ImageDraw.Draw(overlay)
+                box_h = 440 if (display_title or show_date) else 340
+                y0 = max(60, int(cy_main - box_h / 2))
+                y1 = min(S - 60, int(cy_main + box_h / 2))
+                is_light = bool(th.get("light"))
+                glass_fill = (248, 246, 240, 185) if is_light else (8, 12, 22, 165)
+                od.rounded_rectangle((130, y0, S - 130, y1), radius=80, fill=glass_fill, outline=(*th["outer_ring"], 230), width=8)
+                composed = Image.alpha_composite(base, overlay).convert("RGB")
+                draw = ImageDraw.Draw(composed)
 
+                f_big = _load_font(int(238 * size_mult), clean_only=False)
+                f_med = _load_font(68, clean_only=True, arabic=is_ar_title)
+                f_small = _load_font(52, clean_only=True)
+
+                center_y = (y0 + y1) / 2.0
+                if display_title and show_date:
+                    _draw_centered_text(draw, S, display_title, y0 + 82, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
+                    _draw_centered_text(draw, S, time_str, center_y + 4, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                    _draw_centered_text(draw, S, date_str, y1 - 68, f_small, th["sub"], shadow_fill=None, shadow_offset=0)
+                elif display_title:
+                    _draw_centered_text(draw, S, display_title, y0 + 92, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
+                    _draw_centered_text(draw, S, time_str, center_y + 46, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                elif show_date:
+                    _draw_centered_text(draw, S, time_str, center_y - 36, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                    _draw_centered_text(draw, S, date_str, y1 - 76, f_small, th["sub"], shadow_fill=None, shadow_offset=0)
+                else:
+                    _draw_centered_text(draw, S, time_str, center_y, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+
+            final_img = composed.resize((640, 640), Image.Resampling.LANCZOS)
             buf = io.BytesIO()
-            composed.save(buf, format="JPEG", quality=93)
+            final_img.save(buf, format="JPEG", quality=94)
             return buf.getvalue()
         except Exception as exc:
             LOGS.warning("فشل الرسم على الخلفية المخصصة: %s", exc)
 
-    size = 640
-    img = Image.new("RGB", (size, size), th["bg_top"])
+    # ---- التصاميم المدمجة (بدون ثيم أو أحد الثيمات الـ 10 الفخمة) ----
+    if is_plain:
+        img = Image.new("RGB", (S, S), th["bg_top"])
+        draw = ImageDraw.Draw(img)
+        f_big = _load_font(int(290 * size_mult), clean_only=False)
+        f_med = _load_font(78, clean_only=True, arabic=is_ar_title)
+        f_small = _load_font(56, clean_only=True)
+
+        if display_title and show_date:
+            _draw_centered_text(draw, S, display_title, 390, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
+            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, date_str, 880, f_small, th["date"], shadow_fill=None, shadow_offset=0)
+        elif display_title:
+            _draw_centered_text(draw, S, display_title, 440, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
+            _draw_centered_text(draw, S, time_str, 690, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+        elif show_date:
+            _draw_centered_text(draw, S, time_str, 590, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, date_str, 840, f_small, th["date"], shadow_fill=None, shadow_offset=0)
+        else:
+            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+
+        final_img = img.resize((640, 640), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        final_img.save(buf, format="JPEG", quality=94)
+        return buf.getvalue()
+
+    # Luxury Theme Canvas (Smooth vertical gradient + ambient radial glow + crisp watch bezel)
+    img = Image.new("RGBA", (S, S), (*th["bg_top"], 255))
     draw = ImageDraw.Draw(img)
     t_r, t_g, t_b = th["bg_top"]
     b_r, b_g, b_b = th["bg_bot"]
-    for y in range(size):
-        ratio = y / float(size)
+    for y in range(S):
+        ratio = y / float(S)
         r = int(t_r + (b_r - t_r) * ratio)
         g = int(t_g + (b_g - t_g) * ratio)
         b = int(t_b + (b_b - t_b) * ratio)
-        draw.line([(0, y), (size, y)], fill=(r, g, b))
+        draw.line([(0, y), (S, y)], fill=(r, g, b, 255))
 
-    cx, cy = size // 2, size // 2
+    # Soft ambient radial glow behind center dial
+    glow_layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow_layer)
+    gr, gg, gb = th["glow"]
+    glow_alpha = 52 if th.get("light") else 92
+    gd.ellipse((230, 230, S - 230, S - 230), fill=(gr, gg, gb, glow_alpha))
+    glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(radius=140))
+    img = Image.alpha_composite(img, glow_layer)
+
+    # Subtle glowing outer ring halo
+    ring_glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    rgd = ImageDraw.Draw(ring_glow)
+    rgd.ellipse((54, 54, S - 54, S - 54), outline=(*th["outer_ring"], 130), width=18)
+    ring_glow = ring_glow.filter(ImageFilter.GaussianBlur(radius=18))
+    img = Image.alpha_composite(img, ring_glow)
+
+    img_rgb = img.convert("RGB")
+    draw = ImageDraw.Draw(img_rgb)
+    cx, cy = S // 2, S // 2
+
+    # Precision watch bezel 60 ticks (12 bold hour markers + 48 fine minute ticks)
     for idx in range(60):
         ang = math.radians(idx * 6 - 90)
+        is_cardinal = (idx % 15 == 0)
         is_major = (idx % 5 == 0)
-        r_out = 282
-        r_in = 264 if is_major else 273
+        r_out = 556
+        r_in = 502 if is_cardinal else (518 if is_major else 538)
+        w_tick = 10 if is_cardinal else (7 if is_major else 3)
+        col = th["outer_ring"] if is_cardinal else (th["inner_ring"] if is_major else th["tick"])
         draw.line(
             [(cx + r_in * math.cos(ang), cy + r_in * math.sin(ang)), (cx + r_out * math.cos(ang), cy + r_out * math.sin(ang))],
-            fill=th["inner_ring"] if is_major else th["tick"],
-            width=4 if is_major else 2,
+            fill=col,
+            width=w_tick,
         )
 
-    draw.ellipse((24, 24, size - 24, size - 24), outline=th["outer_ring"], width=6)
-    draw.ellipse((42, 42, size - 42, size - 42), outline=th["inner_ring"], width=2)
+    # Crisp double concentric watch rings
+    draw.ellipse((46, 46, S - 46, S - 46), outline=th["outer_ring"], width=10)
+    draw.ellipse((78, 78, S - 78, S - 78), outline=th["inner_ring"], width=3)
 
-    clean_title = title_text.strip()[:22] or "777 RTHON"
-    is_ar_title = _has_arabic(clean_title)
-    display_title = _shape_arabic_rtl(clean_title) if is_ar_title else clean_title
+    # Clean minimal typography (NO "BAGHDAD" city text!)
+    f_big = _load_font(int(262 * size_mult), clean_only=False)
+    f_med = _load_font(80, clean_only=True, arabic=is_ar_title)
+    f_ampm = _load_font(56, clean_only=True)
+    f_date = _load_font(52, clean_only=True)
 
-    f_big = _load_font(124, clean_only=False)
-    f_med = _load_font(42, clean_only=True, arabic=is_ar_title)
-    f_small = _load_font(31, clean_only=True)
+    # Decorative minimal divider bar color
+    div_col = th["inner_ring"]
 
-    def _center(text: str, y_pos: int, font, fill, shadow: bool = True, rtl: bool = False):
-        kw = {"direction": "rtl"} if (rtl and features.check("raqm")) else {}
-        try:
-            bb = draw.textbbox((0, 0), text, font=font, **kw)
-        except Exception:
-            kw = {}
-            bb = draw.textbbox((0, 0), text, font=font)
-        tw, th_px = bb[2] - bb[0], bb[3] - bb[1]
-        x = (size - tw) / 2 - bb[0]
-        y = y_pos - th_px / 2 - bb[1]
-        if shadow:
-            draw.text((x + 3, y + 3), text, font=font, fill=(0, 0, 0), **kw)
-        draw.text((x, y), text, font=font, fill=fill, **kw)
+    if display_title and show_date:
+        _draw_centered_text(draw, S, display_title, 365, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+        draw.rounded_rectangle((cx - 110, 442, cx + 110, 448), radius=3, fill=div_col)
+        _draw_centered_text(draw, S, time_str, 635, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        if ampm_str:
+            _draw_centered_text(draw, S, ampm_str, 835, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, date_str, 930, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+        else:
+            _draw_centered_text(draw, S, date_str, 875, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+    elif display_title:
+        _draw_centered_text(draw, S, display_title, 415, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+        draw.rounded_rectangle((cx - 110, 492, cx + 110, 498), radius=3, fill=div_col)
+        _draw_centered_text(draw, S, time_str, 685, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        if ampm_str:
+            _draw_centered_text(draw, S, ampm_str, 885, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+    elif show_date:
+        _draw_centered_text(draw, S, time_str, 585, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        if ampm_str:
+            _draw_centered_text(draw, S, ampm_str, 790, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            draw.rounded_rectangle((cx - 95, 845, cx + 95, 851), radius=3, fill=div_col)
+            _draw_centered_text(draw, S, date_str, 912, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+        else:
+            draw.rounded_rectangle((cx - 95, 780, cx + 95, 786), radius=3, fill=div_col)
+            _draw_centered_text(draw, S, date_str, 852, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+    else:
+        # ساعة فقط نظيفة تماماً بالمنتصف
+        _draw_centered_text(draw, S, time_str, 615 if ampm_str else 640, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        if ampm_str:
+            _draw_centered_text(draw, S, ampm_str, 830, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
 
-    _center(display_title, 172, f_med, th["title"], shadow=True, rtl=is_ar_title)
-    _center(time_str, 312, f_big, th["time"], shadow=True)
-    _center(f"{ampm_str}  •  {tz_label}", 422, f_small, th["sub"], shadow=False)
-    _center(date_str, 488, f_small, th["date"], shadow=False)
+    final_img = img_rgb.resize((640, 640), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    final_img.save(buf, format="JPEG", quality=94)
+    return buf.getvalue()
+
+
+def _render_themes_gallery() -> bytes:
+    """Renders a high-res visual gallery showing all 11 themes (0 = بدون ثيم + 1..10 luxury themes)."""
+    cols, rows = 4, 3
+    tile = 260
+    pad = 22
+    head_h = 84
+    w = cols * tile + (cols + 1) * pad
+    h = head_h + rows * (tile + 36) + (rows + 1) * pad
+
+    canvas = Image.new("RGB", (w, h), (10, 14, 24))
+    draw = ImageDraw.Draw(canvas)
+    f_head = _load_font(34, clean_only=True)
+    f_lbl = _load_font(22, clean_only=True)
+
+    draw.text((pad, 24), "777 RTHON — Clock Themes Preview (0 - 10)", fill=(255, 212, 95), font=f_head)
+
+    sample_dt = _baghdad_now()
+    for idx in range(0, 11):
+        tid = str(idx)
+        r = idx // cols
+        c = idx % cols
+        x0 = pad + c * (tile + pad)
+        y0 = head_h + pad + r * (tile + 36 + pad)
+
+        jpg = _render_clock_avatar(title_text="", now_dt=sample_dt, override_theme=tid, ignore_bg=True)
+        thumb = Image.open(io.BytesIO(jpg)).resize((tile, tile), Image.Resampling.LANCZOS)
+        canvas.paste(thumb, (x0, y0))
+        border_col = (180, 180, 180) if tid == "0" else CLOCK_THEMES[tid]["outer_ring"]
+        draw.rectangle((x0, y0, x0 + tile, y0 + tile), outline=border_col, width=3)
+
+        tag = "#0  NO THEME" if tid == "0" else f"#{tid}"
+        draw.text((x0 + 8, y0 + tile + 6), tag, fill=(255, 216, 108), font=f_lbl)
 
     buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=93)
+    canvas.save(buf, format="JPEG", quality=92)
     return buf.getvalue()
 
 
@@ -592,14 +903,13 @@ async def digitalpicloop():
     await asyncio.to_thread(_sync_network_utc_offset)
     last_minute_key = ""
     while _is_enabled("digitalpic"):
-        title = gvarstatus("AUTOPIC_TITLE") or "777 RTHON"
         try:
             await asyncio.to_thread(_sync_network_utc_offset)
             forced = _FORCE_FLAGS.pop("pic", False)
             now_dt = _baghdad_now(lead_seconds=0 if forced else 4)
             minute_key = now_dt.strftime("%Y-%m-%d %H:%M")
             if forced or minute_key != last_minute_key:
-                jpg_bytes = await asyncio.to_thread(_render_clock_avatar, title, now_dt)
+                jpg_bytes = await asyncio.to_thread(_render_clock_avatar, None, now_dt)
                 bio = io.BytesIO(jpg_bytes)
                 bio.name = "avatar_777.jpg"
                 uploaded = await rthon_bot.upload_file(bio)
@@ -699,28 +1009,27 @@ def _stop_task(name: str):
 @rthon_bot.rthon_cmd(
     pattern=rf"{PAUTO}(?:\s+([\s\S]+))?$",
     command=("البروفايل تلقائي", plugin_category),
-    info={"header": "تفعيل البروفايل التلقائي (ساعة بغداد المضبوطة)", "usage": "{tr}البروفايل تلقائي [عنوان اختياري]"},
+    info={"header": "تفعيل البروفايل التلقائي (ساعة دقيقة + ثيمات أو بدون ثيم)", "usage": "{tr}البروفايل تلقائي [اسم اختياري]"},
 )
 async def start_autopic_cmd(event):
     await asyncio.to_thread(_sync_network_utc_offset, True)
     custom_title = (event.pattern_match.group(1) or "").strip()
-    if custom_title:
+    if custom_title in ("بدون", "بدون اسم", "off", "none"):
+        addgvar("AUTOPIC_TITLE", "__NONE__")
+    elif custom_title:
         addgvar("AUTOPIC_TITLE", custom_title)
-    elif not gvarstatus("AUTOPIC_TITLE"):
-        addgvar("AUTOPIC_TITLE", "777 RTHON")
     addgvar("digitalpic", "true")
     _start_task("pic", digitalpicloop)
-    title = gvarstatus("AUTOPIC_TITLE") or "777 RTHON"
+    title = _get_effective_title() or "بدون اسم (الساعة فقط)"
     now_dt = _baghdad_now()
-    _, tz_label = _resolve_tz()
-    theme_id = (gvarstatus("AUTOPIC_THEME") or "1").strip()
+    theme_id = _get_effective_theme_id(now_dt)
     theme_name = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])["name"]
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل البروفايل التلقائي بنجاح</b>\n"
-        f"<blockquote>• العنوان: <code>{html.escape(title)}</code>\n"
+        f"<blockquote>• الاسم على الصورة: <code>{html.escape(title)}</code>\n"
         f"• الثيم: <code>{theme_name}</code> (رقم {theme_id})\n"
-        f"• الوقت الدقيق الآن ({tz_label}): <code>{_format_hm(now_dt, True)}</code>\n"
+        f"• الوقت الدقيق الآن: <code>{_format_hm(now_dt, True)}</code>\n"
         f"• التحديث: متزامن كل {_get_change_time()} ثانية على رأس الدقيقة\n"
         f"• للإيقاف: <code>.ايقاف البروفايل تلقائي</code></blockquote>",
         parse_mode="html",
@@ -730,7 +1039,7 @@ async def start_autopic_cmd(event):
 @rthon_bot.rthon_cmd(
     pattern=rf"{NAUTO}(?:\s+([\s\S]+))?$",
     command=("الاسم تلقائي", plugin_category),
-    info={"header": "تفعيل الاسم التلقائي بتوقيت بغداد المضبوط", "usage": "{tr}الاسم تلقائي [اسم اختياري]"},
+    info={"header": "تفعيل الاسم التلقائي بوقت الإنترنت الدقيق", "usage": "{tr}الاسم تلقائي [اسم اختياري]"},
 )
 async def start_autoname_cmd(event):
     await asyncio.to_thread(_sync_network_utc_offset, True)
@@ -750,13 +1059,12 @@ async def start_autoname_cmd(event):
     _start_task("name", autoname_loop)
     base = gvarstatus("AUTONAME_BASE") or "777"
     now_dt = _baghdad_now()
-    _, tz_label = _resolve_tz()
     hm = _stylize_digits(_format_hm(now_dt, False))
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل الاسم التلقائي بنجاح</b>\n"
         f"<blockquote>• الاسم الأساسي: <code>{html.escape(base)}</code>\n"
-        f"• التوقيت الآن ({tz_label}): <code>{hm}</code>\n"
+        f"• التوقيت الآن: <code>{hm}</code>\n"
         f"• للإيقاف وإرجاع اسمك: <code>.ايقاف الاسم تلقائي</code></blockquote>",
         parse_mode="html",
     )
@@ -765,7 +1073,7 @@ async def start_autoname_cmd(event):
 @rthon_bot.rthon_cmd(
     pattern=rf"{BAUTO}(?:\s+([\s\S]+))?$",
     command=("البايو تلقائي", plugin_category),
-    info={"header": "تفعيل البايو التلقائي بتوقيت بغداد المضبوط", "usage": "{tr}البايو تلقائي [نص اختياري]"},
+    info={"header": "تفعيل البايو التلقائي بوقت الإنترنت الدقيق", "usage": "{tr}البايو تلقائي [نص اختياري]"},
 )
 async def start_autobio_cmd(event):
     await asyncio.to_thread(_sync_network_utc_offset, True)
@@ -783,13 +1091,12 @@ async def start_autobio_cmd(event):
     _start_task("bio", autobio_loop)
     base = gvarstatus("AUTOBIO_BASE") or gvarstatus("ORIG_BIO") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
     now_dt = _baghdad_now()
-    _, tz_label = _resolve_tz()
     hm = _stylize_digits(_format_hm(now_dt, True))
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل البايو التلقائي بنجاح</b>\n"
         f"<blockquote>• النص: <code>{html.escape(base)}</code>\n"
-        f"• التوقيت الآن ({tz_label}): <code>{hm}</code>\n"
+        f"• التوقيت الآن: <code>{hm}</code>\n"
         f"• للإيقاف وإرجاع بايوك الأصلي: <code>.ايقاف البايو تلقائي</code></blockquote>",
         parse_mode="html",
     )
@@ -803,13 +1110,11 @@ async def start_autobio_cmd(event):
 async def preview_autopic_cmd(event):
     await asyncio.to_thread(_sync_network_utc_offset)
     status = await edit_or_reply(event, "🎨 **جاري تجهيز معاينة صورة البروفايل الوقتي...**")
-    title = gvarstatus("AUTOPIC_TITLE") or "777 RTHON"
     now_dt = _baghdad_now()
-    _, tz_label = _resolve_tz()
-    theme_id = (gvarstatus("AUTOPIC_THEME") or "1").strip()
+    theme_id = _get_effective_theme_id(now_dt)
     theme_name = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])["name"]
     try:
-        jpg_bytes = await asyncio.to_thread(_render_clock_avatar, title, now_dt)
+        jpg_bytes = await asyncio.to_thread(_render_clock_avatar, None, now_dt)
         bio = io.BytesIO(jpg_bytes)
         bio.name = "preview_clock_777.jpg"
         await event.client.send_file(
@@ -817,13 +1122,34 @@ async def preview_autopic_cmd(event):
             bio,
             caption=(
                 f"🎨 **معاينة البروفايل الوقتي — 777 RTHON**\n"
-                f"• الثيم: `{theme_name}` (`{theme_id}`) | التوقيت ({tz_label}): `{_format_hm(now_dt, True)}`\n"
+                f"• الثيم: `{theme_name}` (`{theme_id}`) | الوقت: `{_format_hm(now_dt, True)}`\n"
                 f"• للتشغيل: `.البروفايل تلقائي`"
             ),
         )
         await status.delete()
     except Exception as exc:
         await edit_delete(status, f"❌ تعذر إنشاء المعاينة: `{exc}`")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"معاينة الثيمات$",
+    command=("معاينة الثيمات", plugin_category),
+    info={"header": "إرسال لوحة معاينة لجميع ثيمات البروفايل الوقتي (0 - 10)"},
+)
+async def preview_themes_cmd(event):
+    status = await edit_or_reply(event, "🎨 **جاري تصميم لوحة معاينة جميع الثيمات (0 - 10)...**")
+    try:
+        jpg_bytes = await asyncio.to_thread(_render_themes_gallery)
+        bio = io.BytesIO(jpg_bytes)
+        bio.name = "themes_preview_777.jpg"
+        await event.client.send_file(
+            event.chat_id,
+            bio,
+            caption="🎨 **معاينة جميع ثيمات البروفايل الوقتي (`0` بدون ثيم حتى `10`)**\n• للاختيار: `.ثيم الوقتي [الرقم]`",
+        )
+        await status.delete()
+    except Exception as exc:
+        await edit_delete(status, f"❌ تعذر إنشاء لوحة الثيمات: `{exc}`")
 
 
 @rthon_bot.rthon_cmd(
@@ -846,10 +1172,44 @@ async def set_local_bg_cmd(event):
         await edit_or_reply(
             status,
             "✅ **تم تعيين الصورة كخلفية للبروفايل الوقتي بنجاح!**\n"
-            "• للمعاينة: `.معاينة الوقتي` | للرجوع للتصميم المدمج: `.حذف خلفية الوقتي`",
+            "• لعرض الساعة صافية فوق الصورة بدون إطار: `.ثيم الوقتي 0`\n"
+            "• لتغيير مكان الساعة: `.موقع الوقت تحت` | للمعاينة: `.معاينة الوقتي`",
         )
     except Exception as exc:
         await edit_delete(status, f"❌ تعذر حفظ الصورة: `{exc}`")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"خلفية حسابي$",
+    command=("خلفية حسابي", plugin_category),
+    info={"header": "سحب صورة حسابك الحالية تلقائياً كخلفية للبروفايل الوقتي"},
+)
+async def set_my_pfp_bg_cmd(event):
+    status = await edit_or_reply(event, "🖼️ **جاري سحب صورة حسابك الأصلية وتعيينها كخلفية للساعة...**")
+    try:
+        photos = await event.client.get_profile_photos("me", limit=5)
+        if not photos:
+            return await edit_delete(status, "❌ لا توجد صورة بروفايل في حسابك حالياً.")
+        saved_clock_id = gvarstatus("LAST_AUTOPIC_ID")
+        chosen = None
+        for ph in photos:
+            if saved_clock_id and str(getattr(ph, "id", "")) == str(saved_clock_id):
+                continue
+            chosen = ph
+            break
+        chosen = chosen or photos[0]
+        os.makedirs(os.path.dirname(custom_bg_path), exist_ok=True)
+        await event.client.download_media(chosen, file=custom_bg_path)
+        addgvar("AUTOPIC_LOCAL_BG", "1")
+        trigger_instant_refresh("pic")
+        await edit_or_reply(
+            status,
+            "✅ **تم سحب صورة حسابك وتعيينها كخلفية للبروفايل الوقتي بنجاح!**\n"
+            "• لعرض الوقت فقط بدون صندوق أو إطار: `.ثيم الوقتي 0`\n"
+            "• للمعاينة: `.معاينة الوقتي`",
+        )
+    except Exception as exc:
+        await edit_delete(status, f"❌ تعذر سحب صورة حسابك: `{exc}`")
 
 
 @rthon_bot.rthon_cmd(
@@ -869,6 +1229,137 @@ async def clear_local_bg_cmd(event):
                 pass
     trigger_instant_refresh("pic")
     await edit_or_reply(event, "✅ **تم حذف الخلفية المخصصة والعودة إلى التصاميم المدمجة الفخمة.**")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:اسم الوقتي|حذف اسم الوقتي)(?:\s+([\s\S]+))?$",
+    command=("اسم الوقتي", plugin_category),
+    info={"header": "تعيين أو إخفاء الاسم الظاهر فوق الساعة في البروفايل الوقتي"},
+)
+async def set_clock_title_cmd(event):
+    raw_cmd = (event.raw_text or "").strip()
+    arg = (event.pattern_match.group(1) or "").strip()
+    if "حذف اسم الوقتي" in raw_cmd or arg in ("بدون", "بدون اسم", "اخفاء", "إخفاء", "حذف", "off", "none"):
+        addgvar("AUTOPIC_TITLE", "__NONE__")
+        trigger_instant_refresh("pic")
+        return await edit_or_reply(event, "✅ **تم إخفاء الاسم من صورة البروفايل — ستظهر الساعة فقط بشكل نظيف!**")
+    if not arg:
+        cur = _get_effective_title() or "مخفي (الساعة فقط)"
+        return await edit_or_reply(
+            event,
+            f"<b>🏷️ الاسم المعروض على البروفايل الوقتي</b>\n"
+            f"<blockquote>• الحالي: <code>{html.escape(cur)}</code>\n"
+            f"• للتعيين: <code>.اسم الوقتي علي</code>\n"
+            f"• للإخفاء (الساعة فقط): <code>.اسم الوقتي بدون</code></blockquote>",
+            parse_mode="html",
+        )
+    addgvar("AUTOPIC_TITLE", arg[:22])
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, f"✅ **تم تحديث الاسم على صورة البروفايل الوقتي إلى:** `{arg[:22]}`")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"تاريخ الوقتي(?:\s+(\S+))?$",
+    command=("تاريخ الوقتي", plugin_category),
+    info={"header": "إظهار أو إخفاء التاريخ أسفل الساعة في البروفايل الوقتي"},
+)
+async def toggle_clock_date_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "اظهار", "إظهار", "on", "1"):
+        new_val = "1"
+    elif arg in ("ايقاف", "إيقاف", "اخفاء", "إخفاء", "off", "0", "بدون"):
+        new_val = "0"
+    else:
+        cur = gvarstatus("AUTOPIC_SHOW_DATE")
+        new_val = "0" if (cur in ("1", "true", "on")) else "1"
+    addgvar("AUTOPIC_SHOW_DATE", new_val)
+    trigger_instant_refresh("pic")
+    state_txt = "إظهار التاريخ ✅" if new_val == "1" else "إخفاء التاريخ (الساعة فقط) ⛔"
+    await edit_or_reply(event, f"📅 **تم تحديث تاريخ البروفايل الوقتي:** `{state_txt}`")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"لون الوقت(?:\s+(\S+))?$",
+    command=("لون الوقت", plugin_category),
+    info={"header": "تغيير لون أرقام الساعة في البروفايل الوقتي"},
+)
+async def set_clock_color_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if not arg or arg not in TIME_COLORS:
+        avail = " • ".join(f"<code>{k}</code>" for k in ("تلقائي", "ابيض", "ذهبي", "سماوي", "وردي", "اخضر", "احمر", "اصفر", "بنفسجي", "برتقالي", "اسود"))
+        return await edit_or_reply(
+            event,
+            f"<b>🎨 ألوان أرقام الساعة المتاحة</b>\n<blockquote>{avail}\n\n• مثال: <code>.لون الوقت ذهبي</code> أو <code>.لون الوقت تلقائي</code></blockquote>",
+            parse_mode="html",
+        )
+    if arg == "تلقائي":
+        delgvar("AUTOPIC_COLOR")
+    else:
+        addgvar("AUTOPIC_COLOR", arg)
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, f"🎨 **تم تغيير لون أرقام البروفايل الوقتي إلى:** `{arg}` ✅")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"موقع الوقت(?:\s+(\S+))?$",
+    command=("موقع الوقت", plugin_category),
+    info={"header": "تحديد مكان الساعة فوق صورتك (فوق / وسط / تحت)"},
+)
+async def set_clock_pos_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    mapping = {"فوق": "فوق", "اعلى": "فوق", "أعلى": "فوق", "وسط": "وسط", "منتصف": "وسط", "تحت": "تحت", "اسفل": "تحت", "أسفل": "تحت"}
+    if arg not in mapping:
+        return await edit_or_reply(
+            event,
+            "<b>📍 موقع الساعة على الخلفية المخصصة</b>\n"
+            "<blockquote>• <code>.موقع الوقت فوق</code>\n• <code>.موقع الوقت وسط</code>\n• <code>.موقع الوقت تحت</code></blockquote>",
+            parse_mode="html",
+        )
+    chosen = mapping[arg]
+    addgvar("AUTOPIC_POS", chosen)
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, f"📍 **تم ضبط موقع الساعة على الخلفية:** `{chosen}` ✅")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"حجم الوقت(?:\s+(\S+))?$",
+    command=("حجم الوقت", plugin_category),
+    info={"header": "تغيير حجم خط الساعة في البروفايل الوقتي (صغير / وسط / كبير)"},
+)
+async def set_clock_size_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg not in ("صغير", "وسط", "كبير"):
+        return await edit_or_reply(
+            event,
+            "<b>🔠 حجم أرقام الساعة</b>\n<blockquote>• <code>.حجم الوقت صغير</code>\n• <code>.حجم الوقت وسط</code>\n• <code>.حجم الوقت كبير</code></blockquote>",
+            parse_mode="html",
+        )
+    addgvar("AUTOPIC_SIZE", arg)
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, f"🔠 **تم ضبط حجم أرقام الساعة إلى:** `{arg}` ✅")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"ثيم تلقائي(?:\s+(\S+))?$",
+    command=("ثيم تلقائي", plugin_category),
+    info={"header": "تبديل تلقائي بين الثيمات الفخمة (1-10) كل ساعة"},
+)
+async def toggle_auto_theme_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "on", "1"):
+        val = "true"
+    elif arg in ("ايقاف", "إيقاف", "تعطيل", "off", "0"):
+        val = "false"
+    else:
+        val = "false" if _is_enabled("AUTOPIC_AUTO_THEME") else "true"
+    if val == "true":
+        addgvar("AUTOPIC_AUTO_THEME", "true")
+        msg = "🌈 **تم تفعيل تبديل الثيم التلقائي كل ساعة (بين الثيمات 1 إلى 10)!**"
+    else:
+        delgvar("AUTOPIC_AUTO_THEME")
+        msg = "⛔ **تم إيقاف تبديل الثيم التلقائي والعودة للثيم الثابت المختار.**"
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, msg)
 
 
 @rthon_bot.rthon_cmd(
@@ -962,10 +1453,15 @@ async def check_clock_cmd(event):
     real_dt = _baghdad_now()
     mode = gvarstatus("CLOCK_MODE") or "12"
     man_min = gvarstatus("CLOCK_MANUAL_OFFSET_MIN") or "0"
-    theme_id = (gvarstatus("AUTOPIC_THEME") or "1").strip()
+    theme_id = _get_effective_theme_id(real_dt)
     theme_name = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])["name"]
     sync_src = str(_NET_CLOCK_STATE.get("source") or "النظام")
     interval = _get_change_time()
+    title_s = _get_effective_title() or "بدون اسم"
+    color_s = gvarstatus("AUTOPIC_COLOR") or "تلقائي"
+    pos_s = gvarstatus("AUTOPIC_POS") or "وسط"
+    size_s = gvarstatus("AUTOPIC_SIZE") or "وسط"
+    auto_th = "✅" if _is_enabled("AUTOPIC_AUTO_THEME") else "⛔"
     await edit_or_reply(
         event,
         "<b>🕒 فحص دقة ومزامنة الأوامر الوقتية</b>\n"
@@ -974,8 +1470,9 @@ async def check_clock_cmd(event):
         f"• مصدر المزامنة: <code>{sync_src}</code> | فرق السيرفر: <code>{offset:+.1f}ث</code>\n"
         f"• ساعة نظام اللينكس: <code>{sys_dt.strftime('%I:%M:%S %p')}</code> | فرق يدوي: <code>{man_min}د</code>\n"
         f"• ✅ <b>الوقت الفعلي المعروض:</b> <code>{_format_hm(real_dt, True)}</code> ({real_dt.strftime('%S')}ث)\n"
-        f"• الثيم: <code>{theme_name}</code> | التحديث: كل <code>{interval}ث</code>\n"
-        f"• البروفايل: {'✅' if _is_enabled('digitalpic') else '⛔'} | الاسم: {'✅' if _is_enabled('autoname') else '⛔'} | البايو: {'✅' if _is_enabled('autobio') else '⛔'}"
+        f"• الثيم: <code>{theme_name}</code> (<code>{theme_id}</code>) | تلقائي: {auto_th}\n"
+        f"• الاسم: <code>{html.escape(title_s)}</code> | اللون: <code>{color_s}</code> | الموقع: <code>{pos_s}</code> | الحجم: <code>{size_s}</code>\n"
+        f"• البروفايل: {'✅' if _is_enabled('digitalpic') else '⛔'} | الاسم الوقتي: {'✅' if _is_enabled('autoname') else '⛔'} | البايو: {'✅' if _is_enabled('autobio') else '⛔'} | كل <code>{interval}ث</code>"
         "</blockquote>\n"
         "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",

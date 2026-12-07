@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from rthon import rthon_bot
 from ..core.managers import edit_delete, edit_or_reply
-from ..sql_helper.globals import addgvar, gvarstatus
+from ..sql_helper.globals import addgvar, delgvar, gvarstatus
 
 plugin_category = "الادوات"
 
@@ -55,28 +55,36 @@ DIGIT_STYLES = {
 }
 
 THEME_NAMES = {
+    "0": "بدون ثيم (الساعة صافية فقط) 🖤",
     "1": "سايبر أزرق وذهبي 💎",
     "2": "ملكي أسود وذهبي 👑",
-    "3": "بنفسجي كوني 🔮",
+    "3": "بنفسجي نيون مجرّي 🔮",
     "4": "زمردي فاخر 🌿",
-    "5": "أحمر ناري 🔥",
-    "6": "منتصف الليل الفضي 🌙",
+    "5": "أحمر قرمزي ناري 🔥",
+    "6": "تيتانيوم فضي فاخر 🌙",
+    "7": "وردي روز قولد أنيق 🌸",
+    "8": "أوشن فيروزي نيون 🌊",
+    "9": "كاربون رياضي برتقالي 🏎️",
+    "10": "لؤلؤي أبيض ملكي 🤍",
 }
 
 RTHON_VP_cmd = (
     "<b>⚡ أوامر التوقيت التلقائي والزخارف — 777 RTHON</b>\n"
     "<blockquote expandable>"
     "<b>🕒 تشغيل وإيقاف التلقائي:</b>\n"
-    "• <code>.الاسم تلقائي [اسم]</code> | <code>.ايقاف الاسم تلقائي</code>\n"
-    "• <code>.البايو تلقائي [نص]</code> | <code>.ايقاف البايو تلقائي</code>\n"
-    "• <code>.البروفايل تلقائي [عنوان]</code> | <code>.ايقاف البروفايل تلقائي</code>\n\n"
+    "• <code>.الاسم تلقائي</code> + اسم | <code>.ايقاف الاسم تلقائي</code>\n"
+    "• <code>.البايو تلقائي</code> + نص | <code>.ايقاف البايو تلقائي</code>\n"
+    "• <code>.البروفايل تلقائي</code> + اسم | <code>.ايقاف البروفايل تلقائي</code>\n\n"
     "<b>🎨 تغيير خط صورة البروفايل الوقتي:</b>\n"
-    "• <code>.وقتيه 1</code> حتى <code>.وقتيه 17</code>\n\n"
+    "• <code>.وقتيه 1</code> حتى <code>.وقتيه 17</code> | <code>.معاينة الخطوط</code>\n\n"
     "<b>🔢 تغيير زخرفة أرقام الاسم والبايو الوقتي:</b>\n"
     "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n\n"
-    "<b>✨ إضافات الثيمات والمعاينة وضبط الوقت:</b>\n"
-    "• <code>.ثيم الوقتي 1</code> حتى <code>6</code> | <code>.معاينة الوقتي</code> | <code>.معاينة الخطوط</code>\n"
-    "• <code>.خلفية الوقتي</code> (بالرد على صورة) | <code>.حذف خلفية الوقتي</code>\n"
+    "<b>✨ الثيمات والوضع الصافي (بدون ثيم) والتخصيص:</b>\n"
+    "• <code>.ثيم الوقتي 0</code> (بدون ثيم) أو <code>1</code> حتى <code>10</code> | <code>.معاينة الثيمات</code>\n"
+    "• <code>.ثيم تلقائي</code> | <code>.معاينة الوقتي</code>\n"
+    "• <code>.اسم الوقتي</code> + اسم/بدون | <code>.تاريخ الوقتي</code>\n"
+    "• <code>.لون الوقت</code> + لون | <code>.موقع الوقت</code> + فوق/وسط/تحت | <code>.حجم الوقت</code> + صغير/وسط/كبير\n"
+    "• <code>.خلفية الوقتي</code> (بالرد) | <code>.خلفية حسابي</code> | <code>.حذف خلفية الوقتي</code>\n"
     "• <code>.ضبط الوقت</code> | <code>.فحص الوقت</code> | <code>.حالة الوقتي</code>\n"
     "</blockquote>\n"
     "👨‍💻 @QQCQQC | 📢 @Source_R777"
@@ -201,24 +209,34 @@ async def set_digit_style(event):
 @rthon_bot.rthon_cmd(
     pattern=r"ثيم الوقتي(?:\s|$)([\s\S]*)",
     command=("ثيم الوقتي", plugin_category),
-    info={"header": "اختيار ثيم تصميم صورة البروفايل الوقتي (1-6)", "usage": "{tr}ثيم الوقتي 2"},
+    info={"header": "اختيار ثيم البروفايل الوقتي (0 بدون ثيم، أو 1-10)", "usage": "{tr}ثيم الوقتي 0"},
 )
 async def set_pic_theme(event):
     choice = (event.pattern_match.group(1) or "").strip()
+    if choice in ("بدون", "بدون ثيم", "صافي", "off", "none"):
+        choice = "0"
     if choice not in THEME_NAMES:
         lines = "\n".join(f"• <code>.ثيم الوقتي {k}</code> ➪ {v}" for k, v in THEME_NAMES.items())
         return await edit_or_reply(
             event,
-            f"<b>🎨 ثيمات البروفايل الوقتي الفخمة (1 - 6)</b>\n<blockquote>{lines}</blockquote>",
+            f"<b>🎨 ثيمات البروفايل الوقتي الفخمة (0 - 10)</b>\n"
+            f"<blockquote>{lines}\n\n"
+            f"• لمعاينة جميع الثيمات بصورة واحدة: <code>.معاينة الثيمات</code></blockquote>",
             parse_mode="html",
         )
+    delgvar("AUTOPIC_AUTO_THEME")
     addgvar("AUTOPIC_THEME", choice)
     _trigger_live_refresh("pic")
+    extra_hint = (
+        "\n• يمكنك أيضاً وضع صورتك بـ <code>.خلفية حسابي</code> أو <code>.خلفية الوقتي</code> لتظهر الساعة صافية فوقها!"
+        if choice == "0"
+        else ""
+    )
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل ثيم البروفايل الوقتي رقم ({choice}) بنجاح</b>\n"
         f"<blockquote>• الثيم: <b>{THEME_NAMES[choice]}</b>\n"
-        f"• تم التحديث فوراً (للمعاينة السريعة أرسل: <code>.معاينة الوقتي</code>).</blockquote>",
+        f"• تم التحديث فوراً (للمعاينة السريعة أرسل: <code>.معاينة الوقتي</code>).{extra_hint}</blockquote>",
         parse_mode="html",
     )
 
