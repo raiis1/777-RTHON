@@ -1,4 +1,4 @@
-# animation code for zed edit by @Source_R777
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 from collections import deque
@@ -194,24 +194,10 @@ async def _(event):
         await event.edit(animation_chars[i % 32])
 
 
-Fun2_cmd = (
-"**╮•❐ اوامـر تسليـه متحـركه ممطـروقـه 2 ⦂ **\n\n"
-"  •  `.افكر`\n"
-"  •  `.متت`\n"
-"  •  `.ضايج`\n"
-"  •  `.ساعه`\n"
-"  •  `.مح`\n"
-"  •  `.قلب`\n"
-"  •  `.جيم`\n"
-"  •  `.الارض`\n"
-"  •  `.قمر`\n"
-"  •  `.اقمار`\n"
-"  •  `.قمور`\n\n"
-  
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه2")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun2_cmd)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه2〕 أوامر التسلية والمشاعر (2)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.افكر</code> — أنيميشن تفكير عميق\n<code>.متت</code> — أنيميشن متت من الضحك\n<code>.ضايج</code> — أنيميشن ضوجة وملل\n<code>.ساعه</code> — ساعة إيموجي تدور\n<code>.مح</code> — أنيميشن بوسة مح\n<code>.قلب</code> — قلب ينبض بألوان متحركة\n<code>.جيم</code> — أنيميشن تمرين رياضي\n<code>.الارض</code> — كرة أرضية تدور\n<code>.قمر</code> — أطوار القمر المتحركة\n<code>.اقمار</code> — مجموعة أقمار متحركة\n<code>.قمور</code> — دوران القمر السريع</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه2$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

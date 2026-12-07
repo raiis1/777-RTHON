@@ -1,6 +1,7 @@
-# animation3 for zed edit by: @Source_R777
+from telethon import errors
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
-# edit by: @Source_R777 for zed
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 import os
@@ -83,13 +84,9 @@ async def _(event):
 async def _(message):
     if message.fwd_from:
         return
-    try:
-        obj = message.pattern_match.group(1)
-        if len(obj) != 3:
-            raise IndexError
-        inp = " ".join(obj)
-    except IndexError:
-        inp = "🥞 🎂 🍫"
+    raw_obj = (message.pattern_match.group(1) or "").strip()
+    parts = raw_obj.split() if " " in raw_obj else list(raw_obj)
+    inp = " ".join(parts[:3]) if len(parts) >= 3 else "🥞 🎂 🍫"
     event = await edit_or_reply(message, "تفريغ..")
     u, t, g, o, s, n = inp.split(), "🗑", "<(^_^ <)", "(> ^_^)>", "⠀ ", "\n"
     h = [(u[0], u[1], u[2]), (u[0], u[1], ""), (u[0], "", "")]
@@ -195,7 +192,7 @@ async def _(event):
         await event.edit(animation_chars[i % 35])
 
 
-@rthon_bot.rthon_cmd(pattern=r"طائره$")
+@rthon_bot.rthon_cmd(pattern=r"(?:طائره_متحركه|تحليق_طائره)$")
 async def _(event):
     if event.fwd_from:
         return
@@ -276,7 +273,7 @@ async def _(event):
         await event.edit(animation_chars[i % 19])
 
 
-@rthon_bot.rthon_cmd(pattern=r"النضام الشمسي$")
+@rthon_bot.rthon_cmd(pattern=r"(?:النظام|النضام) الشمسي$")
 async def _(event):
     if event.fwd_from:
         return
@@ -298,24 +295,10 @@ async def _(event):
         await event.edit(animation_chars[i % 8])
 
 
-Fun3_cmd = (
-"**Commands in animation1 are **"
-"  •  `.نجمه`"
-"  •  `.مكعبات`"
-"  •  `.مطر`"
-"  •  `.deploy`"
-"  •  `.تفريغ`"
-"  •  `.فليم`"
-"  •  `.احبك`"
-"  •  `.طائره`"
-"  •  `.شرطه`"
-"  •  `.jio`"
-"  •  `.النظام الشمسي`"
-  
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه3")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun3_cmd)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه3〕 أوامر التسلية والفضاء (3)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.نجمه</code> — نجوم وفراشات متلألئة\n<code>.مكعبات</code> — مكعبات ملونة متحركة\n<code>.مطر</code> — أنيميشن تساقط المطر\n<code>.deploy</code> — مقلب تنصيب سيرفر وهمي\n<code>.تفريغ</code> + 3 رموز — رمي 3 إيموجيات بسلة المهملات\n<code>.فليم</code> — عد تنازلي سينمائي\n<code>.احبك</code> — أنيميشن كلمة أحبك متحركة\n<code>.طائره_متحركه</code> — طائرة تحلق وتنفجر\n<code>.شرطه</code> — أنيميشن أضواء الشرطة\n<code>.jio</code> — أنيميشن تقوية الشبكة\n<code>.النظام الشمسي</code> — حركة الشمس والأرض والقمر</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه3$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

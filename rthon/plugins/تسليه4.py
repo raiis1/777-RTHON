@@ -1,4 +1,4 @@
-# animation4 for zed by: @Source_R777
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 import os
@@ -14,16 +14,20 @@ plugin_category = "الترفيه"
 
 from . import ALIVE_NAME, deEmojify
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "zed"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "777"
 
 
 @rthon_bot.rthon_cmd(pattern="قاتل( (.*)|$)")
 async def _(event):
     if event.fwd_from:
         return
-    name = event.pattern_match.group(1)
+    name = (event.pattern_match.group(1) or "").strip()
+    if not name and event.is_reply:
+        rep = await event.get_reply_message()
+        snd = await rep.get_sender() if rep else None
+        name = (getattr(snd, "first_name", None) or "الهدف").strip()
     if not name:
-        name = "die"
+        name = "الهدف"
     animation_interval = 0.7
     animation_ttl = range(8)
     event = await edit_or_reply(event, f"**Ready Commando **__{DEFAULTUSER}....")
@@ -418,24 +422,10 @@ async def _(event):
     await asyncio.sleep(6)
 
 
-Fun4_cmd = (
-"**Commands in animation1 are **"
-"  •  `.قاتل <text>`"
-"  •  `.عين`"
-"  •  `.افكرر`"
-"  •  `.افعى`"
-"  •  `.رجل`"
-"  •  `.mc`"
-"  •  `.فايروس`"
-"  •  `.ريبي`"
-"  •  `.نيكول`"
-"  •  `.موسيقى`"
-"  •  `.squ`"
-  
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه4")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun4_cmd)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه4〕 أوامر التسلية والأكشن (4)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.قاتل</code> + نص/بالرد — أنيميشن كوماندو إطلاق نار\n<code>.عين</code> — أنيميشن عين تتحرك\n<code>.افكرر</code> — أنيميشن تفكير طويل\n<code>.افعى</code> — أنيميشن أفعى تزحف\n<code>.رجل</code> — أنيميشن رجل يمشي\n<code>.mc</code> — أنيميشن MC متحرك\n<code>.فايروس</code> — مقلب إصابة بفايروس\n<code>.ريبي</code> — أنيميشن ريبي متحرك\n<code>.نيكول</code> — أنيميشن نيكول\n<code>.موسيقى</code> — أنيميشن نغمات موسيقية\n<code>.squ</code> — شريط تحميل مربع</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه4$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

@@ -29,7 +29,7 @@ plugin_category = "الادوات"
 
 thumb_image_path = os.path.join(Config.TMP_DOWNLOAD_DIRECTORY, "thumb_image.jpg")
 FF_MPEG_DOWN_LOAD_MEDIA_PATH = os.path.join(
-    Config.TMP_DOWNLOAD_DIRECTORY, "zedrthon.media.ffmpeg"
+    Config.TMP_DOWNLOAD_DIRECTORY, "rthon777.media.ffmpeg"
 )
 FINISHED_PROGRESS_STR = Config.FINISHED_PROGRESS_STR
 UN_FINISHED_PROGRESS_STR = Config.UNFINISHED_PROGRESS_STR
@@ -159,7 +159,7 @@ async def ffmpeg_compress(event):
     start = datetime.now()
     if not crf:
         crf = "23"
-    dlpath = os.path.join(Config.TMP_DOWNLOAD_DIRECTORY, "zed.media.ffmpeg")
+    dlpath = os.path.join(Config.TMP_DOWNLOAD_DIRECTORY, "777.media.ffmpeg")
     if not reply_message or not reply_message.media:
         if os.path.exists(FF_MPEG_DOWN_LOAD_MEDIA_PATH):
             media = (await fileinfo(FF_MPEG_DOWN_LOAD_MEDIA_PATH))["type"]

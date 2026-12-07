@@ -91,7 +91,7 @@ async def psu(event):
 )
 async def cpu(event):
     "shows cpu information"
-    cmd = "zed /proc/cpuinfo | grep 'model name'"
+    cmd = "cat /proc/cpuinfo | grep 'model name'"
     o = (await _rthonutils.runcmd(cmd))[0]
     await edit_or_reply(
         event, f"**[RTHON](tg://need_update_for_some_feature/) CPU Model:**\n{o}"

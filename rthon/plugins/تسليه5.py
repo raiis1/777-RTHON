@@ -14,10 +14,10 @@ plugin_category = "الترفيه"
 
 from . import ALIVE_NAME, deEmojify
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "zed"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "777"
 
 
-@rthon_bot.rthon_cmd(pattern=f"تتحميل$")
+@rthon_bot.rthon_cmd(pattern=r"(?:تتحميل|تحميل_متحرك)$")
 async def _(event):
     if event.fwd_from:
         return
@@ -69,7 +69,7 @@ async def _(event):
         await event.edit(animation_chars[i % 4])
 
 
-@rthon_bot.rthon_cmd(pattern=f"قلب$")
+@rthon_bot.rthon_cmd(pattern=r"قلب_اسود$")
 async def _(event):
     if event.fwd_from:
         return
@@ -241,26 +241,10 @@ async def _(event):
         await event.edit(animation_chars[i % 18])
 
 
-Fun5_cmd = (
-        
-"**- قائمـة اوامر التسليه5 هـي :**"
-"  •  `.تتحميل`"
-"  •  `.مربع`"
-"  •  `.up`"
-"  •  `.دائره`"
-"  •  `.قلب`"
-"  •  `.انيم`"
-"  •  `.بشره`"
-"  •  `.قرد`"
-"  •  `.هاربر`"
-"  •  `.يد`"
-"  •  `.العد التنازلي`"
-"  •  `.قلوب`"
-  
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه5")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun5_cmd)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه5〕 أوامر التسلية والأشكال (5)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.تتحميل</code> — شريط تحميل أشكال متحرك\n<code>.مربع</code> — مربعات متقلبة متحركة\n<code>.up</code> — أعمدة تتحرك للأعلى\n<code>.دائره</code> — دوائر تكبر وتصغر\n<code>.قلب_اسود</code> — نبض قلب أسود وأحمر\n<code>.انيم</code> — أنيميشن حركة ممتع\n<code>.بشره</code> — أنيميشن وجوه متغيرة\n<code>.قرد</code> — أنيميشن قرود تضحك\n<code>.هاربر</code> — أنيميشن هاربر\n<code>.يد</code> — حركات يد متحركة\n<code>.العد التنازلي</code> — عد تنازلي متحرك\n<code>.قلوب</code> — مهرجان قلوب ملونة</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه5$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

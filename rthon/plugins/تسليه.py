@@ -1,4 +1,4 @@
-# ©source Zed - @Source_R777
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 from rthon.core.logger import logging
 from rthon import rthon_bot
 from ..Config import Config
@@ -9,12 +9,18 @@ plugin_category = "الترفيه"
 
 from . import ALIVE_NAME
 
-DEF = str(ALIVE_NAME) if ALIVE_NAME else "zed"
+DEF = str(ALIVE_NAME) if ALIVE_NAME else "777"
 
 
-@rthon_bot.rthon_cmd(pattern="ميت (.*)")
-async def kakashi(ded):
-    name = ded.pattern_match.group(1)
+@rthon_bot.rthon_cmd(pattern=r"ميت(?:\s+([\s\S]+))?$")
+async def _taslia_dead(ded):
+    name = (ded.pattern_match.group(1) or "").strip()
+    if not name and ded.is_reply:
+        rep = await ded.get_reply_message()
+        snd = await rep.get_sender() if rep else None
+        name = (getattr(snd, "first_name", None) or "الهدف").strip()
+    if not name:
+        return await edit_delete(ded, "❌ اكتب الاسم بعد الأمر أو رد على شخص: `.ميت علي`")
     await edit_or_reply(
         ded,
         f"{DEF} --- {name}          \n　　　　　|"
@@ -34,9 +40,15 @@ async def kakashi(ded):
     )
 
 
-@rthon_bot.rthon_cmd(pattern="مافيا (.*)")
-async def kakashi(killer):
-    name = killer.pattern_match.group(1)
+@rthon_bot.rthon_cmd(pattern=r"مافيا(?:\s+([\s\S]+))?$")
+async def _taslia_mafia(killer):
+    name = (killer.pattern_match.group(1) or "").strip()
+    if not name and killer.is_reply:
+        rep = await killer.get_reply_message()
+        snd = await rep.get_sender() if rep else None
+        name = (getattr(snd, "first_name", None) or "الهدف").strip()
+    if not name:
+        return await edit_delete(killer, "❌ اكتب الاسم بعد الأمر أو رد على شخص: `.مافيا علي`")
     await edit_or_reply(
         killer,
         f"__**Commando **__{DEF}          \n\n"
@@ -394,29 +406,10 @@ async def bluedevildislike(dislike):
     await edit_or_reply(dislike, R)
 
 
-Fun_cmd = (
-"**Commands found in art are **\n\n"
-"  •  `.ميت <text>`"
-"  •  `.مافيا <text>`"
-"  •  `.وحش`"
-"  •  `.خنزير`"
-"  •  `.مسدس`"
-"  •  `.كلب`"
-"  •  `.هلو`"
-"  •  `.طائره`"
-"  •  `.حبايب`"
-"  •  `.سوبر`"
-"  •  `.الهند`"
-"  •  `.هلا`"
-"  •  `.حيه`"
-"  •  `.باي`"
-"  •  `.خرا`"
-"  •  `.دس لايك`"
-)
+
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه〕 أوامر التسلية والرسوم (0)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.ميت</code> + نص/بالرد — رسمة إعدام مضحكة باسم الشخص\n<code>.مافيا</code> + نص/بالرد — مشهد قناص المافيا باسم الشخص\n<code>.وحش</code> — رسمة وحش ضخم بالرموز\n<code>.خنزير</code> — رسمة خنزير بالرموز\n<code>.مسدس</code> — رسمة مسدس بالرموز\n<code>.كلب</code> — رسمة كلب لطيف بالرموز\n<code>.هلو</code> — ترحيب هلو مزخرف بالرموز\n<code>.طائره</code> — رسمة طائرة بالرموز\n<code>.حبايب</code> — رسمة حبايب بالرموز\n<code>.سوبر</code> — رسمة سوبرمان بالرموز\n<code>.الهند</code> — رسمة علم الهند بالرموز\n<code>.هلا</code> — ترحيب هلا بالرموز\n<code>.حيه</code> — رسمة أفعى بالرموز\n<code>.باي</code> — وداع باي بالرموز\n<code>.خرا</code> — رسمة ساخرة بالرموز\n<code>.دس لايك</code> — رسمة دس لايك بالرموز</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
 
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun_cmd)
-
+@rthon_bot.rthon_cmd(pattern=r"تسليه$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

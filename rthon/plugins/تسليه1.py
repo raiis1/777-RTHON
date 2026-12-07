@@ -1,4 +1,4 @@
-# edit by: @Source_R777 for zed
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 import os
@@ -14,7 +14,7 @@ plugin_category = "الترفيه"
 
 from . import ALIVE_NAME, deEmojify
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "zed"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "777"
 
 
 @rthon_bot.rthon_cmd(pattern="غبي$")
@@ -23,7 +23,7 @@ async def _(event):
         return
     animation_interval = 1
     animation_ttl = range(14)
-    zed = await edit_or_reply(event, "🧠.")
+    r777 = await edit_or_reply(event, "🧠.")
     animation_chars = [
         "**- عقلك** ➡️ 🧠\n\n🧠         <(^_^ <)🗑",
         "**- عقلك** ➡️ 🧠\n\n🧠       <(^_^ <)  🗑",
@@ -42,33 +42,33 @@ async def _(event):
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 14])
+        await r777.edit(animation_chars[i % 14])
 
 
 @rthon_bot.rthon_cmd(pattern=f"قنابل$")
 async def _(event):
     if event.fwd_from:
         return
-    zed = await edit_or_reply(event, "💣.")
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
+    r777 = await edit_or_reply(event, "💣.")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
     await asyncio.sleep(0.5)
-    await zed.edit("💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
+    await r777.edit("💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
+    await r777.edit("▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n▪️▪️▪️▪️ \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💣💣💣💣 \n")
     await asyncio.sleep(1)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💥💥💥💥 \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💥💥💥💥 \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💥💥💥💥 \n💥💥💥💥 \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n💥💥💥💥 \n💥💥💥💥 \n")
     await asyncio.sleep(0.5)
-    await zed.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n😵😵😵😵 \n")
+    await r777.edit("▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n▪️▪️▪️▪️ \n😵😵😵😵 \n")
     await asyncio.sleep(0.5)
-    await zed.edit("`RIP PLOXXX......`")
+    await r777.edit("`RIP PLOXXX......`")
     await asyncio.sleep(2)
 
 
@@ -78,7 +78,7 @@ async def _(event):
         return
     animation_interval = 3
     animation_ttl = range(18)
-    zed = await edit_or_reply(event, "Calling Pavel Durov (ceo of telegram)......")
+    r777 = await edit_or_reply(event, "Calling Pavel Durov (ceo of telegram)......")
     animation_chars = [
         "`Connecting To Telegram Headquarters...`",
         "`Call Connected.`",
@@ -101,7 +101,7 @@ async def _(event):
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 18])
+        await r777.edit(animation_chars[i % 18])
 
 
 @rthon_bot.rthon_cmd(pattern=f"قتل$")
@@ -110,7 +110,7 @@ async def _(event):
         return
     animation_interval = 0.7
     animation_ttl = range(12)
-    zed = await edit_or_reply(event, "ready to die dude.....")
+    r777 = await edit_or_reply(event, "ready to die dude.....")
     animation_chars = [
         "Ｆｉｉｉｉｉｒｅ",
         "(　･ิω･ิ)︻デ═一-->",
@@ -127,7 +127,7 @@ async def _(event):
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 12])
+        await r777.edit(animation_chars[i % 12])
 
 
 @rthon_bot.rthon_cmd(pattern="شنو$")
@@ -136,7 +136,7 @@ async def _(event):
         return
     animation_interval = 0.8
     animation_ttl = range(5)
-    zed = await edit_or_reply(event, "Wh")
+    r777 = await edit_or_reply(event, "Wh")
     animation_chars = [
         "هاي",
         "هاي شنو",
@@ -146,7 +146,7 @@ async def _(event):
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 5], link_preview=True)
+        await r777.edit(animation_chars[i % 5], link_preview=True)
 
 
 @rthon_bot.rthon_cmd(pattern="طوبه$")
@@ -166,11 +166,11 @@ async def _(event):
         "⬜⬜⬛⬜⬜\n⬜⬛⬜⬜⬜\n🔴⬜⬜⬜⬜",
         "🔴⬛⬛⬜⬜\n⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜",
     ]
-    zed = await edit_or_reply(event, "طوبه..طبت..طوبه..طبت..بيك...")
+    r777 = await edit_or_reply(event, "طوبه..طبت..طوبه..طبت..بيك...")
     await asyncio.sleep(4)
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 10])
+        await r777.edit(animation_chars[i % 10])
 
 
 @rthon_bot.rthon_cmd(pattern=f"شطرنج$")
@@ -179,7 +179,7 @@ async def _(event):
         return
     animation_interval = 0.3
     animation_ttl = range(15)
-    zed = await edit_or_reply(event, "hypno....")
+    r777 = await edit_or_reply(event, "hypno....")
     animation_chars = [
         "⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜",
         "⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬛⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜",
@@ -199,18 +199,18 @@ async def _(event):
     ]
     for i in animation_ttl:
         await asyncio.sleep(animation_interval)
-        await zed.edit(animation_chars[i % 15])
+        await r777.edit(animation_chars[i % 15])
 
 
 @rthon_bot.rthon_cmd(pattern=r"حلويات$")
 async def _(event):
     if event.fwd_from:
         return
-    zed = await edit_or_reply(event, "🍦")
+    r777 = await edit_or_reply(event, "🍦")
     deq = deque(list("🍦🍧🍩🍪🎂🍰🧁🍫🍬🍭"))
     for _ in range(999):
         await asyncio.sleep(0.4)
-        await zed.edit("".join(deq))
+        await r777.edit("".join(deq))
         deq.rotate(1)
 
 
@@ -218,22 +218,22 @@ async def _(event):
 async def _(event):
     if event.fwd_from:
         return
-    zed = await edit_or_reply(event, "gangasta")
-    await zed.edit("EVERyBOdy")
+    r777 = await edit_or_reply(event, "gangasta")
+    await r777.edit("EVERyBOdy")
     await asyncio.sleep(0.3)
-    await zed.edit("iZ")
+    await r777.edit("iZ")
     await asyncio.sleep(0.2)
-    await zed.edit("GangSTur")
+    await r777.edit("GangSTur")
     await asyncio.sleep(0.5)
-    await zed.edit("UNtIL ")
+    await r777.edit("UNtIL ")
     await asyncio.sleep(0.2)
-    await zed.edit("I")
+    await r777.edit("I")
     await asyncio.sleep(0.3)
-    await zed.edit("ArRivE")
+    await r777.edit("ArRivE")
     await asyncio.sleep(0.3)
-    await zed.edit("🔥🔥🔥")
+    await r777.edit("🔥🔥🔥")
     await asyncio.sleep(0.3)
-    await zed.edit("EVERyBOdy iZ GangSTur UNtIL I ArRivE 🔥🔥🔥")
+    await r777.edit("EVERyBOdy iZ GangSTur UNtIL I ArRivE 🔥🔥🔥")
 
 
 @rthon_bot.rthon_cmd(pattern=f"charging$")
@@ -258,21 +258,10 @@ async def timer_blankx(e):
     )
 
 
-Fun1_cmd = (
-"**Commands in animation1 are **"
-"  •  `.غبي`"
-"  •  `.قنابل`"
-"  •  `.اتصل`"
-"  •  `.قتل`"
-"  •  `.شنو`"
-"  •  `.طوبه`"
-"  •  `.شطرنج`"
-"  •  `.حلويات`"
-"  •  `.gangasta`"
-"  •  `.charging` "
-)
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه1")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun1_cmd)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه1〕 أوامر التسلية المتحركة (1)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.غبي</code> — أنيميشن مقياس الغباء\n<code>.قنابل</code> — أنيميشن تفجير قنابل متحركة\n<code>.اتصل</code> — أنيميشن اتصال وهمي\n<code>.قتل</code> — مشهد إطلاق نار متحرك\n<code>.شنو</code> — أنيميشن استغراب وتعجب\n<code>.طوبه</code> — أنيميشن كرة قدم متحركة\n<code>.شطرنج</code> — رقعة شطرنج متحركة\n<code>.حلويات</code> — أنيميشن حلويات وأكلات\n<code>.gangasta</code> — أنيميشن عصابة Gangster\n<code>.charging</code> — مقلب شحن نوكيا لاسلكي</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه1$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

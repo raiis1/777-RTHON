@@ -1,4 +1,4 @@
-# hack code for ZED - THON 
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 import os
@@ -14,11 +14,11 @@ plugin_category = "الترفيه"
 
 from . import ALIVE_NAME, deEmojify
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "zed"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "777"
 
 from telethon.tl.functions.users import GetFullUserRequest
 
-DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "ZED - THON"
+DEFAULTUSER = str(ALIVE_NAME) if ALIVE_NAME else "777 RTHON"
 
 
 @rthon_bot.rthon_cmd(pattern=r"تهكير$")
@@ -111,14 +111,61 @@ async def _(event):
         await event.edit(animation_chars[i % 15])
 
 
-Fun7_cmd = (
 
-"**الاوامــر : **\n"
-"  •  `.تهكير`\n"
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
+@rthon_bot.rthon_cmd(pattern=r"تهكير_نت(?:\s|$)([\s\S]*)")
+async def _prank_hack_net(event):
+    if event.fwd_from:
+        return
+    target = "الهدف"
+    if event.is_reply:
+        rep = await event.get_reply_message()
+        snd = await rep.get_sender() if rep else None
+        target = getattr(snd, "first_name", None) or "الهدف"
+    elif event.pattern_match.group(1).strip():
+        target = event.pattern_match.group(1).strip()
+    msg = await edit_or_reply(event, f"📡 جاري الاتصال براوتر `{target}`...")
+    stages = [
+        f"🔍 كشف إشارة واي فاي `{target}`...\n`[██░░░░░░░░] 20%`",
+        f"⚡ كسر كلمة سر الراوتر...\n`[█████░░░░░] 50%`",
+        f"🐢 تحويل سرعة النت إلى 1 كيلوبايت بالثانية...\n`[████████░░] 80%`",
+        f"✅ **تم تهكير نت `{target}` بنجاح!**\n😂 صار البنغ 9999، حظاً أوفر بالببجي!",
+    ]
+    for st in stages:
+        await asyncio.sleep(0.6)
+        try:
+            await msg.edit(st)
+        except Exception:
+            pass
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه7")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun7_cmd)
+
+@rthon_bot.rthon_cmd(pattern=r"سحب_رصيد(?:\s|$)([\s\S]*)")
+async def _prank_drain_credit(event):
+    if event.fwd_from:
+        return
+    target = "الضحية"
+    if event.is_reply:
+        rep = await event.get_reply_message()
+        snd = await rep.get_sender() if rep else None
+        target = getattr(snd, "first_name", None) or "الضحية"
+    elif event.pattern_match.group(1).strip():
+        target = event.pattern_match.group(1).strip()
+    msg = await edit_or_reply(event, f"💳 جاري فحص رصيد آسيا/زين الخاص بـ `{target}`...")
+    stages = [
+        f"🔎 تم العثور على شريحة `{target}`... جاري التحقق من الرصيد",
+        "💸 جاري تحويل `25,000` دينار إلى حساب 777...",
+        f"😂 **نتيجة الفحص:** رصيد `{target}` طلع `0.00` دينار ومطلوب للشركة سلفه 5 آلاف! 💸🔥",
+    ]
+    for st in stages:
+        await asyncio.sleep(0.7)
+        try:
+            await msg.edit(st)
+        except Exception:
+            pass
+
+
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه7〕 أوامر مقالب التهكير والاختراق (7)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.تهكير</code> — مقلب اختراق تليغرام كامل\n<code>.thack</code> — مقلب سحب قاعدة بيانات تليغرام\n<code>.wahack</code> — مقلب اختراق واتساب وهمي\n<code>.تهكير_نت</code> + بالرد/نص — مقلب تبطيء نت الراوتر والبنغ\n<code>.سحب_رصيد</code> + بالرد/نص — مقلب سحب رصيد الشريحة العراقي</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
+
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه7$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")

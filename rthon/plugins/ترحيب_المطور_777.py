@@ -329,7 +329,7 @@ async def check_commands_health_cmd(event):
         "<b>✅ فحص صحة أوامر سورس 777 RTHON</b>\n"
         "<blockquote>"
         f"• عدد ملفات الإضافات: <code>{py_count}</code> ملف\n"
-        "• قائمة الأوامر العامة: <code>4 صفحات / 34 قسم</code>\n"
+        "• قائمة الأوامر العامة: <code>4 صفحات / 38 قسم</code>\n"
         "• محرك الترجمة متعدد السيرفرات: <b>يعمل ✅</b>\n"
         "• نظام الانتحال وحفظ الأصل: <b>يعمل ✅</b>\n"
         f"• ترحيب المطور (24 ساعة): <b>{'مفعّل ✅' if _is_dev_welcome_enabled() else 'معطّل ⛔'}</b>"
@@ -371,7 +371,7 @@ async def source_stats_cmd(event):
         f"• الإصدار: <code>v{__version__}</code>\n"
         f"• مدة التشغيل المتواصل: <code>{h:02d}:{m:02d}:{s:02d}</code>\n"
         "• عدد الصفحات: <code>4 صفحات متناسقة</code>\n"
-        "• عدد الأقسام: <code>34 قسم متكامل</code>\n"
+        "• عدد الأقسام: <code>38 قسم متكامل</code>\n"
         f"• المطور الرسمي: {DEV_USERNAME}\n"
         f"• القناة الرسمية: {CHANNEL_USERNAME}"
         "</blockquote>\n" + RIGHTS_BOX,

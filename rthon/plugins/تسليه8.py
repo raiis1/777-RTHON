@@ -1,4 +1,4 @@
-# animation code for zed edit by @Source_R777
+# 777 RTHON — @Source_R777 | Dev: @QQCQQC
 
 import asyncio
 from collections import deque
@@ -143,21 +143,10 @@ async def test(event):
     )
 
 
-Fun8_cmd = (
 
-"**الاوامــر : **"
-"  •  `.جو`"
-"  •  `.كليم`"
-"  •  `.نار`"
-"  •  `.انتحر`"
-"  •  `.مذاكره`"
-"  •  `.القمر`"
-"  •  `.مدينه`"
-  
-"**للنســخ : ** __اضغط ع الامـر لنسخـه__"
-)
+MENU_HTML = '<b>777 RTHON  COMMAND CENTER</b>\n🟢 ONLINE     PREMIUM COMMANDS\n<b>〔.تسليه8〕 أوامر التسلية والرسوم الإبداعية (8)</b>\n<i>اضغط على الأمر لنسخه · الشرح لا يُنسخ</i>\n<blockquote expandable><code>.جو</code> — رسمة ترحيب مضحكة بالرموز\n<code>.كليم</code> — رسمة إيموجي مرحة\n<code>.نار</code> — رسمة نار مشتعلة\n<code>.انتحر</code> — رسمة سقوط درامي مضحك\n<code>.مذاكره</code> — رسمة طالب يدرس\n<code>.القمر</code> — لوحة وجه القمر الكبيرة\n<code>.مدينه</code> — لوحة مدينة وسيارات وطائرات</blockquote>\n<blockquote>👨\u200d💻 @QQCQQC | 📢 @Source_R777</blockquote>'
 
-# Copyright (C) 2022 TRalls . All Rights Reserved
-@rthon_bot.rthon_cmd(pattern="تسليه8")
-async def cmd(rthon_ev):
-    await edit_or_reply(rthon_ev, Fun8_cmd)
+
+@rthon_bot.rthon_cmd(pattern=r"تسليه8$")
+async def _taslia_menu_cmd(rthon_ev):
+    await edit_or_reply(rthon_ev, MENU_HTML, parse_mode="html")
