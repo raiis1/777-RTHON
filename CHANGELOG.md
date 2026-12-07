@@ -1,3 +1,12 @@
+## 6.0.1 — Telegram utilities expansion
+
+- Added `.تفاصيل الرسالة` to inspect replied-message metadata.
+- Added `.تفاعلات الرسالة` to summarize visible reactions.
+- Added `.المثبتة [عدد]` to list pinned messages.
+- Added `.احصاء الوسائط [عدد]` to count media types in recent messages.
+- Added `.تصدير المحادثة [عدد]` to export recent chat messages to TXT.
+- Extended the existing commands menu with section 35 without reordering previous sections.
+
 # Changelog — 𝟕𝟕𝟕 RTHON (@Source_R777 Edition)
 
 ## [4.0.0] — Complete Rebrand, Security Hardening & GitHub Release Package
