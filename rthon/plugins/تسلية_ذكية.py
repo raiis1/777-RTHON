@@ -88,11 +88,6 @@ WYR = [
 ]
 
 
-@rthon_bot.rthon_cmd(pattern="نكتة$", command=("نكتة", plugin_category))
-async def joke_cmd(event):
-    await edit_or_reply(event, f"😂 {random.choice(JOKES)}")
-
-
 @rthon_bot.rthon_cmd(pattern="لغز$", command=("لغز", plugin_category))
 async def riddle_cmd(event):
     q, a = random.choice(RIDDLES)

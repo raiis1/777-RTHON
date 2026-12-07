@@ -528,37 +528,184 @@ async def group_question_cmd(event):
     await edit_or_reply(event, f"<b>💬 فعالية الكروب — سؤال للجميع</b>\n" + _qbox([f"• {q}", "• جاوبوا بالتعليقات 👇"]), parse_mode="html")
 
 
-async def _google_translate(text: str, target_lang: str) -> str:
-    url = (
-        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto"
-        f"&tl={target_lang}&dt=t&q={urllib.parse.quote(text)}"
-    )
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url, timeout=aiohttp.ClientTimeout(total=12)) as resp:
-            data = await resp.json(content_type=None)
-    return "".join(chunk[0] for chunk in data[0] if chunk and chunk[0])
+_LANG_MAP = {
+    "عربي": ("ar", "العربية 🇮🇶"),
+    "عربية": ("ar", "العربية 🇮🇶"),
+    "العربية": ("ar", "العربية 🇮🇶"),
+    "ar": ("ar", "العربية 🇮🇶"),
+    "انكليزي": ("en", "الإنجليزية 🇬🇧"),
+    "انجليزي": ("en", "الإنجليزية 🇬🇧"),
+    "انكليزية": ("en", "الإنجليزية 🇬🇧"),
+    "انجليزية": ("en", "الإنجليزية 🇬🇧"),
+    "en": ("en", "الإنجليزية 🇬🇧"),
+    "تركي": ("tr", "التركية 🇹🇷"),
+    "تركية": ("tr", "التركية 🇹🇷"),
+    "tr": ("tr", "التركية 🇹🇷"),
+    "فرنسي": ("fr", "الفرنسية 🇫🇷"),
+    "fr": ("fr", "الفرنسية 🇫🇷"),
+    "الماني": ("de", "الألمانية 🇩🇪"),
+    "ألماني": ("de", "الألمانية 🇩🇪"),
+    "de": ("de", "الألمانية 🇩🇪"),
+    "اسباني": ("es", "الإسبانية 🇪🇸"),
+    "إسباني": ("es", "الإسبانية 🇪🇸"),
+    "es": ("es", "الإسبانية 🇪🇸"),
+    "روسي": ("ru", "الروسية 🇷🇺"),
+    "ru": ("ru", "الروسية 🇷🇺"),
+    "فارسي": ("fa", "الفارسية 🇮🇷"),
+    "fa": ("fa", "الفارسية 🇮🇷"),
+    "كردي": ("ku", "الكردية"),
+    "كوردي": ("ku", "الكردية"),
+    "ku": ("ku", "الكردية"),
+    "ايطالي": ("it", "الإيطالية 🇮🇹"),
+    "إيطالي": ("it", "الإيطالية 🇮🇹"),
+    "it": ("it", "الإيطالية 🇮🇹"),
+    "صيني": ("zh-CN", "الصينية 🇨🇳"),
+    "zh": ("zh-CN", "الصينية 🇨🇳"),
+    "ياباني": ("ja", "اليابانية 🇯🇵"),
+    "ja": ("ja", "اليابانية 🇯🇵"),
+    "كوري": ("ko", "الكورية 🇰🇷"),
+    "ko": ("ko", "الكورية 🇰🇷"),
+    "هندي": ("hi", "الهندية 🇮🇳"),
+    "hi": ("hi", "الهندية 🇮🇳"),
+    "اردو": ("ur", "الأردية 🇵🇰"),
+    "ur": ("ur", "الأردية 🇵🇰"),
+    "هولندي": ("nl", "الهولندية 🇳🇱"),
+    "nl": ("nl", "الهولندية 🇳🇱"),
+}
 
 
-@rthon_bot.rthon_cmd(pattern=r"ترجم (عربي|انكليزي|انجليزي)(?:\s+([\s\S]+))?$", command=("ترجم عربي", plugin_category))
+def _detect_source_lang(text: str) -> str:
+    arabic_chars = sum(1 for ch in text if "\u0600" <= ch <= "\u06ff")
+    return "ar" if arabic_chars > max(1, len(text) // 5) else "en"
+
+
+async def _google_translate(text: str, target_lang: str) -> tuple[str, str]:
+    """Multi-provider resilient translator that works cleanly even behind Tor / proxychains4."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "application/json,text/plain,*/*",
+    }
+    timeout = aiohttp.ClientTimeout(total=12)
+    last_err = "تعذر الاتصال بكل سيرفرات الترجمة"
+    q_enc = urllib.parse.quote(text[:3500])
+
+    async with aiohttp.ClientSession(headers=headers) as session:
+        # 1) Google Translate GTX endpoint
+        try:
+            url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={target_lang}&dt=t&q={q_enc}"
+            async with session.get(url, timeout=timeout) as resp:
+                if resp.status == 200:
+                    data = await resp.json(content_type=None)
+                    if isinstance(data, list) and data and isinstance(data[0], list):
+                        out = "".join(str(chunk[0]) for chunk in data[0] if chunk and chunk[0])
+                        if out.strip():
+                            return out.strip(), "Google GTX"
+        except Exception as exc:
+            last_err = str(exc)
+
+        # 2) Google clients5 endpoint
+        try:
+            url = f"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl={target_lang}&q={q_enc}"
+            async with session.get(url, timeout=timeout) as resp:
+                if resp.status == 200:
+                    data = await resp.json(content_type=None)
+                    if isinstance(data, list) and data:
+                        first = data[0]
+                        out = first[0] if isinstance(first, list) else str(first)
+                        if out.strip():
+                            return out.strip(), "Google C5"
+        except Exception as exc:
+            last_err = str(exc)
+
+        # 3) MyMemory API (excellent over Tor / proxies)
+        try:
+            src_guess = _detect_source_lang(text)
+            tl_mm = target_lang.split("-")[0]
+            if src_guess == tl_mm:
+                src_guess = "en" if tl_mm == "ar" else "ar"
+            mm_url = f"https://api.mymemory.translated.net/get?q={urllib.parse.quote(text[:480])}&langpair={src_guess}|{tl_mm}"
+            async with session.get(mm_url, timeout=timeout) as resp:
+                if resp.status == 200:
+                    data = await resp.json(content_type=None)
+                    out = (data.get("responseData") or {}).get("translatedText") or ""
+                    if out.strip() and "MYMEMORY WARNING" not in out.upper():
+                        return out.strip(), "MyMemory"
+        except Exception as exc:
+            last_err = str(exc)
+
+        # 4) Lingva public mirrors
+        for host in ("lingva.ml", "lingva.lunar.icu"):
+            try:
+                l_url = f"https://{host}/api/v1/auto/{target_lang}/{urllib.parse.quote(text[:1000])}"
+                async with session.get(l_url, timeout=timeout) as resp:
+                    if resp.status == 200:
+                        data = await resp.json(content_type=None)
+                        out = data.get("translation") or ""
+                        if out.strip():
+                            return out.strip(), "Lingva"
+            except Exception as exc:
+                last_err = str(exc)
+
+    raise RuntimeError(last_err)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:ترجم|ترجمة|ترجمه)(?:\s+([\s\S]+))?$",
+    command=("ترجم", plugin_category),
+)
 async def quick_translate_cmd(event):
-    lang_ar = event.pattern_match.group(1)
-    target = "ar" if lang_ar == "عربي" else "en"
-    txt = (event.pattern_match.group(2) or "").strip()
+    raw = (event.pattern_match.group(1) or "").strip()
+    target = "ar"
+    lbl = "العربية 🇮🇶"
+    txt = ""
+
+    if raw:
+        parts = raw.split(None, 1)
+        first_tok = parts[0].lower()
+        if first_tok in _LANG_MAP:
+            target, lbl = _LANG_MAP[first_tok]
+            txt = parts[1].strip() if len(parts) > 1 else ""
+        elif re.fullmatch(r"[a-z]{2}(?:-[a-z]{2})?", first_tok):
+            target = first_tok
+            lbl = first_tok.upper()
+            txt = parts[1].strip() if len(parts) > 1 else ""
+        else:
+            # No language specified -> auto-flip Arabic <-> English
+            txt = raw
+            if _detect_source_lang(txt) == "ar":
+                target, lbl = "en", "الإنجليزية 🇬🇧"
+            else:
+                target, lbl = "ar", "العربية 🇮🇶"
+
     if not txt and event.is_reply:
         rep = await event.get_reply_message()
-        txt = (rep.text or "").strip() if rep else ""
+        txt = (rep.text or rep.raw_text or "").strip() if rep else ""
+        if not raw and txt:
+            if _detect_source_lang(txt) == "ar":
+                target, lbl = "en", "الإنجليزية 🇬🇧"
+            else:
+                target, lbl = "ar", "العربية 🇮🇶"
+
     if not txt:
-        return await edit_delete(event, "❌ اكتب النص بعد الأمر أو رد على رسالة لترجمتها.")
-    try:
-        res = await _google_translate(txt, target)
-        lbl = "العربية 🇮🇶" if target == "ar" else "الإنجليزية 🇬🇧"
-        await edit_or_reply(
+        return await edit_delete(
             event,
-            f"<b>🌐 الترجمة الفورية إلى {lbl}</b>\n" + _qbox([html.escape(res)], expandable=True),
+            "❌ **طريقة استخدام الترجمة:**\n"
+            "• بالرد على رسالة: `.ترجم` أو `.ترجم عربي` أو `.ترجم انكليزي` أو `.ترجم تركي`\n"
+            "• بكتابة النص: `.ترجم عربي Hello` أو `.ترجم en شلونك`",
+            time=8,
+        )
+
+    wait = await edit_or_reply(event, "🌐 **جاري الترجمة الفورية...**")
+    try:
+        res, provider = await _google_translate(txt, target)
+        await edit_or_reply(
+            wait,
+            f"<b>🌐 الترجمة الفورية إلى {lbl}</b>\n"
+            + _qbox([html.escape(res), f"<i>المحرك: {provider}</i>"], expandable=True),
             parse_mode="html",
         )
     except Exception as exc:
-        await edit_delete(event, f"❌ تعذر الاتصال بخدمة الترجمة: `{exc}`")
+        await edit_delete(wait, f"❌ تعذر الاتصال بخدمة الترجمة: `{exc}`", time=8)
 
 
 @rthon_bot.rthon_cmd(pattern=r"توقيت دولي$", command=("توقيت دولي", plugin_category))

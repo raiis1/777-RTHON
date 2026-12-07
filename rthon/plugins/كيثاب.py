@@ -3,7 +3,10 @@ from datetime import datetime
 
 import aiohttp
 import requests
-from github import Github
+try:
+    from github import Github
+except ImportError:
+    Github = None
 try:
     from pySmartDL import SmartDL
 except ImportError:

@@ -2,7 +2,10 @@
 
 import asyncio
 import random
-import pyfiglet
+try:
+    import pyfiglet
+except ImportError:
+    pyfiglet = None
 from telethon.tl.types import InputMediaDice
 from time import sleep
 from datetime import datetime

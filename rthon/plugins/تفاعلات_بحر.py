@@ -86,28 +86,6 @@ async def paste_clipboard_cmd(event):
         await edit_or_reply(event, f"❌ فشل اللصق: `{exc}`")
 
 
-@rthon_bot.rthon_cmd(pattern="ترجم (\\w+) ([\\s\\S]+)", command=("ترجم", plugin_category))
-async def translate_cmd(event):
-    lang = event.pattern_match.group(1).lower()
-    text = event.pattern_match.group(2).strip()
-    url = "https://translate.googleapis.com/translate_a/single"
-    params = {"client": "gtx", "sl": "auto", "tl": lang, "dt": "t", "q": text}
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, params=params, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status != 200:
-                    return await edit_or_reply(event, "❌ تعذر الاتصال بخدمة الترجمة.")
-                data = await resp.json()
-                translated = "".join(part[0] for part in data[0] if part and part[0])
-        await edit_or_reply(
-            event,
-            f"<blockquote>🌐 <b>الترجمة ({lang.upper()}):</b>\n{translated}</blockquote>",
-            parse_mode="html",
-        )
-    except Exception as exc:
-        await edit_or_reply(event, f"❌ خطأ في الترجمة: `{exc}`")
-
-
 @rthon_bot.rthon_cmd(pattern="مؤقت (\\d+) ([\\s\\S]+)", command=("مؤقت", plugin_category))
 async def timer_cmd(event):
     seconds = int(event.pattern_match.group(1))
@@ -160,7 +138,6 @@ async def roll_dice_quick(event):
 # ==================== تفاعلات ورسوم متحركة فريدة (39 أمراً) ====================
 
 _ANIMATIONS = {
-    "بوسه": (["💋", "💋💋", "💋💋💋", "💋💋💋💋", "💋💋💋💋💋"], "💋 قبلة حارة لك! 💋", 0.2),
     "عناق": (["🤗", "🤗🤗", "🤗🤗🤗", "🤗🤗🤗🤗", "🤗🤗🤗🤗🤗"], "🤗 عناق دافئ لك! 🤗", 0.2),
     "وردة": (["🌹", "🌹🌹", "🌹🌹🌹", "🌹🌹🌹🌹", "🌹🌹🌹🌹🌹"], "🌹 وردة حمراء لك! 🌹", 0.2),
     "نسافر": (["✈️"] + [" " * i + "✈️" for i in range(2, 24, 3)], "✈️ هيا نسافر معاً! ✈️", 0.15),

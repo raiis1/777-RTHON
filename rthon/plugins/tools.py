@@ -5,10 +5,16 @@ import re
 from datetime import datetime
 from urllib.parse import quote
 
-import barcode
-import qrcode
 import requests
-from barcode.writer import ImageWriter
+try:
+    import barcode
+    from barcode.writer import ImageWriter
+except ImportError:
+    barcode = ImageWriter = None
+try:
+    import qrcode
+except ImportError:
+    qrcode = None
 from bs4 import BeautifulSoup
 from PIL import Image, ImageColor
 from telethon.errors.rpcerrorlist import YouBlockedUserError

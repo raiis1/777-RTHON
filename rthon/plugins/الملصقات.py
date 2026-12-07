@@ -8,7 +8,10 @@ import re
 import string
 import urllib.request
 
-import cloudscraper
+try:
+    import cloudscraper
+except ImportError:
+    cloudscraper = None
 import emoji as rthonemoji
 from bs4 import BeautifulSoup as bs
 from PIL import Image

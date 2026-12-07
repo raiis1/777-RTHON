@@ -17,19 +17,30 @@ from telethon.errors.rpcerrorlist import YouBlockedUserError
 from telethon.tl import types
 from telethon.tl.functions.contacts import UnblockRequest as unblock
 from telethon.utils import get_attributes
-from urlextract import URLExtract
-from wget import download
-from yt_dlp import YoutubeDL
-from yt_dlp.utils import (
-    ContentTooShortError,
-    DownloadError,
-    ExtractorError,
-    GeoRestrictedError,
-    MaxDownloadsReached,
-    PostProcessingError,
-    UnavailableVideoError,
-    XAttrMetadataError,
-)
+try:
+    from urlextract import URLExtract
+except ImportError:
+    URLExtract = None
+try:
+    from wget import download
+except ImportError:
+    download = None
+try:
+    from yt_dlp import YoutubeDL
+    from yt_dlp.utils import (
+        ContentTooShortError,
+        DownloadError,
+        ExtractorError,
+        GeoRestrictedError,
+        MaxDownloadsReached,
+        PostProcessingError,
+        UnavailableVideoError,
+        XAttrMetadataError,
+    )
+except ImportError:
+    YoutubeDL = None
+    ContentTooShortError = DownloadError = ExtractorError = GeoRestrictedError = Exception
+    MaxDownloadsReached = PostProcessingError = UnavailableVideoError = XAttrMetadataError = Exception
 
 from ..core import pool
 from ..core.logger import logging

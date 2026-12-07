@@ -11,10 +11,16 @@ from datetime import datetime
 from io import BytesIO
 from shutil import copyfile
 
-from hachoir.metadata import extractMetadata
-from hachoir.parser import createParser
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
-from pymediainfo import MediaInfo
+try:
+    from hachoir.metadata import extractMetadata
+    from hachoir.parser import createParser
+except ImportError:
+    extractMetadata = createParser = None
+try:
+    from pymediainfo import MediaInfo
+except ImportError:
+    MediaInfo = None
 from telethon import functions, types
 from telethon.errors import PhotoInvalidDimensionsError
 from telethon.tl.functions.messages import ImportChatInviteRequest as Get
