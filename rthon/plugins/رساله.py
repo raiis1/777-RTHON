@@ -26,24 +26,31 @@ def text_set(text):
     
 
 
-@rthon_bot.rthon_cmd(pattern="رساله ?(.*)")
+@rthon_bot.rthon_cmd(pattern=r"رساله(?:\s+([\s\S]*))?$")
 async def writer(e):
-    if e.reply_to:
+    arg = (e.pattern_match.group(1) or "").strip()
+    # عدم التعارض مع أوامر السوبر (.رساله مجدوله / .رساله مؤقته)
+    if arg.startswith(("مجدوله", "مجدولة", "مؤقته", "مؤقتة")):
+        return
+    if e.reply_to and not arg:
         reply = await e.get_reply_message()
-        text = reply.message
-    elif e.pattern_match.group(1):
-        text = e.text.split(maxsplit=1)[1]
+        text = (reply.message or "") if reply else ""
+    elif arg:
+        text = arg
     else:
         return await e.edit("**- بالـرد على نص او .رساله + النص**")
-    img = Image.open("TRalls/media/ppmsg.jpg")
+    bg_path = "TRalls/media/ppmsg.jpg" if os.path.isfile("TRalls/media/ppmsg.jpg") else "TRallstests/media/ppmsg.jpg"
+    fnt_path = "TRalls/media/zarz.ttf" if os.path.isfile("TRalls/media/zarz.ttf") else "TRallstests/media/zarz.ttf"
+    img = Image.open(bg_path)
     draw = ImageDraw.Draw(img)
-    font = ImageFont.truetype("TRalls/media/zarz.ttf", 30)
+    font = ImageFont.truetype(fnt_path, 30)
     x, y = 150, 140
     lines = text_set(text)
-    line_height = font.getsize("hg")[1]
+    bb = draw.textbbox((0, 0), "hg", font=font)
+    line_height = (bb[3] - bb[1]) + 8
     for line in lines:
         draw.text((x, y), line, fill=(1, 22, 55), font=font)
-        y = y + line_height - 5
+        y = y + line_height
     file = "rthon_777.jpg"
     img.save(file)
     await e.reply(file=file)

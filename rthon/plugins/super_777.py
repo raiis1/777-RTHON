@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-777 RTHON — Super Automation, Remote Scheduling & Anti-Ban Campaigns Engine (super_777.py v12)
+777 RTHON — Super Automation Engine v13 (Local-First in ANY Chat + Optional Remote Link + Anti-Ban Shield)
 Developer: @QQCQQC | Channel: @Source_R777
 """
 
@@ -92,6 +92,18 @@ SAFETY_PROFILES = {
     },
 }
 
+_UNIT_MULTIPLIERS = {
+    "": 1.0,
+    "s": 1.0, "sec": 1.0, "secs": 1.0, "second": 1.0, "seconds": 1.0,
+    "ث": 1.0, "ثانية": 1.0, "ثانيه": 1.0, "ثواني": 1.0, "ثوان": 1.0,
+    "m": 60.0, "min": 60.0, "mins": 60.0, "minute": 60.0, "minutes": 60.0,
+    "د": 60.0, "دقيقة": 60.0, "دقيقه": 60.0, "دقائق": 60.0, "دقايق": 60.0,
+    "h": 3600.0, "hr": 3600.0, "hrs": 3600.0, "hour": 3600.0, "hours": 3600.0,
+    "س": 3600.0, "ساعة": 3600.0, "ساعه": 3600.0, "ساعات": 3600.0,
+    "d": 86400.0, "day": 86400.0, "days": 86400.0,
+    "ي": 86400.0, "يوم": 86400.0, "ايام": 86400.0, "أيام": 86400.0,
+}
+
 _ZW_CHARS = ("\u200b", "\u200c", "\u200d", "\ufeff")
 
 _SUPER_TASKS: dict[int, dict] = {}
@@ -130,23 +142,34 @@ def _get_safety() -> tuple[str, dict]:
 
 def _parse_duration(token: str) -> float | None:
     t = token.strip().lower()
-    m = re.match(
-        r"^(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|ثواني|ثانية|ثانيه|ث|دقائق|دقيقة|دقيقه|د|ساعات|ساعة|ساعه|س|أيام|ايام|يوم|ي)?$",
+    m = re.fullmatch(
+        r"(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|ثواني|ثوان|ثانية|ثانيه|ث|دقائق|دقايق|دقيقة|دقيقه|د|ساعات|ساعة|ساعه|س|أيام|ايام|يوم|ي)?",
         t,
     )
     if not m:
         return None
     val = float(m.group(1))
-    unit = m.group(2) or ""
-    if unit in ("", "s", "sec", "secs", "second", "seconds", "ث", "ثانية", "ثانيه", "ثواني"):
-        return val
-    if unit in ("m", "min", "mins", "minute", "minutes", "د", "دقيقة", "دقيقه", "دقائق"):
-        return val * 60.0
-    if unit in ("h", "hr", "hrs", "hour", "hours", "س", "ساعة", "ساعه", "ساعات"):
-        return val * 3600.0
-    if unit in ("d", "day", "days", "ي", "يوم", "ايام", "أيام"):
-        return val * 86400.0
-    return None
+    unit = (m.group(2) or "").lower()
+    mult = _UNIT_MULTIPLIERS.get(unit)
+    return val * mult if mult is not None else None
+
+
+def _consume_duration(text: str) -> tuple[float | None, str]:
+    """Parses both '5m'/'5د' AND '5 دقائق'/'10 ثواني'/'2 ساعات' cleanly."""
+    s = text.strip()
+    if not s:
+        return None, ""
+    parts = s.split(maxsplit=2)
+    if len(parts) >= 2 and re.fullmatch(r"\d+(?:\.\d+)?", parts[0]):
+        u = parts[1].strip().lower()
+        if u in _UNIT_MULTIPLIERS and u != "":
+            sec = float(parts[0]) * _UNIT_MULTIPLIERS[u]
+            rest = parts[2].strip() if len(parts) >= 3 else ""
+            return sec, rest
+    sec = _parse_duration(parts[0])
+    if sec is not None:
+        return sec, s[len(parts[0]):].strip()
+    return None, s
 
 
 def _fmt_duration(sec: float) -> str:
@@ -171,6 +194,16 @@ def _is_target_token(tok: str) -> bool:
     if re.fullmatch(r"-100\d{6,15}", t) or re.fullmatch(r"-\d{6,15}", t):
         return True
     return False
+
+
+def _get_event_topic_id(event) -> int | None:
+    try:
+        r = getattr(event.message, "reply_to", None)
+        if r and getattr(r, "forum_topic", False):
+            return getattr(r, "reply_to_top_id", None) or getattr(r, "reply_to_msg_id", None)
+    except Exception:
+        pass
+    return None
 
 
 async def _resolve_target(client, token: str) -> tuple[int | None, int | None, str, str | None]:
@@ -229,6 +262,43 @@ async def _resolve_target(client, token: str) -> tuple[int | None, int | None, s
         return None, None, "", f"تعذر الوصول إلى `{raw}`: `{exc}`"
 
 
+async def _extract_target_and_rest(event, raw: str) -> tuple[int | None, int | None, str, str, str | None]:
+    """
+    If first token is a link/@username/ID -> resolves remote chat.
+    Otherwise -> automatically uses CURRENT chat (and current topic if inside a forum topic!).
+    """
+    tokens = raw.split()
+    if tokens and _is_target_token(tokens[0]):
+        tok = tokens[0]
+        rest = raw[len(tok):].strip()
+        cid, tid, ttl, err = await _resolve_target(event.client, tok)
+        return cid, tid, ttl, rest, err
+    if tokens and tokens[0] in ("هنا", "هناا"):
+        raw = raw[len(tokens[0]):].strip()
+    return event.chat_id, _get_event_topic_id(event), "المحادثة الحالية", raw, None
+
+
+def _parse_clock_time(tok: str) -> tuple[int, int] | None:
+    """Supports '21:30', '9:30م', '9م', '8ص', '08:00', '9pm', '9:15am'."""
+    t = tok.strip().lower()
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))?\s*(ص|م|am|pm)?", t)
+    if not m:
+        return None
+    hr = int(m.group(1))
+    mn = int(m.group(2) or 0)
+    ampm = m.group(3) or ""
+    # Require either ':' or am/pm/ص/م so plain numbers aren't mistaken for clock time
+    if m.group(2) is None and not ampm:
+        return None
+    if ampm in ("م", "pm") and hr < 12:
+        hr += 12
+    elif ampm in ("ص", "am") and hr == 12:
+        hr = 0
+    if not (0 <= hr <= 23 and 0 <= mn <= 59):
+        return None
+    return hr, mn
+
+
 def _prep_text(raw_text: str, step_idx: int, anti_dup: bool) -> str:
     variants = [v.strip() for v in raw_text.split("||") if v.strip()]
     chosen = variants[step_idx % len(variants)] if variants else raw_text
@@ -262,6 +332,7 @@ def _register_task(kind: str, title: str, cid: int, extra: dict, task: asyncio.T
         "title": title,
         "chat_id": cid,
         "sent": 0,
+        "paused": False,
         "status": "يعمل ✓",
         "started": time.time(),
         "task": task,
@@ -319,7 +390,7 @@ def _save_lists(data: dict[str, list[str]]) -> None:
 @rthon_bot.rthon_cmd(
     pattern=r"(?:المطور|المبرمج|مطور|مبرمج)$",
     command=("المطور", plugin_category),
-    info={"header": "عرض بطاقة مطور ومبرمج السورس", "usage": "{tr}المطور | {tr}المبرمج"},
+    info={"header": "عرض بطاقة مطور ومبرمج السورس"},
 )
 async def cmd_developer_card(event):
     txt = (
@@ -337,59 +408,101 @@ async def cmd_developer_card(event):
     await edit_or_reply(event, txt + "\n" + RIGHTS_BOX, parse_mode="html")
 
 
-# ==================== [ 2. قائمة .اوامر السوبر ] ====================
+# ==================== [ 2. قائمة .اوامر السوبر + .شرح السوبر المبسط ] ====================
 @rthon_bot.rthon_cmd(
     pattern=r"(?:اوامر السوبر|أوامر السوبر|السوبر)$",
     command=("اوامر السوبر", plugin_category),
-    info={"header": "عرض قائمة أوامر السوبر المطوّرة المضادة للحظر", "usage": "{tr}اوامر السوبر"},
+    info={"header": "عرض قائمة أوامر السوبر السهلة والمضادة للحظر"},
 )
 async def cmd_super_menu(event):
     _, prof = _get_safety()
     txt = (
-        f"<b>⚡ حزمة السوبر الاحترافية المضادة للحظر — {BRAND}</b>\n"
+        f"<b>⚡ أوامر السوبر السهلة — {BRAND}</b>\n"
+        f"<i>كل الأوامر تشتغل بأي محادثة بدون رابط — والرابط اختياري لو تريد ترسل لكروب ثاني</i>\n"
         + _qbox([
-            f"🛡️ <b>درع منع الحظر الحالي:</b> {prof['ar']}",
-            "• <code>.امان السوبر عالي</code> | <code>متوسط</code> | <code>سريع</code>",
-            "• <code>.لوحة السوبر</code> — مراقبة جميع المهام النشطة مباشرة",
-            "• <code>.ايقاف مهمة [رقم]</code> | <code>.ايقاف السوبر الكل</code>",
+            f"🛡️ <b>درع منع الحظر:</b> {prof['ar']} | تغيير: <code>.امان السوبر عالي</code>",
+            "📘 <b>دليل الأمثلة السهل:</b> <code>.شرح السوبر</code>",
+            "🎛️ <b>مراقبة وإدارة المهام:</b> <code>.لوحة السوبر</code> | <code>.تعليق مهمة</code> | <code>.استئناف مهمة</code> | <code>.ايقاف مهمة</code> | <code>.ايقاف السوبر الكل</code>",
             "",
-            "<b>🔁 التكرار الذكي (محلي أو لأي رابط كروب/قناة/توبيك):</b>",
-            "• <code>.تكرار [رابط اختياري] &lt;عدد&gt; &lt;وقت&gt; &lt;نص/بالرد&gt;</code>",
-            "• مثال: <code>.تكرار https://t.me/grp 10 2m نص1 || نص2</code>",
-            "• <code>.مهام التكرار</code> | <code>.ايقاف تكرار [رقم/الكل]</code>",
+            "<b>🔁 التكرار (بأي محادثة أو برابط):</b>",
+            "• <code>.تكرار 10 15ث مرحبا</code> — يكرر هنا 10 مرات كل 15 ثانية",
+            "• <code>.تكرار @كروب 10 2د مرحبا</code> — يكرر بكروب ثاني (اختياري)",
+            "• <code>.مهام التكرار</code> | <code>.ايقاف تكرار</code> | <code>.ايقاف تكرار الكل</code>",
             "",
-            "<b>⏰ الجدولة المتقدمة والساعة المحددة:</b>",
-            "• <code>.رساله مجدوله [رابط اختياري] &lt;عدد&gt; &lt;وقت&gt; &lt;نص/بالرد&gt;</code>",
-            "• <code>.جدولة ساعة [رابط اختياري] 21:30 &lt;نص/بالرد&gt;</code>",
+            "<b>⏰ الجدولة (بأي محادثة أو برابط):</b>",
+            "• <code>.مجدولة 5 2د مرحبا</code> — يرسل 5 مرات كل دقيقتين (أو <code>.مجدولة 10د مرحبا</code> لمرة واحدة)",
+            "• <code>.جدولة ساعة 9:30م مرحبا</code> — يرسل بساعة محددة بالضبط",
+            "• <code>.جدولة يومية 08:00 صباح الخير</code> — يرسل كل يوم بنفس الساعة تلقائياً",
             "• <code>.المجدولة</code> | <code>.ايقاف المجدولة</code>",
             "",
-            "<b>📣 النشر الدوري والنظيف والمتعدد والقوائم:</b>",
-            "• <code>.نشر مؤقت [رابط اختياري] &lt;وقت&gt; &lt;نص/بالرد&gt;</code>",
-            "• <code>.نشر نظيف [رابط اختياري] &lt;وقت&gt; &lt;نص/بالرد&gt;</code> (يحذف السابق تلقائياً)",
-            "• <code>.نشر متعدد &lt;وقت&gt; رابط1,رابط2 | &lt;نص/بالرد&gt;</code>",
-            "• <code>.حفظ قائمة نشر &lt;اسم&gt; رابط1 رابط2</code> | <code>.قوائم النشر</code>",
-            "• <code>.نشر قائمة &lt;اسم&gt; &lt;وقت&gt; &lt;نص/بالرد&gt;</code> | <code>.مسح قائمة نشر &lt;اسم&gt;</code>",
+            "<b>📣 النشر التلقائي (هنا / نظيف / متعدد / كل كروباتي):</b>",
+            "• <code>.نشر مؤقت 5د إعلانك</code> — ينشر هنا كل 5 دقائق (أو أضف رابط كروب)",
+            "• <code>.نشر نظيف 10د إعلانك</code> — يحذف منشوره السابق قبل نشر الجديد بدون إزعاج",
+            "• <code>.نشر كروباتي 15د إعلانك</code> — ينشر دورياً لكل كروبات حسابك بدون روابط!",
+            "• <code>.نشر متعدد 10د @كروب1 @كروب2 | نص</code> — ينشر لعدة كروبات محددة",
+            "• <code>.حفظ قائمة نشر</code> | <code>.قوائم النشر</code> | <code>.نشر قائمة</code> | <code>.مسح قائمة نشر</code>",
             "• <code>.ايقاف النشر المؤقت</code> | <code>.ايقاف النشر المتعدد</code>",
             "",
-            "<b>📢 الإذاعة والتوجيه الآمن:</b>",
+            "<b>📢 الإذاعة والأدوات المساعدة:</b>",
             "• <code>.توجيه للكروبات</code> | <code>.توجيه للخاص</code> | <code>.اذاعة للكل</code> | <code>.ايقاف الاذاعة</code>",
-            "",
-            "<b>🚀 أدوات سوبر مساعدة:</b>",
-            "• <code>.رسالة مؤقتة &lt;وقت&gt; &lt;نص&gt;</code> | <code>.تعديل مؤقت &lt;وقت&gt; &lt;نص جديد&gt;</code>",
-            "• <code>.فحص السوبر</code> | <code>.فحص الاخطاء</code> | <code>.معلومات الشات</code>",
-            "• <code>.منشن الكل</code> | <code>.ايقاف المنشن</code> | <code>.رابط الرسالة</code>",
-            "• <code>.اختصار</code> | <code>.تحليل النص</code> | <code>.عد تنازلي</code>",
+            "• <code>.رسالة مؤقتة 15ث نص</code> | <code>.تعديل مؤقت 5د نص جديد</code>",
+            "• <code>.فحص السوبر</code> | <code>.معلومات الشات</code> | <code>.منشن الكل</code> | <code>.رابط الرسالة</code> | <code>.اختصار</code> | <code>.عد تنازلي</code>",
         ], expandable=True)
         + f"\n{RIGHTS_BOX}"
     )
     await edit_or_reply(event, txt, parse_mode="html")
 
 
-# ==================== [ 3. درع الأمان ولوحة التحكم والإيقاف الشامل ] ====================
+@rthon_bot.rthon_cmd(
+    pattern=r"شرح السوبر$",
+    command=("شرح السوبر", plugin_category),
+    info={"header": "شرح مبسّط وواضح جداً لأوامر السوبر بأمثلة جاهزة للنسخ"},
+)
+async def cmd_super_guide(event):
+    txt = (
+        "<b>📘 الدليل السهل لأوامر السوبر — 777 RTHON</b>\n"
+        + _qbox([
+            "<b>💡 قاعدة ذهبية سهلة:</b>",
+            "كل أوامر التكرار والجدولة والنشر تشتغل <b>مباشرة بالمحادثة اللي أنت فاتحها</b> (خاص، كروب، قناة، أو توبيك) بدون أي رابط!",
+            "وإذا حبيت ترسل لكروب ثاني من مكانك، بس حط الرابط أو المعرف <b>بعد الأمر مباشرة</b>.",
+            "",
+            "<b>⏱️ كتابة الوقت (تقدر تكتبها بأي طريقة تحبها):</b>",
+            "• ثواني: <code>15</code> أو <code>15ث</code> أو <code>15s</code> أو <code>15 ثواني</code>",
+            "• دقائق: <code>2د</code> أو <code>2m</code> أو <code>2 دقائق</code>",
+            "• ساعات: <code>1س</code> أو <code>1h</code> أو <code>1 ساعة</code>",
+            "",
+            "<b>🔁 أمثلة التكرار:</b>",
+            "• هنا بنفس المحادثة: <code>.تكرار 10 15ث السلام عليكم</code>",
+            "• هنا بالرد على صورة/رسالة: <code>.تكرار 5 1د</code>",
+            "• لكروب ثاني بالرابط: <code>.تكرار https://t.me/grp 10 2د مرحبا</code>",
+            "",
+            "<b>⏰ أمثلة الجدولة:</b>",
+            "• رسالة واحدة بعد 10 دقائق هنا: <code>.مجدولة 10د تذكير مهم</code>",
+            "• 5 رسائل كل دقيقتين هنا: <code>.مجدولة 5 2د السلام عليكم</code>",
+            "• بساعة محددة هنا: <code>.جدولة ساعة 9:30م تبدأ الجلسة</code>",
+            "• كل يوم بنفس الساعة: <code>.جدولة يومية 08:00 صباح الخير</code>",
+            "",
+            "<b>📣 أمثلة النشر الدوري والنظيف:</b>",
+            "• نشر هنا كل 5 دقائق: <code>.نشر مؤقت 5د إعلانك هنا</code>",
+            "• نشر نظيف هنا (يحذف السابق): <code>.نشر نظيف 10د إعلانك هنا</code>",
+            "• نشر لكل كروباتك بدون روابط: <code>.نشر كروباتي 15د إعلانك هنا</code>",
+            "• تنويع النص ضد الحظر: افصل العبارات بـ <code>||</code> مثل: <code>عرض 1 || عرض 2</code>",
+            "",
+            "<b>🛑 التحكم والإيقاف:</b>",
+            "• تشوف كل الشغال بأرقامه: <code>.لوحة السوبر</code>",
+            "• توقف مهمة مؤقتاً وترجعها: <code>.تعليق مهمة 1</code> ثم <code>.استئناف مهمة 1</code>",
+            "• تلغي مهمة وحدة: <code>.ايقاف مهمة 1</code> | توقف كل شي فوراً: <code>.ايقاف السوبر الكل</code>",
+        ], expandable=True)
+        + "\n" + RIGHTS_BOX
+    )
+    await edit_or_reply(event, txt, parse_mode="html")
+
+
+# ==================== [ 3. درع الأمان ولوحة التحكم والتعليق والاستئناف والإيقاف الشامل ] ====================
 @rthon_bot.rthon_cmd(
     pattern=r"(?:امان السوبر|أمان السوبر)(?:\s+(\S+))?$",
     command=("امان السوبر", plugin_category),
-    info={"header": "ضبط مستوى درع منع الحظر لأوامر السوبر والتكرار والإذاعة"},
+    info={"header": "ضبط مستوى درع منع الحظر (عالي / متوسط / سريع)"},
 )
 async def cmd_super_safety(event):
     arg = (event.pattern_match.group(1) or "").strip().lower()
@@ -402,11 +515,11 @@ async def cmd_super_safety(event):
         _, cur = _get_safety()
         return await edit_or_reply(
             event,
-            "<b>🛡️ إعدادات درع منع الحظر (Anti-Ban Shield)</b>\n"
+            "<b>🛡️ درع منع الحظر الذكي (Anti-Ban)</b>\n"
             + _qbox([
                 f"• الوضع الحالي: <b>{cur['ar']}</b>",
-                "• <code>.امان السوبر عالي</code> — تأخير بشري + استراحة كل 12 رسالة + بصمة مخفية (الأكثر أماناً)",
-                "• <code>.امان السوبر متوسط</code> — متوازن بين السرعة والأمان (استراحة كل 18 رسالة)",
+                "• <code>.امان السوبر عالي</code> — أقصى حماية لحسابك (تأخير بشري + استراحة كل 12 رسالة + بصمة مخفية)",
+                "• <code>.امان السوبر متوسط</code> — توازن ممتاز بين السرعة والأمان",
                 "• <code>.امان السوبر سريع</code> — أسرع إرسال مع حماية فلود تلقائية",
             ]),
             parse_mode="html",
@@ -418,8 +531,8 @@ async def cmd_super_safety(event):
         event,
         f"<b>🛡️ تم ضبط درع منع الحظر إلى: {prof['ar']}</b>\n"
         + _qbox([
-            f"• أقل فاصل زمني: <code>{prof['min_delay']}ث</code>",
-            f"• التأخير البشري العشوائي: <code>+{int(prof['jitter_min']*100)}% ← +{int(prof['jitter_max']*100)}%</code>",
+            f"• أقل فاصل للتكرار: <code>{prof['min_delay']}ث</code> | للنشر الدوري: <code>{int(prof['min_periodic'])}ث</code>",
+            f"• تأخير بشري عشوائي: <code>+{int(prof['jitter_min']*100)}% ← +{int(prof['jitter_max']*100)}%</code>",
             f"• استراحة تلقائية: كل <code>{prof['batch_every']}</code> رسالة",
             f"• البصمة المخفية ضد التكرار: {'مفعّلة ✓' if prof['anti_dup'] else 'متوقفة'}",
         ]),
@@ -442,11 +555,11 @@ async def cmd_super_dashboard(event):
 
     lines = [
         f"🛡️ <b>درع منع الحظر:</b> {prof['ar']}",
-        f"📊 <b>إحصائيات الجلسة:</b> أُرسل <code>{_SUPER_STATS['sent'] + rep_sent}</code> رسالة | فلود مُعالج: <code>{_SUPER_STATS['floods']}</code>",
+        f"📊 <b>إجمالي المُرسل بالجلسة:</b> <code>{_SUPER_STATS['sent'] + rep_sent}</code> | فلود مُعالج: <code>{_SUPER_STATS['floods']}</code>",
         "",
     ]
     if super_active:
-        lines.append(f"<b>⏰ مهام السوبر والجدولة والنشر ({len(super_active)}):</b>")
+        lines.append(f"<b>⏰ مهام الجدولة والنشر النشطة ({len(super_active)}):</b>")
         for it in super_active:
             lines.append(
                 f"• <code>#{it['id']}</code> [{it['kind']}] <b>{html.escape(it['title'][:20])}</b> | أُرسل: <code>{it['sent']}</code> | {it['status']}"
@@ -455,25 +568,80 @@ async def cmd_super_dashboard(event):
         lines.append("• مهام الجدولة والنشر: <code>لا يوجد</code>")
 
     if rep_active:
-        lines.append(f"\n<b>🔁 مهام التكرار ({len(rep_active)}):</b>")
+        lines.append(f"\n<b>🔁 مهام التكرار النشطة ({len(rep_active)}):</b>")
         for it in rep_active:
             lines.append(
-                f"• <code>#{it['id']}</code> <b>{html.escape(it['title'][:20])}</b> | <code>{it['sent']}/{it['count']}</code> | {it['status']}"
+                f"• <code>#R{it['id']}</code> <b>{html.escape(it['title'][:20])}</b> | <code>{it['sent']}/{it['count']}</code> | {it['status']}"
             )
     else:
         lines.append("• مهام التكرار: <code>لا يوجد</code>")
 
-    lines.append("\n• إيقاف مهمة محددة: <code>.ايقاف مهمة [رقم]</code> | طوارئ: <code>.ايقاف السوبر الكل</code>")
+    lines.append("\n• تعليق مؤقت: <code>.تعليق مهمة 1</code> | استئناف: <code>.استئناف مهمة 1</code>")
+    lines.append("• إيقاف مهمة: <code>.ايقاف مهمة 1</code> | إيقاف الكل فوراً: <code>.ايقاف السوبر الكل</code>")
     await edit_or_reply(event, f"<b>🎛️ لوحة تحكم السوبر — {BRAND}</b>\n" + _qbox(lines, expandable=True) + "\n" + RIGHTS_BOX, parse_mode="html")
 
 
 @rthon_bot.rthon_cmd(
-    pattern=r"(?:ايقاف|إيقاف|الغاء|إلغاء)\s+مهمة\s+#?(\d+)$",
+    pattern=r"تعليق مهمة\s+#?([rR]?\d+)$",
+    command=("تعليق مهمة", plugin_category),
+    info={"header": "إيقاف مؤقت (Pause) لأي مهمة تكرار أو نشر أو جدولة بدون حذفها"},
+)
+async def cmd_pause_task(event):
+    tok = event.pattern_match.group(1).strip()
+    if tok.lower().startswith("r"):
+        tid = int(tok[1:])
+        rep_mod = sys.modules.get("rthon.plugins.التكرار")
+        if rep_mod and hasattr(rep_mod, "pause_repeat_task") and rep_mod.pause_repeat_task(tid):
+            return await edit_or_reply(event, f"⏸️ <b>تم تعليق مهمة التكرار <code>#R{tid}</code> مؤقتاً.</b> للاستئناف: <code>.استئناف مهمة R{tid}</code>", parse_mode="html")
+        return await edit_delete(event, f"⚠️ مهمة التكرار `#R{tid}` غير موجودة.")
+    tid = int(tok)
+    rec = _SUPER_TASKS.get(tid)
+    if rec and not rec["task"].done():
+        rec["paused"] = True
+        rec["status"] = "معلّق مؤقتاً ⏸️"
+        return await edit_or_reply(event, f"⏸️ <b>تم تعليق المهمة <code>#{tid}</code> ({html.escape(rec['kind'])}) مؤقتاً.</b> للاستئناف: <code>.استئناف مهمة {tid}</code>", parse_mode="html")
+    await edit_delete(event, f"⚠️ المهمة `#{tid}` غير موجودة أو منتهية.")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"استئناف مهمة\s+#?([rR]?\d+)$",
+    command=("استئناف مهمة", plugin_category),
+    info={"header": "استئناف تشغيل مهمة تم تعليقها مؤقتاً"},
+)
+async def cmd_resume_task(event):
+    tok = event.pattern_match.group(1).strip()
+    if tok.lower().startswith("r"):
+        tid = int(tok[1:])
+        rep_mod = sys.modules.get("rthon.plugins.التكرار")
+        if rep_mod and hasattr(rep_mod, "resume_repeat_task") and rep_mod.resume_repeat_task(tid):
+            return await edit_or_reply(event, f"▶️ <b>تم استئناف مهمة التكرار <code>#R{tid}</code> بنجاح ✓</b>", parse_mode="html")
+        return await edit_delete(event, f"⚠️ مهمة التكرار `#R{tid}` غير موجودة.")
+    tid = int(tok)
+    rec = _SUPER_TASKS.get(tid)
+    if rec and not rec["task"].done():
+        rec["paused"] = False
+        rec["status"] = "يعمل ✓"
+        return await edit_or_reply(event, f"▶️ <b>تم استئناف المهمة <code>#{tid}</code> ({html.escape(rec['kind'])}) بنجاح ✓</b>", parse_mode="html")
+    await edit_delete(event, f"⚠️ المهمة `#{tid}` غير موجودة أو منتهية.")
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:ايقاف|إيقاف|الغاء|إلغاء)\s+مهمة\s+#?([rR]?\d+)$",
     command=("ايقاف مهمة", plugin_category),
-    info={"header": "إيقاف مهمة مجدولة أو نشر دوري أو متعدد محددة برقمها"},
+    info={"header": "إيقاف وحذف مهمة مجدولة أو نشر أو تكرار محددة برقمها"},
 )
 async def cmd_stop_single_task(event):
-    tid = int(event.pattern_match.group(1))
+    tok = event.pattern_match.group(1).strip()
+    if tok.lower().startswith("r"):
+        tid = int(tok[1:])
+        rep_mod = sys.modules.get("rthon.plugins.التكرار")
+        if rep_mod and hasattr(rep_mod, "_REPEAT_REGISTRY"):
+            item = rep_mod._REPEAT_REGISTRY.pop(tid, None)
+            if item and not item["task"].done():
+                item["task"].cancel()
+                return await edit_or_reply(event, f"<b>⏹️ تم إيقاف مهمة التكرار <code>#R{tid}</code> بنجاح.</b>", parse_mode="html")
+        return await edit_delete(event, f"⚠️ مهمة التكرار `#R{tid}` غير موجودة.")
+    tid = int(tok)
     rec = _SUPER_TASKS.pop(tid, None)
     if rec and not rec["task"].done():
         rec["task"].cancel()
@@ -512,7 +680,7 @@ async def cmd_stop_everything(event):
         event,
         "<b>🛑 تم تفعيل الإيقاف الشامل بنجاح</b>\n"
         + _qbox([
-            f"• مهام السوبر والجدولة والنشر الملغاة: <code>{c_super}</code>",
+            f"• مهام الجدولة والنشر الملغاة: <code>{c_super}</code>",
             f"• مهام التكرار الملغاة: <code>{c_rep}</code>",
             f"• مهام المنشن الملغاة: <code>{c_ment}</code>",
             "• الإذاعة الجارية: <code>تم إيقافها ✓</code>",
@@ -521,14 +689,11 @@ async def cmd_stop_everything(event):
     )
 
 
-# ==================== [ 4. الرسالة المجدولة (محلي + عن بُعد بالرابط) ] ====================
+# ==================== [ 4. الرسالة المجدولة (بأي محادثة + اختياري بالرابط + رسالة واحدة أو متعددة) ] ====================
 @rthon_bot.rthon_cmd(
     pattern=r"(?:رساله مجدوله|رسالة مجدولة|مجدوله|مجدولة)(?:\s+([\s\S]+))?$",
     command=("رساله مجدوله", plugin_category),
-    info={
-        "header": "جدولة رسالة بالعدد والوقت (محلياً أو لأي رابط كروب/قناة/توبيك)",
-        "الاستخدام": "{tr}رساله مجدوله [رابط اختياري] <العدد> <الوقت> <النص/بالرد>",
-    },
+    info={"header": "جدولة رسالة (مرة واحدة أو عدة مرات) بأي محادثة مباشرة أو عبر رابط كروب"},
 )
 async def cmd_scheduled_msg(event):
     arg = (event.pattern_match.group(1) or "").strip()
@@ -536,62 +701,83 @@ async def cmd_scheduled_msg(event):
     if not arg:
         return await edit_or_reply(
             event,
-            "<b>⏰ محرك الرسائل المجدولة المطوّر — 777 RTHON</b>\n"
+            "<b>⏰ شرح أمر الرسالة المجدولة (سهل جداً)</b>\n"
             + _qbox([
-                "• بنفس المحادثة: <code>.رساله مجدوله 5 2m السلام عليكم</code>",
-                "• لأي كروب بالرابط: <code>.رساله مجدوله https://t.me/grp 10 5m اعلان 1 || اعلان 2</code>",
-                "• بالرد على صورة/رسالة: <code>.رساله مجدوله @group 4 10m</code>",
-                "• وحدات الوقت: <code>s/ث</code> ثوانٍ | <code>m/د</code> دقائق | <code>h/س</code> ساعات | <code>d/ي</code> أيام",
-                "• ساعة محددة باليوم: <code>.جدولة ساعة 21:30 نص الرسالة</code>",
-                "• عرض النشطة: <code>.المجدولة</code> | إلغاء الكل: <code>.ايقاف المجدولة</code>",
+                "<b>1️⃣ هنا بالمحادثة الحالية (بدون رابط):</b>",
+                "• لمرة واحدة بعد وقت: <code>.مجدولة 10د لا تنسى الاجتماع</code>",
+                "• لعدة مرات: <code>.مجدولة 5 2د السلام عليكم</code> (أو <code>.مجدولة 5 2 دقائق السلام عليكم</code>)",
+                "• بالرد على صورة/رسالة: <code>.مجدولة 3 5د</code>",
+                "",
+                "<b>2️⃣ لكروب أو قناة أخرى بالرابط (اختياري):</b>",
+                "• <code>.مجدولة https://t.me/grp 5 2د إعلان 1 || إعلان 2</code>",
+                "",
+                "• عرض المجدولة: <code>.المجدولة</code> | إلغاء الكل: <code>.ايقاف المجدولة</code>",
             ]),
             parse_mode="html",
         )
 
-    tokens = arg.split()
-    target_cid = event.chat_id
-    topic_id: int | None = None
-    target_title = "الدردشة الحالية"
+    target_cid, topic_id, target_title, rest, err = await _extract_target_and_rest(event, arg)
+    if err or target_cid is None:
+        return await edit_delete(event, f"❌ {err}")
 
-    if tokens and _is_target_token(tokens[0]):
-        tok = tokens[0]
-        rest = arg[len(tok):].strip()
-        cid, tid, ttl, err = await _resolve_target(event.client, tok)
-        if err or cid is None:
-            return await edit_delete(event, f"❌ {err}")
-        target_cid, topic_id, target_title = cid, tid, ttl
-    else:
-        rest = arg
-
-    parts = rest.split(maxsplit=2)
-    if len(parts) < 2 or not parts[0].isdigit():
-        return await edit_delete(event, "❌ صيغة غير صحيحة. مثال: `.رساله مجدوله 5 2m مرحبا` أو `.رساله مجدوله @group 5 2m مرحبا`")
-
-    count = max(1, min(200, int(parts[0])))
-    interval = _parse_duration(parts[1])
     _, prof = _get_safety()
-    if interval is None or interval < prof["min_delay"]:
-        return await edit_delete(event, f"❌ أقل وقت آمن للجدولة حسب وضع الأمان هو `{prof['min_delay']}ث` (مثال: `30s` أو `5m`).")
+    # Smart parser:
+    # Mode 1: "<count> <duration (1 or 2 tokens)> [text]" -> e.g. "5 2د مرحبا" or "5 2 دقائق مرحبا"
+    # Mode 2: "<duration (with unit)> [text]" -> single-shot (count=1), e.g. "10د تذكير" or "5 دقائق تذكير"
+    first_split = rest.split(maxsplit=1)
+    first_tok = first_split[0] if first_split else ""
+    after_first = first_split[1].strip() if len(first_split) > 1 else ""
 
-    msg_text = parts[2].strip() if len(parts) >= 3 else ""
+    count = 1
+    interval: float | None = None
+    msg_text = ""
+
+    if first_tok.isdigit():
+        # Check if user wrote "10 دقائق مرحبا" (single-shot 2-token duration) vs "5 2د مرحبا" (count + duration)
+        second_tok = after_first.split(maxsplit=1)[0].lower() if after_first else ""
+        if second_tok in _UNIT_MULTIPLIERS and second_tok != "":
+            interval, msg_text = _consume_duration(rest)
+            count = 1
+        else:
+            count = max(1, min(200, int(first_tok)))
+            interval, msg_text = _consume_duration(after_first)
+    else:
+        interval, msg_text = _consume_duration(rest)
+        count = 1
+
+    if interval is None or interval < prof["min_delay"]:
+        return await edit_delete(
+            event,
+            f"❌ تأكد من كتابة الوقت بشكل صحيح (أقل وقت آمن `{prof['min_delay']}ث`).\n"
+            "• مثال لمرة واحدة: `.مجدولة 10د تذكير`\n"
+            "• مثال لعدة مرات: `.مجدولة 5 2د مرحبا`",
+        )
+
     if not msg_text and not reply:
-        return await edit_delete(event, "❌ اكتب نص الرسالة أو رد على رسالة/ميديا لجدولتها.")
+        return await edit_delete(event, "❌ اكتب نص الرسالة أو ردّ على رسالة/صورة لجدولتها.")
 
     holder: dict = {}
 
     async def _worker():
         sent_since_rest = 0
-        for step in range(count):
+        step = 0
+        while step < count:
+            if holder.get("rec") and holder["rec"].get("paused"):
+                await asyncio.sleep(2.0)
+                continue
             _, cur_prof = _get_safety()
             try:
-                await asyncio.sleep(_jitter(interval, cur_prof))
+                await asyncio.sleep(_jitter(interval, cur_prof) if count > 1 else interval)
+                if holder.get("rec") and holder["rec"].get("paused"):
+                    continue
                 await _send_payload(event.client, target_cid, msg_text, reply, step, cur_prof["anti_dup"], topic_id)
+                step += 1
                 _SUPER_STATS["sent"] += 1
                 sent_since_rest += 1
                 if holder.get("rec"):
-                    holder["rec"]["sent"] += 1
-                    holder["rec"]["status"] = f"يعمل ({holder['rec']['sent']}/{count})"
-                if sent_since_rest >= cur_prof["batch_every"] and step + 1 < count:
+                    holder["rec"]["sent"] = step
+                    holder["rec"]["status"] = f"يعمل ({step}/{count})"
+                if sent_since_rest >= cur_prof["batch_every"] and step < count:
                     sent_since_rest = 0
                     await asyncio.sleep(random.uniform(*cur_prof["batch_rest"]))
             except PeerFloodError:
@@ -625,111 +811,107 @@ async def cmd_scheduled_msg(event):
         event,
         f"<b>⏰ تم تفعيل الرسالة المجدولة (مهمة <code>#{tid}</code>)</b>\n"
         + _qbox([
-            f"• الوجهة: <b>{html.escape(target_title)}</b> (<code>{target_cid}</code>)",
-            f"• العدد: <code>{count}</code> | الفاصل: <code>{_fmt_duration(interval)}</code> (+تأخير بشري)",
+            f"• المكان: <b>{html.escape(target_title)}</b>",
+            f"• العدد: <code>{count}</code> | كل: <code>{_fmt_duration(interval)}</code>",
             f"• درع الأمان: <b>{prof['ar']}</b>",
-            f"• للإلغاء: <code>.ايقاف مهمة {tid}</code> أو <code>.ايقاف المجدولة</code>",
+            f"• تعليق مؤقت: <code>.تعليق مهمة {tid}</code> | إلغاء: <code>.ايقاف مهمة {tid}</code>",
         ]),
         parse_mode="html",
     )
 
 
-# ==================== [ 5. جدولة بساعة محددة (.جدولة ساعة) ] ====================
-@rthon_bot.rthon_cmd(
-    pattern=r"(?:جدولة ساعة|جدوله ساعه)(?:\s+([\s\S]+))?$",
-    command=("جدولة ساعة", plugin_category),
-    info={"header": "إرسال رسالة في ساعة محددة بالضبط (بتوقيت بغداد/منطقتك) محلياً أو لأي رابط"},
-)
-async def cmd_schedule_clock(event):
+# ==================== [ 5. جدولة بساعة محددة (.جدولة ساعة) + يومية (.جدولة يومية) ] ====================
+async def _schedule_clock_impl(event, daily: bool):
     arg = (event.pattern_match.group(1) or "").strip()
     reply = await event.get_reply_message()
+    cmd_lbl = ".جدولة يومية" if daily else ".جدولة ساعة"
     if not arg:
         return await edit_or_reply(
             event,
-            "<b>🕒 جدولة رسالة بساعة محددة بالضبط</b>\n"
+            f"<b>🕒 شرح أمر {cmd_lbl}</b>\n"
             + _qbox([
-                "• بنفس المحادثة: <code>.جدولة ساعة 21:30 تبدأ الجلسة الآن</code>",
-                "• بصيغة ص/م: <code>.جدولة ساعة 9:30م تصبحون على خير</code>",
-                "• لأي كروب/قناة بالرابط: <code>.جدولة ساعة https://t.me/grp 08:00 صباح الخير</code>",
-                "• أو بالرد على صورة/رسالة مع الساعة فقط.",
+                f"<b>1️⃣ هنا بالمحادثة الحالية (بدون رابط):</b>",
+                f"• <code>{cmd_lbl} 21:30 تبدأ الجلسة الآن</code>",
+                f"• أو بصيغة ص/م: <code>{cmd_lbl} 9:30م تصبحون على خير</code> أو <code>{cmd_lbl} 8ص صباح الخير</code>",
+                f"• بالرد على رسالة/صورة: <code>{cmd_lbl} 22:00</code>",
+                "",
+                "<b>2️⃣ لكروب أو قناة أخرى بالرابط (اختياري):</b>",
+                f"• <code>{cmd_lbl} https://t.me/grp 08:00 أذكار الصباح</code>",
             ]),
             parse_mode="html",
         )
 
-    tokens = arg.split()
-    target_cid = event.chat_id
-    topic_id: int | None = None
-    target_title = "الدردشة الحالية"
-
-    if tokens and _is_target_token(tokens[0]):
-        tok = tokens[0]
-        rest = arg[len(tok):].strip()
-        cid, tid, ttl, err = await _resolve_target(event.client, tok)
-        if err or cid is None:
-            return await edit_delete(event, f"❌ {err}")
-        target_cid, topic_id, target_title = cid, tid, ttl
-    else:
-        rest = arg
+    target_cid, topic_id, target_title, rest, err = await _extract_target_and_rest(event, arg)
+    if err or target_cid is None:
+        return await edit_delete(event, f"❌ {err}")
 
     parts = rest.split(maxsplit=1)
     if not parts:
-        return await edit_delete(event, "❌ اكتب الساعة المطلوبة مثل `21:30` أو `9:30م`.")
-    tm_tok = parts[0].strip()
+        return await edit_delete(event, f"❌ اكتب الساعة المطلوبة. مثال: `{cmd_lbl} 21:30 مرحبا` أو `{cmd_lbl} 9م مرحبا`")
+    parsed_hm = _parse_clock_time(parts[0])
+    if parsed_hm is None:
+        return await edit_delete(event, "❌ صيغة الساعة غير صحيحة. اكتبها هكذا: `21:30` أو `9:30م` أو `8ص`.")
+    hr, mn = parsed_hm
     msg_text = parts[1].strip() if len(parts) > 1 else ""
     if not msg_text and not reply:
-        return await edit_delete(event, "❌ اكتب نص الرسالة أو رد على رسالة لجدولتها.")
-
-    m = re.fullmatch(r"(\d{1,2}):(\d{2})\s*(ص|م|am|pm)?", tm_tok, re.I)
-    if not m:
-        return await edit_delete(event, "❌ صيغة الساعة غير صحيحة. اكتبها هكذا: `21:30` أو `09:15` أو `9:30م`.")
-    hr, mn = int(m.group(1)), int(m.group(2))
-    ampm = (m.group(3) or "").lower()
-    if ampm in ("م", "pm") and hr < 12:
-        hr += 12
-    elif ampm in ("ص", "am") and hr == 12:
-        hr = 0
-    if not (0 <= hr <= 23 and 0 <= mn <= 59):
-        return await edit_delete(event, "❌ الساعة أو الدقيقة خارج النطاق الصحيح.")
+        return await edit_delete(event, "❌ اكتب نص الرسالة أو ردّ على رسالة/صورة لجدولتها.")
 
     now = _now_local()
-    run_at = now.replace(hour=hr, minute=mn, second=0, microsecond=0)
-    if run_at <= now:
-        run_at += timedelta(days=1)
-    wait_sec = (run_at - now).total_seconds()
+    next_run = now.replace(hour=hr, minute=mn, second=0, microsecond=0)
+    if next_run <= now:
+        next_run += timedelta(days=1)
 
     holder: dict = {}
 
     async def _worker():
-        try:
-            await asyncio.sleep(wait_sec)
-            await _send_payload(event.client, target_cid, msg_text, reply, 0, False, topic_id)
-            _SUPER_STATS["sent"] += 1
-            if holder.get("rec"):
-                holder["rec"]["sent"] = 1
-                holder["rec"]["status"] = "تم الإرسال ✅"
-        except asyncio.CancelledError:
-            pass
-        except Exception as exc:
-            if holder.get("rec"):
-                holder["rec"]["status"] = f"خطأ: {str(exc)[:25]}"
+        step = 0
+        target_dt = next_run
+        while True:
+            wait_s = max(1.0, (target_dt - _now_local()).total_seconds())
+            try:
+                await asyncio.sleep(wait_s)
+                if holder.get("rec") and holder["rec"].get("paused"):
+                    if not daily:
+                        break
+                    target_dt += timedelta(days=1)
+                    continue
+                _, cur_prof = _get_safety()
+                await _send_payload(event.client, target_cid, msg_text, reply, step, cur_prof["anti_dup"] if daily else False, topic_id)
+                step += 1
+                _SUPER_STATS["sent"] += 1
+                if holder.get("rec"):
+                    holder["rec"]["sent"] = step
+                    holder["rec"]["status"] = "يعمل يومياً ✓" if daily else "تم الإرسال ✅"
+            except asyncio.CancelledError:
+                break
+            except Exception as exc:
+                if holder.get("rec"):
+                    holder["rec"]["status"] = f"خطأ: {str(exc)[:25]}"
+                if not daily:
+                    break
+            if not daily:
+                break
+            target_dt += timedelta(days=1)
 
     task = asyncio.create_task(_worker())
+    kind_lbl = "جدولة يومية" if daily else "ساعة محددة"
     tid = _register_task(
-        "ساعة محددة",
+        kind_lbl,
         target_title,
         target_cid,
-        {"count": 1, "interval_lbl": run_at.strftime("%H:%M"), "preview": (msg_text or "ميديا")[:30]},
+        {"count": 0 if daily else 1, "interval_lbl": next_run.strftime("%I:%M %p"), "preview": (msg_text or "ميديا")[:30]},
         task,
     )
     holder["rec"] = _SUPER_TASKS[tid]
 
+    wait_sec = (next_run - now).total_seconds()
     await edit_or_reply(
         event,
-        f"<b>🕒 تم جدولة الرسالة بساعة محددة (مهمة <code>#{tid}</code>)</b>\n"
+        f"<b>🕒 تم تفعيل ({kind_lbl}) — مهمة <code>#{tid}</code></b>\n"
         + _qbox([
-            f"• الوجهة: <b>{html.escape(target_title)}</b>",
-            f"• موعد الإرسال: <code>{run_at.strftime('%Y-%m-%d %I:%M %p')}</code>",
-            f"• الوقت المتبقي: <code>{_fmt_duration(wait_sec)}</code>",
+            f"• المكان: <b>{html.escape(target_title)}</b>",
+            f"• الموعد القادم: <code>{next_run.strftime('%Y-%m-%d %I:%M %p')}</code> (بعد <code>{_fmt_duration(wait_sec)}</code>)",
+            f"• التكرار: {'كل يوم تلقائياً 🔁' if daily else 'مرة واحدة فقط'}",
             f"• للإلغاء: <code>.ايقاف مهمة {tid}</code>",
         ]),
         parse_mode="html",
@@ -737,12 +919,30 @@ async def cmd_schedule_clock(event):
 
 
 @rthon_bot.rthon_cmd(
+    pattern=r"(?:جدولة ساعة|جدوله ساعه)(?:\s+([\s\S]+))?$",
+    command=("جدولة ساعة", plugin_category),
+    info={"header": "إرسال رسالة بساعة محددة بالضبط بأي محادثة أو عبر رابط كروب"},
+)
+async def cmd_schedule_clock(event):
+    await _schedule_clock_impl(event, daily=False)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:جدولة يومية|جدوله يوميه)(?:\s+([\s\S]+))?$",
+    command=("جدولة يومية", plugin_category),
+    info={"header": "إرسال رسالة تلقائياً كل يوم بنفس الساعة بأي محادثة أو عبر رابط"},
+)
+async def cmd_schedule_daily(event):
+    await _schedule_clock_impl(event, daily=True)
+
+
+@rthon_bot.rthon_cmd(
     pattern=r"المجدولة$",
     command=("المجدولة", plugin_category),
-    info={"header": "عرض الرسائل المجدولة النشطة حالياً", "usage": "{tr}المجدولة"},
+    info={"header": "عرض جميع الرسائل المجدولة واليومية النشطة حالياً"},
 )
 async def cmd_list_scheduled(event):
-    active = [r for r in _SUPER_TASKS.values() if not r["task"].done() and r["kind"] in ("مجدولة", "ساعة محددة")]
+    active = [r for r in _SUPER_TASKS.values() if not r["task"].done() and r["kind"] in ("مجدولة", "ساعة محددة", "جدولة يومية")]
     if not active:
         return await edit_or_reply(event, "ℹ️ <b>لا توجد رسائل مجدولة نشطة حالياً.</b>", parse_mode="html")
     lines = [
@@ -759,12 +959,12 @@ async def cmd_list_scheduled(event):
 @rthon_bot.rthon_cmd(
     pattern=r"(?:ايقاف|إيقاف|الغاء|إلغاء)\s+(?:المجدولة|المجدوله|الجدولة|الجدوله)$",
     command=("ايقاف المجدولة", plugin_category),
-    info={"header": "إلغاء جميع الرسائل المجدولة النشطة", "usage": "{tr}ايقاف المجدولة"},
+    info={"header": "إلغاء جميع الرسائل المجدولة النشطة"},
 )
 async def cmd_stop_scheduled(event):
     stopped = 0
     for tid, item in list(_SUPER_TASKS.items()):
-        if item["kind"] in ("مجدولة", "ساعة محددة"):
+        if item["kind"] in ("مجدولة", "ساعة محددة", "جدولة يومية"):
             if not item["task"].done():
                 item["task"].cancel()
                 stopped += 1
@@ -776,7 +976,7 @@ async def cmd_stop_scheduled(event):
     )
 
 
-# ==================== [ 6. النشر المؤقت + النشر النظيف (حذف السابق تلقائياً) ] ====================
+# ==================== [ 6. النشر المؤقت + النشر النظيف (بأي محادثة أو برابط) ] ====================
 async def _start_periodic(event, clean_mode: bool):
     arg = (event.pattern_match.group(1) or "").strip()
     reply = await event.get_reply_message()
@@ -786,44 +986,35 @@ async def _start_periodic(event, clean_mode: bool):
     if not arg:
         return await edit_or_reply(
             event,
-            f"<b>📣 طريقة استخدام {cmd_lbl}</b>\n"
+            f"<b>📣 شرح أمر {cmd_lbl} (يشتغل هنا أو بأي كروب)</b>\n"
             + _qbox([
-                f"• بنفس المحادثة: <code>{cmd_lbl} 5m إعلانك هنا</code>",
-                f"• لأي كروب/قناة بالرابط: <code>{cmd_lbl} https://t.me/grp 10m نص1 || نص2</code>",
-                f"• بالرد على صورة/رسالة: <code>{cmd_lbl} @group 15m</code>",
-                "• ميزة النشر النظيف: يحذف منشوره السابق تلقائياً قبل نشر الجديد حتى يبقى إعلانك بالأسفل بدون إزعاج!",
+                "<b>1️⃣ هنا بالمحادثة الحالية (بدون رابط):</b>",
+                f"• <code>{cmd_lbl} 5د إعلانك هنا</code> (أو <code>{cmd_lbl} 5 دقائق إعلانك هنا</code>)",
+                f"• بالرد على صورة/رسالة: <code>{cmd_lbl} 10د</code>",
+                "",
+                "<b>2️⃣ لكروب أو قناة أخرى بالرابط (اختياري):</b>",
+                f"• <code>{cmd_lbl} https://t.me/grp 10د نص 1 || نص 2</code>",
+                "",
+                "• ميزة <b>النشر النظيف</b>: يحذف منشوره السابق تلقائياً قبل نشر الجديد حتى يبقى إعلانك بالأسفل بدون إزعاج!",
                 "• للإيقاف: <code>.ايقاف النشر المؤقت</code> أو <code>.ايقاف مهمة [رقم]</code>",
             ]),
             parse_mode="html",
         )
 
-    tokens = arg.split()
-    target_cid = event.chat_id
-    topic_id: int | None = None
-    target_title = "الدردشة الحالية"
+    target_cid, topic_id, target_title, rest, err = await _extract_target_and_rest(event, arg)
+    if err or target_cid is None:
+        return await edit_delete(event, f"❌ {err}")
 
-    if tokens and _is_target_token(tokens[0]):
-        tok = tokens[0]
-        rest = arg[len(tok):].strip()
-        cid, tid, ttl, err = await _resolve_target(event.client, tok)
-        if err or cid is None:
-            return await edit_delete(event, f"❌ {err}")
-        target_cid, topic_id, target_title = cid, tid, ttl
-    else:
-        rest = arg
-
-    parts = rest.split(maxsplit=1)
-    interval = _parse_duration(parts[0])
+    interval, post_text = _consume_duration(rest)
     if interval is None or interval < prof["min_periodic"]:
         return await edit_delete(
             event,
-            f"❌ لحماية حسابك من الحظر، أقل فاصل للنشر الدوري بوضع الأمان الحالي هو `{int(prof['min_periodic'])}s` (مثال: `2m` أو `5m`).",
+            f"❌ لحماية حسابك من الحظر، أقل فاصل للنشر الدوري هو `{int(prof['min_periodic'])}ث`.\n"
+            f"• مثال هنا: `{cmd_lbl} 5د إعلانك`\n• مثال برابط: `{cmd_lbl} @group 5د إعلانك`",
         )
-    post_text = parts[1].strip() if len(parts) > 1 else ""
     if not post_text and not reply:
-        return await edit_delete(event, "❌ اكتب النص أو رد على رسالة للنشر.")
+        return await edit_delete(event, "❌ اكتب النص بعد الوقت أو ردّ على رسالة/صورة للنشر.")
 
-    # Cancel any previous periodic task on the same target chat
     for old_id, rec in list(_SUPER_TASKS.items()):
         if rec["kind"] in ("نشر مؤقت", "نشر نظيف") and rec["chat_id"] == target_cid:
             if not rec["task"].done():
@@ -836,6 +1027,9 @@ async def _start_periodic(event, clean_mode: bool):
         step = 0
         last_sent_msg = None
         while True:
+            if holder.get("rec") and holder["rec"].get("paused"):
+                await asyncio.sleep(2.0)
+                continue
             _, cur_prof = _get_safety()
             try:
                 if clean_mode and last_sent_msg is not None:
@@ -881,10 +1075,10 @@ async def _start_periodic(event, clean_mode: bool):
         event,
         f"<b>📣 تم تفعيل ({kind_lbl}) بنجاح — مهمة <code>#{tid}</code></b>\n"
         + _qbox([
-            f"• الوجهة: <b>{html.escape(target_title)}</b> (<code>{target_cid}</code>)",
-            f"• الفاصل الزمني: <code>{_fmt_duration(interval)}</code> (+تأخير بشري آمن)",
+            f"• المكان: <b>{html.escape(target_title)}</b>",
+            f"• كل: <code>{_fmt_duration(interval)}</code> (+تأخير بشري آمن)",
             f"• حذف السابق تلقائياً: {'مفعّل ✅' if clean_mode else 'لا'}",
-            f"• للإيقاف: <code>.ايقاف مهمة {tid}</code> أو <code>.ايقاف النشر المؤقت</code>",
+            f"• تعليق مؤقت: <code>.تعليق مهمة {tid}</code> | إيقاف: <code>.ايقاف مهمة {tid}</code>",
         ]),
         parse_mode="html",
     )
@@ -893,7 +1087,7 @@ async def _start_periodic(event, clean_mode: bool):
 @rthon_bot.rthon_cmd(
     pattern=r"نشر مؤقت(?:\s+([\s\S]+))?$",
     command=("نشر مؤقت", plugin_category),
-    info={"header": "نشر دوري آمن محلياً أو لأي رابط كروب/قناة/توبيك"},
+    info={"header": "نشر دوري آمن بنفس المحادثة أو لأي رابط كروب/قناة"},
 )
 async def cmd_timed_post(event):
     await _start_periodic(event, clean_mode=False)
@@ -902,7 +1096,7 @@ async def cmd_timed_post(event):
 @rthon_bot.rthon_cmd(
     pattern=r"نشر نظيف(?:\s+([\s\S]+))?$",
     command=("نشر نظيف", plugin_category),
-    info={"header": "نشر دوري ذكي يحذف رسالته السابقة قبل إرسال الجديدة حتى لا يزعج الكروب"},
+    info={"header": "نشر دوري يحذف منشوره السابق تلقائياً قبل إرسال الجديد (هنا أو برابط)"},
 )
 async def cmd_clean_post(event):
     await _start_periodic(event, clean_mode=True)
@@ -921,34 +1115,25 @@ async def cmd_stop_timed_post(event):
                 stopped += 1
             _SUPER_TASKS.pop(tid, None)
     if stopped:
-        return await edit_or_reply(event, f"<b>⏹️ تم إيقاف النشر الدوري في هذه الدردشة (<code>{stopped}</code>).</b>", parse_mode="html")
-    await edit_or_reply(event, "ℹ️ <b>لا يوجد نشر مؤقت شغال هنا. لإيقاف مهمة عن بُعد استخدم:</b> <code>.لوحة السوبر</code>", parse_mode="html")
+        return await edit_or_reply(event, f"<b>⏹️ تم إيقاف النشر الدوري هنا (<code>{stopped}</code>).</b>", parse_mode="html")
+    await edit_or_reply(event, "ℹ️ <b>لا يوجد نشر مؤقت هنا. لإيقاف مهمة بمكان آخر راجع:</b> <code>.لوحة السوبر</code>", parse_mode="html")
 
 
-# ==================== [ 7. النشر المتعدد وقوائم الكروبات المحفوظة ] ====================
-async def _launch_multi_campaign(event, target_tokens: list[str], interval: float, post_text: str, reply_msg, campaign_name: str):
+# ==================== [ 7. نشر لكل كروباتي (.نشر كروباتي) + النشر المتعدد + القوائم ] ====================
+async def _launch_multi_campaign(event, resolved: list[tuple[int, int | None, str]], interval: float, post_text: str, reply_msg, campaign_name: str, status_msg, fail_cnt: int = 0):
     _, prof = _get_safety()
-    st = await edit_or_reply(event, f"🔎 <b>جاري التحقق من {len(target_tokens)} وجهة وتجهيز الحملة الآمنة...</b>", parse_mode="html")
-
-    resolved: list[tuple[int, int | None, str]] = []
-    failed: list[str] = []
-    for tok in target_tokens[:30]:
-        cid, tid, ttl, err = await _resolve_target(event.client, tok)
-        if cid is not None:
-            resolved.append((cid, tid, ttl))
-        else:
-            failed.append(tok)
-
-    if not resolved:
-        return await edit_delete(st, "❌ لم يتم العثور على أي كروب أو قناة صالحة من القائمة المحددة.")
-
     holder: dict = {}
 
     async def _campaign_loop():
         round_no = 0
         while True:
+            if holder.get("rec") and holder["rec"].get("paused"):
+                await asyncio.sleep(2.0)
+                continue
             _, cur_prof = _get_safety()
             for cid, tid, ttl in resolved:
+                if holder.get("rec") and holder["rec"].get("paused"):
+                    break
                 try:
                     await _send_payload(event.client, cid, post_text, reply_msg, round_no, cur_prof["anti_dup"], tid)
                     _SUPER_STATS["sent"] += 1
@@ -966,7 +1151,6 @@ async def _launch_multi_campaign(event, target_tokens: list[str], interval: floa
                     return
                 except Exception:
                     pass
-                # Smart human delay between each group to avoid spam detection
                 await asyncio.sleep(random.uniform(*cur_prof["between_groups"]))
             round_no += 1
             if holder.get("rec"):
@@ -983,23 +1167,64 @@ async def _launch_multi_campaign(event, target_tokens: list[str], interval: floa
     )
     holder["rec"] = _SUPER_TASKS[tid]
 
-    fail_txt = f"\n• تعذر الوصول إلى: <code>{len(failed)}</code>" if failed else ""
-    await st.edit(
-        f"<b>🚀 تم إطلاق حملة النشر المتعدد الآمنة (مهمة <code>#{tid}</code>)</b>\n"
+    fail_txt = f"\n• تعذر الوصول إلى: <code>{fail_cnt}</code>" if fail_cnt else ""
+    await status_msg.edit(
+        f"<b>🚀 تم إطلاق الحملة الآمنة ({html.escape(campaign_name)}) — مهمة <code>#{tid}</code></b>\n"
         + _qbox([
             f"• الكروبات النشطة: <code>{len(resolved)}</code>{fail_txt}",
-            f"• فاصل كل جولة: <code>{_fmt_duration(interval)}</code> (+فاصل بشري بين كل كروب وآخر)",
+            f"• فاصل كل جولة: <code>{_fmt_duration(interval)}</code> (+فاصل بشري بين كل كروب)",
             f"• درع منع الحظر: <b>{prof['ar']}</b>",
-            f"• للإيقاف: <code>.ايقاف مهمة {tid}</code> أو <code>.ايقاف النشر المتعدد</code>",
+            f"• تعليق مؤقت: <code>.تعليق مهمة {tid}</code> | إيقاف: <code>.ايقاف مهمة {tid}</code>",
         ]),
         parse_mode="html",
     )
 
 
 @rthon_bot.rthon_cmd(
+    pattern=r"نشر كروباتي(?:\s+([\s\S]+))?$",
+    command=("نشر كروباتي", plugin_category),
+    info={"header": "نشر دوري آمن لكل الكروبات بحسابك تلقائياً بدون كتابة أي رابط"},
+)
+async def cmd_post_my_groups(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    reply = await event.get_reply_message()
+    _, prof = _get_safety()
+    if not arg:
+        return await edit_or_reply(
+            event,
+            "<b>📢 شرح أمر نشر كروباتي (بدون روابط!)</b>\n"
+            + _qbox([
+                "ينشر إعلانك دورياً لكل الكروبات اللي بحسابك بفاصل بشري آمن ضد الحظر:",
+                "• بنص مباشر: <code>.نشر كروباتي 15د إعلانك هنا</code>",
+                "• مع تنويع النص: <code>.نشر كروباتي 20 دقائق عرض 1 || عرض 2</code>",
+                "• بالرد على صورة/رسالة: <code>.نشر كروباتي 15د</code>",
+                "• للإيقاف: <code>.ايقاف النشر المتعدد</code>",
+            ]),
+            parse_mode="html",
+        )
+    interval, post_text = _consume_duration(arg)
+    if interval is None or interval < max(60.0, prof["min_periodic"]):
+        return await edit_delete(event, "❌ لحماية حسابك، أقل فاصل لنشر جميع كروباتك هو `1د` (دقيقة واحدة) والأفضل `10د` فأكثر.")
+    if not post_text and not reply:
+        return await edit_delete(event, "❌ اكتب النص بعد الوقت أو ردّ على رسالة/صورة.")
+
+    st = await edit_or_reply(event, "🔎 <b>جاري جمع كروبات حسابك وتجهيز الحملة الآمنة...</b>", parse_mode="html")
+    blacklist = {-1001236815136, -1001614012587}
+    resolved = []
+    async for d in event.client.iter_dialogs():
+        if d.is_group and d.id not in blacklist:
+            resolved.append((d.id, None, d.name or str(d.id)))
+            if len(resolved) >= 40:
+                break
+    if not resolved:
+        return await edit_delete(st, "❌ لم يتم العثور على كروبات في حسابك.")
+    await _launch_multi_campaign(event, resolved, interval, post_text, reply, "كل كروباتي", st)
+
+
+@rthon_bot.rthon_cmd(
     pattern=r"نشر متعدد(?:\s+([\s\S]+))?$",
     command=("نشر متعدد", plugin_category),
-    info={"header": "نشر آمن متكرر لعدة كروبات وقنوات دفعة واحدة بالروابط"},
+    info={"header": "نشر آمن متكرر لعدة كروبات محددة بالروابط دفعة واحدة"},
 )
 async def cmd_multi_post(event):
     arg = (event.pattern_match.group(1) or "").strip()
@@ -1008,28 +1233,38 @@ async def cmd_multi_post(event):
     if not arg:
         return await edit_or_reply(
             event,
-            "<b>🌐 النشر المتعدد الآمن لعدة كروبات دفعة واحدة</b>\n"
+            "<b>🌐 شرح النشر المتعدد لعدة كروبات</b>\n"
             + _qbox([
-                "• بنص مباشر:\n<code>.نشر متعدد 10m https://t.me/g1,https://t.me/g2 | إعلانك هنا</code>",
-                "• مع نصوص متغيرة ضد التكرار:\n<code>.نشر متعدد 15m @g1,@g2,@g3 | عرض 1 || عرض 2</code>",
-                "• بالرد على صورة/رسالة:\n<code>.نشر متعدد 10m @g1,@g2</code>",
+                "• بنص مباشر:\n<code>.نشر متعدد 10د @كروب1 @كروب2 | إعلانك هنا</code>",
+                "• مع تنويع النص:\n<code>.نشر متعدد 15د https://t.me/g1 @g2 | عرض 1 || عرض 2</code>",
+                "• بالرد على صورة/رسالة:\n<code>.نشر متعدد 10د @كروب1 @كروب2</code>",
                 "• لإيقاف الحملات: <code>.ايقاف النشر المتعدد</code>",
             ]),
             parse_mode="html",
         )
 
     left, post_text = (arg.split("|", 1)[0].strip(), arg.split("|", 1)[1].strip()) if "|" in arg else (arg, "")
-    parts = left.split(maxsplit=1)
-    if len(parts) < 2:
-        return await edit_delete(event, "❌ الصيغة: `.نشر متعدد 10m @g1,@g2 | نص الرسالة`")
-    interval = _parse_duration(parts[0])
+    interval, targets_raw = _consume_duration(left)
     if interval is None or interval < prof["min_periodic"]:
-        return await edit_delete(event, f"❌ أقل فاصل للنشر المتعدد هو `{int(prof['min_periodic'])}s`.")
+        return await edit_delete(event, f"❌ اكتب الوقت أولاً (أقل فاصل `{int(prof['min_periodic'])}ث`). مثال: `.نشر متعدد 10د @g1 @g2 | نص`")
     if not post_text and not reply:
-        return await edit_delete(event, "❌ اكتب النص بعد علامة `|` أو رد على رسالة/ميديا.")
+        return await edit_delete(event, "❌ اكتب النص بعد علامة `|` أو ردّ على رسالة/ميديا.")
 
-    targets = [x.strip() for x in re.split(r"[,،\s]+", parts[1]) if x.strip()]
-    await _launch_multi_campaign(event, targets, interval, post_text, reply, "حملة متعددة")
+    targets = [x.strip() for x in re.split(r"[,،\s]+", targets_raw) if x.strip()]
+    if not targets:
+        return await edit_delete(event, "❌ اكتب رابط أو معرّف كروب واحد على الأقل.")
+
+    st = await edit_or_reply(event, f"🔎 <b>جاري التحقق من {len(targets)} وجهة...</b>", parse_mode="html")
+    resolved, fail_cnt = [], 0
+    for tok in targets[:30]:
+        cid, tid, ttl, err = await _resolve_target(event.client, tok)
+        if cid is not None:
+            resolved.append((cid, tid, ttl))
+        else:
+            fail_cnt += 1
+    if not resolved:
+        return await edit_delete(st, "❌ لم يتم العثور على أي كروب صالح من القائمة.")
+    await _launch_multi_campaign(event, resolved, interval, post_text, reply, "نشر متعدد", st, fail_cnt)
 
 
 @rthon_bot.rthon_cmd(
@@ -1044,13 +1279,13 @@ async def cmd_stop_multi(event):
                 rec["task"].cancel()
                 stopped += 1
             _SUPER_TASKS.pop(tid, None)
-    await edit_or_reply(event, f"<b>⏹️ تم إيقاف حملات النشر المتعدد (<code>{stopped}</code>).</b>", parse_mode="html")
+    await edit_or_reply(event, f"<b>⏹️ تم إيقاف حملات النشر المتعدد وكروباتي (<code>{stopped}</code>).</b>", parse_mode="html")
 
 
 @rthon_bot.rthon_cmd(
     pattern=r"حفظ قائمة نشر(?:\s+([\s\S]+))?$",
     command=("حفظ قائمة نشر", plugin_category),
-    info={"header": "حفظ قائمة روابط كروبات أو قنوات باسم مختصر للنشر السريع لاحقاً"},
+    info={"header": "حفظ مجموعة روابط كروبات باسم مختصر لتشغيلها بأمر واحد لاحقاً"},
 )
 async def cmd_save_post_list(event):
     arg = (event.pattern_match.group(1) or "").strip()
@@ -1058,11 +1293,11 @@ async def cmd_save_post_list(event):
     if len(parts) < 2:
         return await edit_or_reply(
             event,
-            "<b>📋 حفظ قائمة نشر سريعة</b>\n"
+            "<b>📋 شرح حفظ قائمة نشر سريعة</b>\n"
             + _qbox([
-                "• مثال: <code>.حفظ قائمة نشر اعلانات https://t.me/g1 @g2 -1001234567890</code>",
+                "• احفظ كروباتك مرة واحدة:\n<code>.حفظ قائمة نشر اعلانات @كروب1 @كروب2 https://t.me/g3</code>",
                 "• عرض القوائم: <code>.قوائم النشر</code>",
-                "• التشغيل بضغطة واحدة: <code>.نشر قائمة اعلانات 10m نص إعلانك</code>",
+                "• تشغيل القائمة بأمر واحد:\n<code>.نشر قائمة اعلانات 10د نص إعلانك</code>",
             ]),
             parse_mode="html",
         )
@@ -1076,7 +1311,7 @@ async def cmd_save_post_list(event):
     await edit_or_reply(
         event,
         f"<b>✅ تم حفظ قائمة النشر <code>{html.escape(name)}</code> ({len(data[name])} وجهة)</b>\n"
-        + _qbox([f"• للتشغيل: <code>.نشر قائمة {html.escape(name)} 10m إعلانك هنا</code>"]),
+        + _qbox([f"• للتشغيل: <code>.نشر قائمة {html.escape(name)} 10د إعلانك هنا</code>"]),
         parse_mode="html",
     )
 
@@ -1084,7 +1319,7 @@ async def cmd_save_post_list(event):
 @rthon_bot.rthon_cmd(
     pattern=r"قوائم النشر$",
     command=("قوائم النشر", plugin_category),
-    info={"header": "عرض جميع قوائم الكروبات والقنوات المحفوظة للنشر"},
+    info={"header": "عرض جميع قوائم الكروبات والقنوات المحفوظة"},
 )
 async def cmd_show_post_lists(event):
     data = _load_lists()
@@ -1097,26 +1332,36 @@ async def cmd_show_post_lists(event):
 @rthon_bot.rthon_cmd(
     pattern=r"نشر قائمة(?:\s+([\s\S]+))?$",
     command=("نشر قائمة", plugin_category),
-    info={"header": "إطلاق حملة نشر آمنة على قائمة كروبات محفوظة مسبقاً"},
+    info={"header": "تشغيل حملة نشر آمنة على قائمة كروبات محفوظة مسبقاً"},
 )
 async def cmd_run_post_list(event):
     arg = (event.pattern_match.group(1) or "").strip()
     reply = await event.get_reply_message()
-    parts = arg.split(maxsplit=2)
+    parts = arg.split(maxsplit=1)
     if len(parts) < 2:
-        return await edit_delete(event, "❌ الصيغة: `.نشر قائمة [اسم القائمة] [الوقت] [النص أو بالرد]`\nمثال: `.نشر قائمة اعلانات 10m مرحبا`")
-    name, dur_tok = parts[0].strip(), parts[1].strip()
-    post_text = parts[2].strip() if len(parts) >= 3 else ""
+        return await edit_delete(event, "❌ الصيغة: `.نشر قائمة [اسم القائمة] [الوقت] [النص أو بالرد]`\nمثال: `.نشر قائمة اعلانات 10د مرحبا`")
+    name, rest = parts[0].strip(), parts[1].strip()
     data = _load_lists()
     if name not in data:
         return await edit_delete(event, f"❌ القائمة `{name}` غير موجودة. أرسل `.قوائم النشر` لعرض القوائم.")
     _, prof = _get_safety()
-    interval = _parse_duration(dur_tok)
+    interval, post_text = _consume_duration(rest)
     if interval is None or interval < prof["min_periodic"]:
-        return await edit_delete(event, f"❌ أقل فاصل هو `{int(prof['min_periodic'])}s`.")
+        return await edit_delete(event, f"❌ أقل فاصل هو `{int(prof['min_periodic'])}ث`.")
     if not post_text and not reply:
-        return await edit_delete(event, "❌ اكتب نص الرسالة أو رد على رسالة/ميديا.")
-    await _launch_multi_campaign(event, data[name], interval, post_text, reply, f"قائمة {name}")
+        return await edit_delete(event, "❌ اكتب نص الرسالة أو ردّ على رسالة/ميديا.")
+
+    st = await edit_or_reply(event, f"🔎 <b>جاري تجهيز قائمة ({html.escape(name)})...</b>", parse_mode="html")
+    resolved, fail_cnt = [], 0
+    for tok in data[name][:30]:
+        cid, tid, ttl, err = await _resolve_target(event.client, tok)
+        if cid is not None:
+            resolved.append((cid, tid, ttl))
+        else:
+            fail_cnt += 1
+    if not resolved:
+        return await edit_delete(st, "❌ تعذر الوصول لأي كروب في القائمة.")
+    await _launch_multi_campaign(event, resolved, interval, post_text, reply, f"قائمة {name}", st, fail_cnt)
 
 
 @rthon_bot.rthon_cmd(
@@ -1136,22 +1381,21 @@ async def cmd_del_post_list(event):
 
 # ==================== [ 8. رسالة مؤقتة + تعديل مؤقت ] ====================
 @rthon_bot.rthon_cmd(
-    pattern=r"(?:رسالة مؤقتة|رساله مؤقته)\s+(\S+)(?:\s+([\s\S]+))?$",
+    pattern=r"(?:رسالة مؤقتة|رساله مؤقته)(?:\s+([\s\S]+))?$",
     command=("رسالة مؤقتة", plugin_category),
-    info={"header": "إرسال رسالة تُحذف تلقائياً بعد وقت محدد", "usage": "{tr}رسالة مؤقتة 10s مرحبا"},
+    info={"header": "إرسال رسالة تُحذف تلقائياً بعد وقت محدد بأي محادثة"},
 )
 async def cmd_self_destruct(event):
-    dur_tok = event.pattern_match.group(1)
-    text = (event.pattern_match.group(2) or "").strip()
+    arg = (event.pattern_match.group(1) or "").strip()
+    if not arg:
+        return await edit_or_reply(event, "💣 **الاستخدام:** `.رسالة مؤقتة 15ث نصك السري` أو `.رسالة مؤقتة 2د مرحبا`")
+    sec, text = _consume_duration(arg)
     if not text and event.is_reply:
         rep = await event.get_reply_message()
         text = (rep.text or "").strip() if rep else ""
-    if not text:
-        return await edit_delete(event, "❌ اكتب النص بعد الوقت. مثال: `.رسالة مؤقتة 15s سري`")
-    sec = _parse_duration(dur_tok)
-    if sec is None or sec < 1 or sec > 86400:
-        return await edit_delete(event, "❌ حدد وقتاً بين `1s` و `24h`.")
-    msg = await edit_or_reply(event, f"💣 {html.escape(text)}\n<i>(تُحذف تلقائياً بعد {html.escape(dur_tok)})</i>", parse_mode="html")
+    if sec is None or sec < 1 or sec > 86400 or not text:
+        return await edit_delete(event, "❌ الصيغة: `.رسالة مؤقتة 15ث مرحبا` (الوقت بين 1ث و 24 ساعة).")
+    msg = await edit_or_reply(event, f"💣 {html.escape(text)}\n<i>(تُحذف تلقائياً بعد {_fmt_duration(sec)})</i>", parse_mode="html")
 
     async def _del():
         await asyncio.sleep(sec)
@@ -1164,19 +1408,18 @@ async def cmd_self_destruct(event):
 
 
 @rthon_bot.rthon_cmd(
-    pattern=r"تعديل مؤقت\s+(\S+)\s+([\s\S]+)$",
+    pattern=r"تعديل مؤقت(?:\s+([\s\S]+))?$",
     command=("تعديل مؤقت", plugin_category),
     info={"header": "تعديل رسالتك المردود عليها تلقائياً بعد وقت محدد"},
 )
 async def cmd_timed_edit(event):
-    if not event.is_reply:
-        return await edit_delete(event, "❌ ردّ على إحدى رسائلك لتعديلها تلقائياً بعد وقت محدد.")
+    arg = (event.pattern_match.group(1) or "").strip()
+    if not event.is_reply or not arg:
+        return await edit_delete(event, "❌ ردّ على إحدى رسائلك واكتب: `.تعديل مؤقت 2د النص الجديد`")
     rep = await event.get_reply_message()
-    dur_tok = event.pattern_match.group(1)
-    new_text = event.pattern_match.group(2).strip()
-    sec = _parse_duration(dur_tok)
-    if sec is None or sec < 2 or sec > 86400:
-        return await edit_delete(event, "❌ حدد وقتاً بين `2s` و `24h`.")
+    sec, new_text = _consume_duration(arg)
+    if sec is None or sec < 2 or sec > 86400 or not new_text:
+        return await edit_delete(event, "❌ الصيغة: `.تعديل مؤقت 30ث النص الجديد`")
     await edit_delete(event, f"⏱️ **سيتم تعديل الرسالة تلقائياً بعد `{_fmt_duration(sec)}` ✓**", 4)
 
     async def _ed():
@@ -1193,7 +1436,7 @@ async def cmd_timed_edit(event):
 @rthon_bot.rthon_cmd(
     pattern=r"فحص السوبر$",
     command=("فحص السوبر", plugin_category),
-    info={"header": "فحص أداء السورس والمهام النشطة والرام والمعالج ودرع الأمان", "usage": "{tr}فحص السوبر"},
+    info={"header": "فحص أداء السورس والمهام النشطة والرام والمعالج ودرع الأمان"},
 )
 async def cmd_super_ping(event):
     t0 = time.perf_counter()
@@ -1222,7 +1465,7 @@ async def cmd_super_ping(event):
 @rthon_bot.rthon_cmd(
     pattern=r"(?:فحص الاخطاء|فحص الأخطاء)$",
     command=("فحص الاخطاء", plugin_category),
-    info={"header": "عرض آخر الأخطاء المسجلة في سجل السورس", "usage": "{tr}فحص الاخطاء"},
+    info={"header": "عرض آخر الأخطاء المسجلة في سجل السورس"},
 )
 async def cmd_check_logs(event):
     log_path = Path("logs/rthon.log")
@@ -1246,7 +1489,7 @@ async def cmd_check_logs(event):
 @rthon_bot.rthon_cmd(
     pattern=r"معلومات الشات$",
     command=("معلومات الشات", plugin_category),
-    info={"header": "عرض معلومات مفصلة عن الدردشة أو المجموعة الحالية", "usage": "{tr}معلومات الشات"},
+    info={"header": "عرض معلومات مفصلة عن الدردشة أو المجموعة الحالية"},
 )
 async def cmd_chat_info(event):
     chat = await event.get_chat()
@@ -1284,7 +1527,7 @@ async def cmd_chat_info(event):
 @rthon_bot.rthon_cmd(
     pattern=r"رابط الرسالة$",
     command=("رابط الرسالة", plugin_category),
-    info={"header": "استخراج الرابط المباشر للرسالة المرد عليها", "usage": "{tr}رابط الرسالة (بالرد)"},
+    info={"header": "استخراج الرابط المباشر للرسالة المرد عليها"},
 )
 async def cmd_msg_link(event):
     reply = await event.get_reply_message()
@@ -1313,13 +1556,14 @@ async def cmd_msg_link(event):
 @rthon_bot.rthon_cmd(
     pattern=r"منشن الكل(?:\s+([\s\S]+))?$",
     command=("منشن الكل", plugin_category),
-    info={"header": "منشن ذكي آمن لأعضاء المجموعة (5 في كل رسالة)", "usage": "{tr}منشن الكل [رسالة]"},
+    info={"header": "منشن ذكي آمن لأعضاء المجموعة (5 في كل رسالة)"},
 )
 async def cmd_mention_all(event):
     if event.is_private:
         return await edit_delete(event, "❌ هذا الأمر يعمل داخل المجموعات فقط.")
     note = (event.pattern_match.group(1) or "نداء للجميع ⚡").strip()
     cid = event.chat_id
+    topic_id = _get_event_topic_id(event)
     old = _MENTION_TASKS.pop(cid, None)
     if old and not old.done():
         old.cancel()
@@ -1339,6 +1583,7 @@ async def cmd_mention_all(event):
                         cid,
                         f"<b>{html.escape(note)}</b>\n" + " • ".join(batch),
                         parse_mode="html",
+                        reply_to=topic_id,
                     )
                 except (FloodWaitError, SlowModeWaitError) as fw:
                     await asyncio.sleep(fw.seconds + 4)
@@ -1354,6 +1599,7 @@ async def cmd_mention_all(event):
                     cid,
                     f"<b>{html.escape(note)}</b>\n" + " • ".join(batch),
                     parse_mode="html",
+                    reply_to=topic_id,
                 )
             except Exception:
                 pass
@@ -1377,7 +1623,7 @@ async def cmd_stop_mention(event):
 @rthon_bot.rthon_cmd(
     pattern=r"اختصار(?:\s+(\S+))?$",
     command=("اختصار", plugin_category),
-    info={"header": "اختصار الروابط الطويلة فوراً", "usage": "{tr}اختصار <الرابط>"},
+    info={"header": "اختصار الروابط الطويلة فوراً"},
 )
 async def cmd_shorten_url(event):
     url = (event.pattern_match.group(1) or "").strip()
@@ -1407,7 +1653,7 @@ async def cmd_shorten_url(event):
 @rthon_bot.rthon_cmd(
     pattern=r"تحليل النص(?:\s+([\s\S]+))?$",
     command=("تحليل النص", plugin_category),
-    info={"header": "تحليل إحصائي للنص (حروف، كلمات، أسطر، روابط، وقت القراءة)", "usage": "{tr}تحليل النص <نص/بالرد>"},
+    info={"header": "تحليل إحصائي للنص (حروف، كلمات، أسطر، روابط، وقت القراءة)"},
 )
 async def cmd_analyze_text(event):
     txt = (event.pattern_match.group(1) or "").strip()
@@ -1440,7 +1686,7 @@ async def cmd_analyze_text(event):
 @rthon_bot.rthon_cmd(
     pattern=r"عد تنازلي\s+(\d+)(?:\s+([\s\S]+))?$",
     command=("عد تنازلي", plugin_category),
-    info={"header": "عداد تنازلي مباشر داخل نفس الرسالة (حتى 30 ثانية)", "usage": "{tr}عد تنازلي 5 انطلاق!"},
+    info={"header": "عداد تنازلي مباشر داخل نفس الرسالة (حتى 30 ثانية)"},
 )
 async def cmd_countdown(event):
     sec = max(1, min(30, int(event.pattern_match.group(1))))
