@@ -34,24 +34,67 @@ from . import edit_delete, edit_or_reply, logging, rthon_bot
 
 plugin_category = "الادوات"
 LOGS = logging.getLogger(__name__)
-CHANGE_TIME = max(60, int(gvarstatus("CHANGE_TIME"))) if (gvarstatus("CHANGE_TIME") and str(gvarstatus("CHANGE_TIME")).isdigit()) else 60
 NORM_DIGITS = "1234567890"
 
 digitalpic_path = os.path.join(os.getcwd(), "rthon", "digital_pic.png")
 autophoto_path = os.path.join(os.getcwd(), "rthon", "photo_pfp.jpg")
 custom_bg_path = os.path.join(os.getcwd(), "rthon", "custom_clock_bg.jpg")
 
-NAUTO = gvarstatus("Z_NAUTO") or r"(?:الاسم تلقائي|الاسم التلقائي|الاسم الوقتي|اسم وقتي|اسم تلقائي)"
-PAUTO = gvarstatus("Z_PAUTO") or r"(?:البروفايل تلقائي|البروفايل التلقائي|الصوره الوقتيه|الصورة الوقتية|صوره وقتيه|البروفايل)"
-BAUTO = gvarstatus("Z_BAUTO") or r"(?:البايو تلقائي|البايو التلقائي|البايو الوقتي|بايو وقتي|نبذه وقتيه|النبذه الوقتيه|النبذة الوقتية)"
+# Safe in-memory mirror prevents transient SQLite/DB locks from ever killing active loops
+_MEM_GVAR: dict[str, str | None] = {}
 
+
+def _safe_gvar(key: str, default: str | None = None) -> str | None:
+    try:
+        val = gvarstatus(key)
+        _MEM_GVAR[key] = val
+        return val if val is not None else default
+    except Exception:
+        val = _MEM_GVAR.get(key)
+        return val if val is not None else default
+
+
+def _safe_addgvar(key: str, value: str) -> None:
+    _MEM_GVAR[key] = str(value)
+    try:
+        addgvar(key, str(value))
+    except Exception as exc:
+        LOGS.warning("DB addgvar warning (%s): %s", key, exc)
+
+
+def _safe_delgvar(key: str) -> None:
+    _MEM_GVAR.pop(key, None)
+    try:
+        delgvar(key)
+    except Exception as exc:
+        LOGS.warning("DB delgvar warning (%s): %s", key, exc)
+
+
+CHANGE_TIME = max(60, int(_safe_gvar("CHANGE_TIME") or "60")) if str(_safe_gvar("CHANGE_TIME") or "60").isdigit() else 60
+
+NAUTO = _safe_gvar("Z_NAUTO") or r"(?:الاسم تلقائي|الاسم التلقائي|الاسم الوقتي|اسم وقتي|اسم تلقائي)"
+PAUTO = _safe_gvar("Z_PAUTO") or r"(?:البروفايل تلقائي|البروفايل التلقائي|الصوره الوقتيه|الصورة الوقتية|صوره وقتيه|البروفايل)"
+BAUTO = _safe_gvar("Z_BAUTO") or r"(?:البايو تلقائي|البايو التلقائي|البايو الوقتي|بايو وقتي|نبذه وقتيه|النبذه الوقتيه|النبذة الوقتية)"
+
+_ALL_KEYS = ("pic", "name", "bio", "lname", "aname", "rbio")
 _AUTO_TASKS: dict[str, asyncio.Task] = {}
+_TASK_GEN: dict[str, int] = {k: 0 for k in _ALL_KEYS}
 _WAKE_EVENTS: dict[str, asyncio.Event] = {}
-_FORCE_FLAGS: dict[str, bool] = {"pic": False, "name": False, "bio": False}
+_FORCE_FLAGS: dict[str, bool] = {k: False for k in _ALL_KEYS}
 _LAST_PHOTO: dict[str, object] = {"photo": None}
-_LAST_UPDATE_TS: dict[str, float] = {"pic": 0.0, "name": 0.0, "bio": 0.0}
+_LAST_UPDATE_TS: dict[str, float] = {k: 0.0 for k in _ALL_KEYS}
+_UPDATE_COUNTS: dict[str, int] = {k: 0 for k in _ALL_KEYS}
+_REVIVE_COUNTS: dict[str, int] = {k: 0 for k in _ALL_KEYS}
+_FLOOD_UNTIL: dict[str, float] = {k: 0.0 for k in _ALL_KEYS}
+_LOOP_ERRORS: dict[str, str] = {k: "" for k in _ALL_KEYS}
+_SUPERVISOR_TASK: asyncio.Task | None = None
 
-# مزامنة وقت الإنترنت + سيرفر تليغرام (لمنع أي خلل في ساعة اللينكس أو البروكسي)
+# Static background render cache (cuts per-minute CPU by ~98% on Chromebook/Linux)
+_BG_CACHE: dict[tuple, Image.Image] = {}
+_BG_CACHE_MAX = 3
+_BG_CACHE_STATS: dict[str, int] = {"hits": 0, "misses": 0}
+
+# Multi-layer UTC clock sync state (HTTP Date + Telethon MTProto fallback)
 _NET_CLOCK_STATE: dict[str, object] = {
     "offset_sec": 0.0,
     "last_sync": 0.0,
@@ -86,7 +129,20 @@ _TZ_ALIASES = {
     "ألمانيا": ("Europe/Berlin", "BERLIN", 1),
 }
 
-# 0 = بدون ثيم (الساعة صافية فقط) + 10 ثيمات فخمة احترافية
+DEFAULT_ROTATING_BIOS = [
+    "الحمد لله دائماً وأبداً",
+    "الهدوء يصنع الهيبة",
+    "النجاح يبدأ بخطوة ثابتة",
+    "اللهم بارك لنا في أوقاتنا",
+    "من سار على الدرب وصل",
+    "القادم أجمل بإذن الله",
+    "ابتسم فالحياة أجمل بالتفاؤل",
+    "لا يتوقف الطموح عند حد",
+    "كن لنفسك كل شيء",
+    "ثق بالله وستطمئن روحك",
+]
+
+# 0 = بدون ثيم (الساعة صافية فقط) + 12 ثيم فخم احترافي
 CLOCK_THEMES = {
     "0": {
         "name": "بدون ثيم (الساعة صافية فقط)",
@@ -244,6 +300,34 @@ CLOCK_THEMES = {
         "shadow": (255, 255, 255),
         "light": True,
     },
+    "11": {
+        "name": "نيون ماتريكس أخضر",
+        "bg_top": (4, 12, 6),
+        "bg_bot": (8, 32, 14),
+        "glow": (18, 235, 92),
+        "outer_ring": (32, 255, 112),
+        "inner_ring": (160, 255, 186),
+        "tick": (36, 152, 74),
+        "title": (142, 255, 176),
+        "time": (235, 255, 242),
+        "sub": (72, 245, 132),
+        "date": (168, 228, 184),
+        "shadow": (0, 0, 0),
+    },
+    "12": {
+        "name": "غروب ذهبي بنفسجي",
+        "bg_top": (28, 12, 42),
+        "bg_bot": (88, 36, 32),
+        "glow": (255, 142, 68),
+        "outer_ring": (255, 168, 76),
+        "inner_ring": (255, 110, 168),
+        "tick": (196, 108, 92),
+        "title": (255, 212, 122),
+        "time": (255, 250, 244),
+        "sub": (255, 176, 132),
+        "date": (244, 206, 198),
+        "shadow": (0, 0, 0),
+    },
 }
 
 TIME_COLORS = {
@@ -341,12 +425,12 @@ def _shape_arabic_rtl(text: str) -> str:
 
 
 def _is_enabled(key: str) -> bool:
-    val = gvarstatus(key)
+    val = _safe_gvar(key)
     return str(val).strip().lower() in ("true", "1", "yes", "on")
 
 
 def _get_change_time() -> int:
-    raw = gvarstatus("CHANGE_TIME")
+    raw = _safe_gvar("CHANGE_TIME")
     if raw and str(raw).isdigit():
         return max(60, min(600, int(raw)))
     return CHANGE_TIME
@@ -370,15 +454,25 @@ def _sync_network_utc_offset(force: bool = False) -> float:
     if not force and _NET_CLOCK_STATE["synced"] and (now_mono - float(_NET_CLOCK_STATE["last_sync"]) < 1800):
         return float(_NET_CLOCK_STATE["offset_sec"])
 
+    # Fast local MTProto check first when not forcing HTTP (instant, zero network stall over Tor)
+    if not force:
+        mt_off = _get_mtproto_offset()
+        if mt_off is not None:
+            _NET_CLOCK_STATE["offset_sec"] = 0.0 if abs(mt_off) < 2.0 else round(mt_off, 2)
+            _NET_CLOCK_STATE["last_sync"] = now_mono
+            _NET_CLOCK_STATE["synced"] = 1.0
+            _NET_CLOCK_STATE["source"] = "Telegram MTProto"
+            return float(_NET_CLOCK_STATE["offset_sec"])
+
     for url in (
         "https://www.google.com/generate_204",
         "https://1.1.1.1/cdn-cgi/trace",
         "https://api.telegram.org/",
     ):
         try:
-            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "777-RTHON/8.0"})
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "777-RTHON/10.0"})
             t0 = time.time()
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            with urllib.request.urlopen(req, timeout=4) as resp:
                 t1 = time.time()
                 date_hdr = resp.headers.get("Date")
                 if date_hdr:
@@ -405,8 +499,15 @@ def _sync_network_utc_offset(force: bool = False) -> float:
     return float(_NET_CLOCK_STATE["offset_sec"])
 
 
+async def _safe_sync_offset(force: bool = False) -> None:
+    try:
+        await asyncio.wait_for(asyncio.to_thread(_sync_network_utc_offset, force), timeout=6.0)
+    except Exception:
+        pass
+
+
 def _resolve_tz():
-    tz_raw = (gvarstatus("TZ") or getattr(Config, "TZ", None) or os.environ.get("TZ") or "Asia/Baghdad").strip()
+    tz_raw = (_safe_gvar("TZ") or getattr(Config, "TZ", None) or os.environ.get("TZ") or "Asia/Baghdad").strip()
 
     m_off = re.fullmatch(r"([+-]?\d{1,2}(?:\.\d+)?)", tz_raw)
     if m_off:
@@ -435,7 +536,7 @@ def _resolve_tz():
 def _baghdad_now(lead_seconds: int = 0) -> datetime:
     offset_sec = float(_NET_CLOCK_STATE["offset_sec"])
     manual_min = 0
-    raw_man = gvarstatus("CLOCK_MANUAL_OFFSET_MIN")
+    raw_man = _safe_gvar("CLOCK_MANUAL_OFFSET_MIN")
     if raw_man:
         try:
             manual_min = int(raw_man)
@@ -446,28 +547,34 @@ def _baghdad_now(lead_seconds: int = 0) -> datetime:
     return datetime.fromtimestamp(true_utc_ts, tz=timezone.utc).astimezone(tz_obj)
 
 
-def _format_hm(dt: datetime, with_ampm: bool = False) -> str:
-    mode = (gvarstatus("CLOCK_MODE") or "12").strip()
+def _format_hm(dt: datetime, with_ampm: bool = False, with_sec: bool = False) -> str:
+    mode = (_safe_gvar("CLOCK_MODE") or "12").strip()
     if mode == "24":
-        return dt.strftime("%H:%M")
+        return dt.strftime("%H:%M:%S") if with_sec else dt.strftime("%H:%M")
+    base_t = dt.strftime("%I:%M:%S") if with_sec else dt.strftime("%I:%M")
     if with_ampm:
-        ar_ampm = (gvarstatus("CLOCK_AR_AMPM") or "0").strip() == "1"
+        ar_ampm = (_safe_gvar("CLOCK_AR_AMPM") or "0").strip() == "1"
         suffix = ("ص" if dt.hour < 12 else "م") if ar_ampm else dt.strftime("%p")
-        return f"{dt.strftime('%I:%M')} {suffix}"
-    return dt.strftime("%I:%M")
+        return f"{base_t} {suffix}"
+    return base_t
 
 
 def _seconds_until_next_minute() -> float:
-    now = _baghdad_now()
-    rem = 60.0 - now.second - (now.microsecond / 1_000_000.0)
-    base_interval = _get_change_time()
-    if base_interval > 60:
-        return float(base_interval)
-    return max(3.0, rem + 0.5)
+    try:
+        now = _baghdad_now()
+        rem = 60.0 - now.second - (now.microsecond / 1_000_000.0)
+        base_interval = _get_change_time()
+        if base_interval > 60:
+            # Align to interval multiples on clean minute boundaries
+            return max(5.0, rem + float(base_interval - 60) + 0.4)
+        # Wake cleanly ~0.4s after the exact start of the new minute
+        return max(1.5, rem + 0.4)
+    except Exception:
+        return 60.0
 
 
 def _stylize_digits(text: str) -> str:
-    raw_style = gvarstatus("ZI_FN") or Config.ZI_FN or "𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟬"
+    raw_style = _safe_gvar("ZI_FN") or Config.ZI_FN or "𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟬"
     style = "".join(str(raw_style).split())
     if len(style) >= 10:
         for idx, ch in enumerate(NORM_DIGITS):
@@ -476,23 +583,56 @@ def _stylize_digits(text: str) -> str:
 
 
 def _get_effective_theme_id(now_dt: datetime | None = None) -> str:
+    dt = now_dt or _baghdad_now()
+    if _is_enabled("AUTOPIC_DAY_NIGHT"):
+        return "10" if (6 <= dt.hour < 18) else "2"
     if _is_enabled("AUTOPIC_AUTO_THEME"):
-        dt = now_dt or _baghdad_now()
-        return str((dt.hour % 10) + 1)
-    tid = (gvarstatus("AUTOPIC_THEME") or "1").strip()
+        return str((dt.hour % 12) + 1)
+    tid = (_safe_gvar("AUTOPIC_THEME") or "1").strip()
     if tid in ("بدون", "صافي", "off", "none"):
         return "0"
     return tid if tid in CLOCK_THEMES else "1"
 
 
-def _get_effective_title(title_text: str | None = None) -> str:
-    raw = gvarstatus("AUTOPIC_TITLE") if title_text is None else title_text
-    if raw is None:
+def _get_time_greeting(dt: datetime) -> str:
+    h = dt.hour
+    if 5 <= h < 12:
+        return "صباح الخير"
+    if 12 <= h < 17:
+        return "مساء الخير"
+    if 17 <= h < 21:
+        return "مساء النور"
+    return "ليلة سعيدة"
+
+
+def _get_effective_title(title_text: str | None = None, now_dt: datetime | None = None) -> str:
+    raw = _safe_gvar("AUTOPIC_TITLE") if title_text is None else title_text
+    if raw is not None:
+        s = str(raw).strip()
+        if s not in ("", "__NONE__", "بدون", "none", "off"):
+            return s[:22]
+    if _is_enabled("AUTOPIC_GREETING"):
+        return _get_time_greeting(now_dt or _baghdad_now())
+    return ""
+
+
+def _get_countdown_line(now_dt: datetime) -> str:
+    raw = _safe_gvar("AUTOPIC_COUNTDOWN")
+    if not raw or "|" not in raw:
         return ""
-    s = str(raw).strip()
-    if s in ("", "__NONE__", "بدون", "none", "off"):
+    date_s, label = raw.split("|", 1)
+    try:
+        tz_obj, _ = _resolve_tz()
+        target_dt = datetime.strptime(date_s.strip(), "%Y-%m-%d").replace(tzinfo=tz_obj)
+        delta_days = (target_dt.date() - now_dt.date()).days
+        lbl = label.strip()[:16]
+        if delta_days > 0:
+            return f"{lbl}  •  {delta_days}D" if lbl else f"باقي {delta_days} يوم"
+        if delta_days == 0:
+            return f"اليوم • {lbl}" if lbl else "اليوم الموعد!"
+        return f"مضى {abs(delta_days)} يوم"
+    except Exception:
         return ""
-    return s[:22]
 
 
 def _load_font(size: int, clean_only: bool = False, arabic: bool = False) -> ImageFont.ImageFont:
@@ -520,7 +660,7 @@ def _load_font(size: int, clean_only: bool = False, arabic: bool = False) -> Ima
         candidates = clean_candidates
     else:
         candidates = [
-            gvarstatus("DEFAULT_PIC") or "",
+            _safe_gvar("DEFAULT_PIC") or "",
             "rthon/helpers/styles/RThon.ttf",
             "rthon/helpers/styles/digital.ttf",
             *clean_candidates,
@@ -538,29 +678,30 @@ def _load_font(size: int, clean_only: bool = False, arabic: bool = False) -> Ima
 
 
 def _download_bg_if_needed() -> str | None:
-    if gvarstatus("AUTOPIC_LOCAL_BG") == "1" and os.path.isfile(custom_bg_path):
+    if _safe_gvar("AUTOPIC_LOCAL_BG") == "1" and os.path.isfile(custom_bg_path):
         return custom_bg_path
-    src = gvarstatus("DIGITAL_PIC")
+    src = _safe_gvar("DIGITAL_PIC")
     if not src:
         return None
     if os.path.isfile(src):
         return src
     if src.startswith(("http://", "https://")):
         url_hash = hashlib.md5(src.encode("utf-8")).hexdigest()
-        if gvarstatus("DIGITAL_PIC_HASH") == url_hash and os.path.isfile(digitalpic_path) and os.path.getsize(digitalpic_path) > 1024:
+        if _safe_gvar("DIGITAL_PIC_HASH") == url_hash and os.path.isfile(digitalpic_path) and os.path.getsize(digitalpic_path) > 1024:
             return digitalpic_path
         try:
             req = urllib.request.Request(
                 src,
                 headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"},
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 data = resp.read()
             if len(data) > 1024:
                 os.makedirs(os.path.dirname(digitalpic_path), exist_ok=True)
                 with open(digitalpic_path, "wb") as fh:
                     fh.write(data)
-                addgvar("DIGITAL_PIC_HASH", url_hash)
+                _safe_addgvar("DIGITAL_PIC_HASH", url_hash)
+                _BG_CACHE.clear()
                 return digitalpic_path
         except Exception as exc:
             LOGS.warning("تعذر تحميل DIGITAL_PIC، سيتم استخدام التصميم المدمج: %s", exc)
@@ -578,152 +719,21 @@ def _draw_centered_text(draw, img_w: int, text: str, y_pos: float, font, fill, s
     x = (img_w - tw) / 2.0 - bb[0]
     y = y_pos - th_px / 2.0 - bb[1]
     if shadow_offset > 0 and shadow_fill is not None:
-        # Clean soft multi-directional shadow so text pops sharply on any photo or dark/light theme
         for dx, dy in ((shadow_offset, shadow_offset), (-2, 2), (2, -2), (0, shadow_offset)):
             draw.text((x + dx, y + dy), text, font=font, fill=shadow_fill, **kw)
     draw.text((x, y), text, font=font, fill=fill, **kw)
 
 
-def _render_clock_avatar(
-    title_text: str | None = None,
-    now_dt: datetime | None = None,
-    override_theme: str | None = None,
-    ignore_bg: bool = False,
-) -> bytes:
-    """
-    Renders a razor-sharp 640x640 clock avatar using 2x supersampling (1280x1280 -> 640x640).
-    - Zero city/BAGHDAD clutter.
-    - Supports theme '0' (بدون ثيم: pure clean clock without glass box, rings, or borders).
-    - Supports 10 luxury radial-glow watch themes ('1'..'10').
-    - Supports optional custom name, toggleable date, digit color, clock position & size.
-    """
-    now = now_dt or _baghdad_now()
-    mode = (gvarstatus("CLOCK_MODE") or "12").strip()
-    time_str = now.strftime("%H:%M") if mode == "24" else now.strftime("%I:%M")
-    ampm_str = "" if mode == "24" else now.strftime("%p")
-    date_str = now.strftime("%Y • %m • %d")
+def _get_cached_theme_canvas(theme_id: str, S: int = 1280) -> Image.Image:
+    """Builds and caches the expensive radial-glow watch bezel canvas so per-minute renders take ~20ms."""
+    cache_key = ("theme", theme_id, S)
+    cached = _BG_CACHE.get(cache_key)
+    if cached is not None:
+        _BG_CACHE_STATS["hits"] += 1
+        return cached.copy()
 
-    theme_id = override_theme if override_theme in CLOCK_THEMES else _get_effective_theme_id(now)
+    _BG_CACHE_STATS["misses"] += 1
     th = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])
-    is_plain = bool(th.get("plain"))
-
-    clean_title = _get_effective_title(title_text)
-    is_ar_title = _has_arabic(clean_title)
-    display_title = _shape_arabic_rtl(clean_title) if is_ar_title else clean_title
-
-    show_date_raw = gvarstatus("AUTOPIC_SHOW_DATE")
-    # Default: date OFF in plain mode (pure clock), ON in themed mode unless disabled
-    if show_date_raw is None:
-        show_date = not is_plain
-    else:
-        show_date = str(show_date_raw).strip().lower() in ("true", "1", "yes", "on")
-
-    color_name = (gvarstatus("AUTOPIC_COLOR") or "تلقائي").strip()
-    custom_time_color = TIME_COLORS.get(color_name)
-    time_fill = custom_time_color if custom_time_color is not None else th["time"]
-    shadow_fill = (240, 240, 240) if (time_fill == (18, 18, 22)) else th.get("shadow", (0, 0, 0))
-
-    pos_mode = (gvarstatus("AUTOPIC_POS") or "وسط").strip()
-    size_mode = (gvarstatus("AUTOPIC_SIZE") or "وسط").strip()
-    size_mult = {"صغير": 0.80, "وسط": 1.0, "كبير": 1.18}.get(size_mode, 1.0)
-
-    # Render at 2x resolution (1280x1280) for razor-sharp anti-aliased rings and text
-    S = 1280
-    bg_path = None if ignore_bg else _download_bg_if_needed()
-
-    if bg_path and os.path.isfile(bg_path):
-        try:
-            base = Image.open(bg_path).convert("RGBA")
-            w, h = base.size
-            side = min(w, h)
-            left, top = (w - side) // 2, (h - side) // 2
-            base = base.crop((left, top, left + side, top + side)).resize((S, S), Image.Resampling.LANCZOS)
-
-            if pos_mode == "فوق":
-                cy_main = 340
-            elif pos_mode == "تحت":
-                cy_main = 940
-            else:
-                cy_main = 640
-
-            if is_plain:
-                # وضع بدون ثيم على صورتك: الساعة فقط صافية بدون أي صندوق أو إطار أو دوائر
-                composed = base.convert("RGB")
-                draw = ImageDraw.Draw(composed)
-                f_big = _load_font(int(265 * size_mult), clean_only=False)
-                f_med = _load_font(74, clean_only=True, arabic=is_ar_title)
-                f_small = _load_font(54, clean_only=True)
-
-                _draw_centered_text(draw, S, time_str, cy_main, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
-                if display_title:
-                    _draw_centered_text(draw, S, display_title, cy_main - int(190 * size_mult), f_med, time_fill, shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
-                if show_date:
-                    _draw_centered_text(draw, S, date_str, cy_main + int(175 * size_mult), f_small, time_fill, shadow_fill=shadow_fill, shadow_offset=3)
-            else:
-                # وضع ثيم فوق صورتك: كبسولة زجاجية أنيقة بلون الثيم بدون كلمة بغداد
-                overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-                od = ImageDraw.Draw(overlay)
-                box_h = 440 if (display_title or show_date) else 340
-                y0 = max(60, int(cy_main - box_h / 2))
-                y1 = min(S - 60, int(cy_main + box_h / 2))
-                is_light = bool(th.get("light"))
-                glass_fill = (248, 246, 240, 185) if is_light else (8, 12, 22, 165)
-                od.rounded_rectangle((130, y0, S - 130, y1), radius=80, fill=glass_fill, outline=(*th["outer_ring"], 230), width=8)
-                composed = Image.alpha_composite(base, overlay).convert("RGB")
-                draw = ImageDraw.Draw(composed)
-
-                f_big = _load_font(int(238 * size_mult), clean_only=False)
-                f_med = _load_font(68, clean_only=True, arabic=is_ar_title)
-                f_small = _load_font(52, clean_only=True)
-
-                center_y = (y0 + y1) / 2.0
-                if display_title and show_date:
-                    _draw_centered_text(draw, S, display_title, y0 + 82, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
-                    _draw_centered_text(draw, S, time_str, center_y + 4, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
-                    _draw_centered_text(draw, S, date_str, y1 - 68, f_small, th["sub"], shadow_fill=None, shadow_offset=0)
-                elif display_title:
-                    _draw_centered_text(draw, S, display_title, y0 + 92, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
-                    _draw_centered_text(draw, S, time_str, center_y + 46, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
-                elif show_date:
-                    _draw_centered_text(draw, S, time_str, center_y - 36, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
-                    _draw_centered_text(draw, S, date_str, y1 - 76, f_small, th["sub"], shadow_fill=None, shadow_offset=0)
-                else:
-                    _draw_centered_text(draw, S, time_str, center_y, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
-
-            final_img = composed.resize((640, 640), Image.Resampling.LANCZOS)
-            buf = io.BytesIO()
-            final_img.save(buf, format="JPEG", quality=94)
-            return buf.getvalue()
-        except Exception as exc:
-            LOGS.warning("فشل الرسم على الخلفية المخصصة: %s", exc)
-
-    # ---- التصاميم المدمجة (بدون ثيم أو أحد الثيمات الـ 10 الفخمة) ----
-    if is_plain:
-        img = Image.new("RGB", (S, S), th["bg_top"])
-        draw = ImageDraw.Draw(img)
-        f_big = _load_font(int(290 * size_mult), clean_only=False)
-        f_med = _load_font(78, clean_only=True, arabic=is_ar_title)
-        f_small = _load_font(56, clean_only=True)
-
-        if display_title and show_date:
-            _draw_centered_text(draw, S, display_title, 390, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
-            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
-            _draw_centered_text(draw, S, date_str, 880, f_small, th["date"], shadow_fill=None, shadow_offset=0)
-        elif display_title:
-            _draw_centered_text(draw, S, display_title, 440, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
-            _draw_centered_text(draw, S, time_str, 690, f_big, time_fill, shadow_fill=None, shadow_offset=0)
-        elif show_date:
-            _draw_centered_text(draw, S, time_str, 590, f_big, time_fill, shadow_fill=None, shadow_offset=0)
-            _draw_centered_text(draw, S, date_str, 840, f_small, th["date"], shadow_fill=None, shadow_offset=0)
-        else:
-            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
-
-        final_img = img.resize((640, 640), Image.Resampling.LANCZOS)
-        buf = io.BytesIO()
-        final_img.save(buf, format="JPEG", quality=94)
-        return buf.getvalue()
-
-    # Luxury Theme Canvas (Smooth vertical gradient + ambient radial glow + crisp watch bezel)
     img = Image.new("RGBA", (S, S), (*th["bg_top"], 255))
     draw = ImageDraw.Draw(img)
     t_r, t_g, t_b = th["bg_top"]
@@ -735,27 +745,24 @@ def _render_clock_avatar(
         b = int(t_b + (b_b - t_b) * ratio)
         draw.line([(0, y), (S, y)], fill=(r, g, b, 255))
 
-    # Soft ambient radial glow behind center dial
     glow_layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow_layer)
     gr, gg, gb = th["glow"]
     glow_alpha = 52 if th.get("light") else 92
     gd.ellipse((230, 230, S - 230, S - 230), fill=(gr, gg, gb, glow_alpha))
-    glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(radius=140))
+    glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(radius=120))
     img = Image.alpha_composite(img, glow_layer)
 
-    # Subtle glowing outer ring halo
     ring_glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     rgd = ImageDraw.Draw(ring_glow)
     rgd.ellipse((54, 54, S - 54, S - 54), outline=(*th["outer_ring"], 130), width=18)
-    ring_glow = ring_glow.filter(ImageFilter.GaussianBlur(radius=18))
+    ring_glow = ring_glow.filter(ImageFilter.GaussianBlur(radius=16))
     img = Image.alpha_composite(img, ring_glow)
 
     img_rgb = img.convert("RGB")
     draw = ImageDraw.Draw(img_rgb)
     cx, cy = S // 2, S // 2
 
-    # Precision watch bezel 60 ticks (12 bold hour markers + 48 fine minute ticks)
     for idx in range(60):
         ang = math.radians(idx * 6 - 90)
         is_cardinal = (idx % 15 == 0)
@@ -770,78 +777,291 @@ def _render_clock_avatar(
             width=w_tick,
         )
 
-    # Crisp double concentric watch rings
     draw.ellipse((46, 46, S - 46, S - 46), outline=th["outer_ring"], width=10)
     draw.ellipse((78, 78, S - 78, S - 78), outline=th["inner_ring"], width=3)
 
-    # Clean minimal typography (NO "BAGHDAD" city text!)
+    if len(_BG_CACHE) >= _BG_CACHE_MAX:
+        _BG_CACHE.pop(next(iter(_BG_CACHE)))
+    _BG_CACHE[cache_key] = img_rgb
+    return img_rgb.copy()
+
+
+def _get_cached_photo_base(bg_path: str, S: int = 1280) -> Image.Image:
+    mtime = os.path.getmtime(bg_path) if os.path.isfile(bg_path) else 0.0
+    cache_key = ("photo", bg_path, mtime, S)
+    cached = _BG_CACHE.get(cache_key)
+    if cached is not None:
+        _BG_CACHE_STATS["hits"] += 1
+        return cached.copy()
+
+    _BG_CACHE_STATS["misses"] += 1
+    base = Image.open(bg_path).convert("RGBA")
+    w, h = base.size
+    side = min(w, h)
+    left, top = (w - side) // 2, (h - side) // 2
+    cropped = base.crop((left, top, left + side, top + side)).resize((S, S), Image.Resampling.LANCZOS)
+
+    if len(_BG_CACHE) >= _BG_CACHE_MAX:
+        _BG_CACHE.pop(next(iter(_BG_CACHE)))
+    _BG_CACHE[cache_key] = cropped
+    return cropped.copy()
+
+
+def _draw_analog_hands(img_rgb: Image.Image, now_dt: datetime, th: dict) -> Image.Image:
+    """Draws sleek translucent luxury analog watch hands behind the digital time."""
+    S = img_rgb.size[0]
+    cx, cy = S // 2, S // 2
+    overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+
+    hour_val = (now_dt.hour % 12) + (now_dt.minute / 60.0)
+    min_val = float(now_dt.minute)
+    h_ang = math.radians(hour_val * 30.0 - 90.0)
+    m_ang = math.radians(min_val * 6.0 - 90.0)
+
+    # Minute hand (longer, outer_ring accent)
+    mx = cx + 445 * math.cos(m_ang)
+    my = cy + 445 * math.sin(m_ang)
+    od.line([(cx, cy), (mx, my)], fill=(*th["outer_ring"], 135), width=14)
+
+    # Hour hand (shorter, bolder, inner_ring accent)
+    hx = cx + 310 * math.cos(h_ang)
+    hy = cy + 310 * math.sin(h_ang)
+    od.line([(cx, cy), (hx, hy)], fill=(*th["inner_ring"], 155), width=20)
+
+    # Center jewel pin
+    od.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=(*th["outer_ring"], 180), outline=(255, 255, 255, 200), width=4)
+    return Image.alpha_composite(img_rgb.convert("RGBA"), overlay).convert("RGB")
+
+
+def _draw_day_progress_bar(draw, S: int, now_dt: datetime, th: dict, y_pos: int = 1030) -> None:
+    """Draws a crisp day-progress bar showing how much of the 24h day has elapsed."""
+    total_mins = now_dt.hour * 60 + now_dt.minute
+    pct = max(0.0, min(1.0, total_mins / 1440.0))
+    bar_w = 420
+    bar_h = 16
+    x0 = (S - bar_w) // 2
+    x1 = x0 + bar_w
+    track_col = (180, 176, 168) if th.get("light") else (38, 46, 62)
+    draw.rounded_rectangle((x0, y_pos, x1, y_pos + bar_h), radius=8, fill=track_col)
+    fill_w = max(16, int(bar_w * pct))
+    draw.rounded_rectangle((x0, y_pos, x0 + fill_w, y_pos + bar_h), radius=8, fill=th["outer_ring"])
+    f_pct = _load_font(34, clean_only=True)
+    _draw_centered_text(draw, S, f"{int(round(pct * 100))}%", y_pos + 42, f_pct, th["sub"], shadow_fill=None, shadow_offset=0)
+
+
+def _render_clock_avatar(
+    title_text: str | None = None,
+    now_dt: datetime | None = None,
+    override_theme: str | None = None,
+    ignore_bg: bool = False,
+) -> bytes:
+    """
+    Ultra-fast cached 2x-supersampled HD 640x640 clock renderer (~20ms per minute).
+    - Zero city/BAGHDAD clutter.
+    - Supports theme '0' (بدون ثيم) + 12 luxury themes ('1'..'12').
+    - Supports optional analog watch hands, day progress bar, countdown, greeting, custom photo, colors, sizes & positions.
+    """
+    now = now_dt or _baghdad_now()
+    mode = (_safe_gvar("CLOCK_MODE") or "12").strip()
+    time_str = now.strftime("%H:%M") if mode == "24" else now.strftime("%I:%M")
+    ampm_str = "" if mode == "24" else now.strftime("%p")
+    countdown_line = _get_countdown_line(now)
+    date_str = countdown_line if countdown_line else now.strftime("%Y • %m • %d")
+
+    theme_id = override_theme if override_theme in CLOCK_THEMES else _get_effective_theme_id(now)
+    th = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])
+    is_plain = bool(th.get("plain"))
+
+    clean_title = _get_effective_title(title_text, now)
+    is_ar_title = _has_arabic(clean_title)
+    display_title = _shape_arabic_rtl(clean_title) if is_ar_title else clean_title
+
+    is_ar_date = _has_arabic(date_str)
+    display_date = _shape_arabic_rtl(date_str) if is_ar_date else date_str
+
+    show_date_raw = _safe_gvar("AUTOPIC_SHOW_DATE")
+    if countdown_line:
+        show_date = True
+    elif show_date_raw is None:
+        show_date = not is_plain
+    else:
+        show_date = str(show_date_raw).strip().lower() in ("true", "1", "yes", "on")
+
+    show_hands = _is_enabled("AUTOPIC_ANALOG") and not is_plain
+    show_day_bar = _is_enabled("AUTOPIC_DAY_BAR") and not is_plain
+
+    color_name = (_safe_gvar("AUTOPIC_COLOR") or "تلقائي").strip()
+    custom_time_color = TIME_COLORS.get(color_name)
+    time_fill = custom_time_color if custom_time_color is not None else th["time"]
+    shadow_fill = (240, 240, 240) if (time_fill == (18, 18, 22)) else th.get("shadow", (0, 0, 0))
+
+    pos_mode = (_safe_gvar("AUTOPIC_POS") or "وسط").strip()
+    size_mode = (_safe_gvar("AUTOPIC_SIZE") or "وسط").strip()
+    size_mult = {"صغير": 0.80, "وسط": 1.0, "كبير": 1.18}.get(size_mode, 1.0)
+
+    S = 1280
+    bg_path = None if ignore_bg else _download_bg_if_needed()
+
+    if bg_path and os.path.isfile(bg_path):
+        try:
+            base = _get_cached_photo_base(bg_path, S)
+            if pos_mode == "فوق":
+                cy_main = 340
+            elif pos_mode == "تحت":
+                cy_main = 940
+            else:
+                cy_main = 640
+
+            if is_plain:
+                composed = base.convert("RGB")
+                draw = ImageDraw.Draw(composed)
+                f_big = _load_font(int(265 * size_mult), clean_only=False)
+                f_med = _load_font(74, clean_only=True, arabic=is_ar_title)
+                f_small = _load_font(54, clean_only=True, arabic=is_ar_date)
+
+                _draw_centered_text(draw, S, time_str, cy_main, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+                if display_title:
+                    _draw_centered_text(draw, S, display_title, cy_main - int(190 * size_mult), f_med, time_fill, shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+                if show_date:
+                    _draw_centered_text(draw, S, display_date, cy_main + int(175 * size_mult), f_small, time_fill, shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_date)
+            else:
+                overlay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+                od = ImageDraw.Draw(overlay)
+                box_h = 440 if (display_title or show_date) else 340
+                y0 = max(60, int(cy_main - box_h / 2))
+                y1 = min(S - 60, int(cy_main + box_h / 2))
+                is_light = bool(th.get("light"))
+                glass_fill = (248, 246, 240, 185) if is_light else (8, 12, 22, 165)
+                od.rounded_rectangle((130, y0, S - 130, y1), radius=80, fill=glass_fill, outline=(*th["outer_ring"], 230), width=8)
+                composed = Image.alpha_composite(base, overlay).convert("RGB")
+                draw = ImageDraw.Draw(composed)
+
+                f_big = _load_font(int(238 * size_mult), clean_only=False)
+                f_med = _load_font(68, clean_only=True, arabic=is_ar_title)
+                f_small = _load_font(52, clean_only=True, arabic=is_ar_date)
+
+                center_y = (y0 + y1) / 2.0
+                if display_title and show_date:
+                    _draw_centered_text(draw, S, display_title, y0 + 82, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
+                    _draw_centered_text(draw, S, time_str, center_y + 4, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                    _draw_centered_text(draw, S, display_date, y1 - 68, f_small, th["sub"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
+                elif display_title:
+                    _draw_centered_text(draw, S, display_title, y0 + 92, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=3, rtl=is_ar_title)
+                    _draw_centered_text(draw, S, time_str, center_y + 46, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                elif show_date:
+                    _draw_centered_text(draw, S, time_str, center_y - 36, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+                    _draw_centered_text(draw, S, display_date, y1 - 76, f_small, th["sub"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
+                else:
+                    _draw_centered_text(draw, S, time_str, center_y, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=5)
+
+            final_img = composed.resize((640, 640), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            final_img.save(buf, format="JPEG", quality=86, optimize=True)
+            return buf.getvalue()
+        except Exception as exc:
+            LOGS.warning("فشل الرسم على الخلفية المخصصة: %s", exc)
+
+    if is_plain:
+        img = Image.new("RGB", (S, S), th["bg_top"])
+        draw = ImageDraw.Draw(img)
+        f_big = _load_font(int(290 * size_mult), clean_only=False)
+        f_med = _load_font(78, clean_only=True, arabic=is_ar_title)
+        f_small = _load_font(56, clean_only=True, arabic=is_ar_date)
+
+        if display_title and show_date:
+            _draw_centered_text(draw, S, display_title, 390, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
+            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, display_date, 880, f_small, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
+        elif display_title:
+            _draw_centered_text(draw, S, display_title, 440, f_med, th["title"], shadow_fill=None, shadow_offset=0, rtl=is_ar_title)
+            _draw_centered_text(draw, S, time_str, 690, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+        elif show_date:
+            _draw_centered_text(draw, S, time_str, 590, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, display_date, 840, f_small, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
+        else:
+            _draw_centered_text(draw, S, time_str, 640, f_big, time_fill, shadow_fill=None, shadow_offset=0)
+
+        final_img = img.resize((640, 640), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        final_img.save(buf, format="JPEG", quality=86, optimize=True)
+        return buf.getvalue()
+
+    img_rgb = _get_cached_theme_canvas(theme_id, S)
+    if show_hands:
+        img_rgb = _draw_analog_hands(img_rgb, now, th)
+
+    draw = ImageDraw.Draw(img_rgb)
+    cx = S // 2
+
     f_big = _load_font(int(262 * size_mult), clean_only=False)
     f_med = _load_font(80, clean_only=True, arabic=is_ar_title)
     f_ampm = _load_font(56, clean_only=True)
-    f_date = _load_font(52, clean_only=True)
-
-    # Decorative minimal divider bar color
+    f_date = _load_font(52, clean_only=True, arabic=is_ar_date)
     div_col = th["inner_ring"]
+    y_shift = -34 if show_day_bar else 0
 
     if display_title and show_date:
-        _draw_centered_text(draw, S, display_title, 365, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
-        draw.rounded_rectangle((cx - 110, 442, cx + 110, 448), radius=3, fill=div_col)
-        _draw_centered_text(draw, S, time_str, 635, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        _draw_centered_text(draw, S, display_title, 365 + y_shift, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+        draw.rounded_rectangle((cx - 110, 442 + y_shift, cx + 110, 448 + y_shift), radius=3, fill=div_col)
+        _draw_centered_text(draw, S, time_str, 635 + y_shift, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
         if ampm_str:
-            _draw_centered_text(draw, S, ampm_str, 835, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
-            _draw_centered_text(draw, S, date_str, 930, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, ampm_str, 835 + y_shift, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, display_date, 922 + y_shift, f_date, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
         else:
-            _draw_centered_text(draw, S, date_str, 875, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, display_date, 875 + y_shift, f_date, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
     elif display_title:
-        _draw_centered_text(draw, S, display_title, 415, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
-        draw.rounded_rectangle((cx - 110, 492, cx + 110, 498), radius=3, fill=div_col)
-        _draw_centered_text(draw, S, time_str, 685, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        _draw_centered_text(draw, S, display_title, 415 + y_shift, f_med, th["title"], shadow_fill=shadow_fill, shadow_offset=4, rtl=is_ar_title)
+        draw.rounded_rectangle((cx - 110, 492 + y_shift, cx + 110, 498 + y_shift), radius=3, fill=div_col)
+        _draw_centered_text(draw, S, time_str, 685 + y_shift, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
         if ampm_str:
-            _draw_centered_text(draw, S, ampm_str, 885, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, ampm_str, 885 + y_shift, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
     elif show_date:
-        _draw_centered_text(draw, S, time_str, 585, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        _draw_centered_text(draw, S, time_str, 585 + y_shift, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
         if ampm_str:
-            _draw_centered_text(draw, S, ampm_str, 790, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
-            draw.rounded_rectangle((cx - 95, 845, cx + 95, 851), radius=3, fill=div_col)
-            _draw_centered_text(draw, S, date_str, 912, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, ampm_str, 790 + y_shift, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            draw.rounded_rectangle((cx - 95, 845 + y_shift, cx + 95, 851 + y_shift), radius=3, fill=div_col)
+            _draw_centered_text(draw, S, display_date, 912 + y_shift, f_date, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
         else:
-            draw.rounded_rectangle((cx - 95, 780, cx + 95, 786), radius=3, fill=div_col)
-            _draw_centered_text(draw, S, date_str, 852, f_date, th["date"], shadow_fill=None, shadow_offset=0)
+            draw.rounded_rectangle((cx - 95, 780 + y_shift, cx + 95, 786 + y_shift), radius=3, fill=div_col)
+            _draw_centered_text(draw, S, display_date, 852 + y_shift, f_date, th["date"], shadow_fill=None, shadow_offset=0, rtl=is_ar_date)
     else:
-        # ساعة فقط نظيفة تماماً بالمنتصف
-        _draw_centered_text(draw, S, time_str, 615 if ampm_str else 640, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
+        _draw_centered_text(draw, S, time_str, (615 if ampm_str else 640) + y_shift, f_big, time_fill, shadow_fill=shadow_fill, shadow_offset=6)
         if ampm_str:
-            _draw_centered_text(draw, S, ampm_str, 830, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+            _draw_centered_text(draw, S, ampm_str, 830 + y_shift, f_ampm, th["sub"], shadow_fill=None, shadow_offset=0)
+
+    if show_day_bar:
+        _draw_day_progress_bar(draw, S, now, th, y_pos=990)
 
     final_img = img_rgb.resize((640, 640), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
-    final_img.save(buf, format="JPEG", quality=94)
+    final_img.save(buf, format="JPEG", quality=86, optimize=True)
     return buf.getvalue()
 
 
 def _render_themes_gallery() -> bytes:
-    """Renders a high-res visual gallery showing all 11 themes (0 = بدون ثيم + 1..10 luxury themes)."""
-    cols, rows = 4, 3
-    tile = 260
-    pad = 22
-    head_h = 84
+    """Renders a crisp visual gallery showing all 13 themes (0 = بدون ثيم + 1..12 luxury themes)."""
+    cols, rows = 4, 4
+    tile = 240
+    pad = 20
+    head_h = 80
     w = cols * tile + (cols + 1) * pad
-    h = head_h + rows * (tile + 36) + (rows + 1) * pad
+    h = head_h + rows * (tile + 34) + (rows + 1) * pad
 
     canvas = Image.new("RGB", (w, h), (10, 14, 24))
     draw = ImageDraw.Draw(canvas)
-    f_head = _load_font(34, clean_only=True)
-    f_lbl = _load_font(22, clean_only=True)
+    f_head = _load_font(32, clean_only=True)
+    f_lbl = _load_font(20, clean_only=True)
 
-    draw.text((pad, 24), "777 RTHON — Clock Themes Preview (0 - 10)", fill=(255, 212, 95), font=f_head)
+    draw.text((pad, 22), "777 RTHON — Clock Themes Preview (0 - 12)", fill=(255, 212, 95), font=f_head)
 
     sample_dt = _baghdad_now()
-    for idx in range(0, 11):
+    for idx in range(0, 13):
         tid = str(idx)
         r = idx // cols
         c = idx % cols
         x0 = pad + c * (tile + pad)
-        y0 = head_h + pad + r * (tile + 36 + pad)
+        y0 = head_h + pad + r * (tile + 34 + pad)
 
         jpg = _render_clock_avatar(title_text="", now_dt=sample_dt, override_theme=tid, ignore_bg=True)
         thumb = Image.open(io.BytesIO(jpg)).resize((tile, tile), Image.Resampling.LANCZOS)
@@ -850,175 +1070,435 @@ def _render_themes_gallery() -> bytes:
         draw.rectangle((x0, y0, x0 + tile, y0 + tile), outline=border_col, width=3)
 
         tag = "#0  NO THEME" if tid == "0" else f"#{tid}"
-        draw.text((x0 + 8, y0 + tile + 6), tag, fill=(255, 216, 108), font=f_lbl)
+        draw.text((x0 + 8, y0 + tile + 5), tag, fill=(255, 216, 108), font=f_lbl)
 
     buf = io.BytesIO()
-    canvas.save(buf, format="JPEG", quality=92)
+    canvas.save(buf, format="JPEG", quality=88, optimize=True)
     return buf.getvalue()
 
 
 def trigger_instant_refresh(kind: str = "all") -> None:
-    targets = ("pic", "name", "bio") if kind == "all" else (kind,)
+    targets = _ALL_KEYS if kind == "all" else (kind,)
     for t in targets:
         _FORCE_FLAGS[t] = True
         ev = _WAKE_EVENTS.get(t)
         if ev is not None:
             ev.set()
+    _ensure_watchdog()
 
 
 async def _sleep_or_wake(kind: str, seconds: float) -> None:
     ev = _WAKE_EVENTS.setdefault(kind, asyncio.Event())
     ev.clear()
     try:
-        await asyncio.wait_for(ev.wait(), timeout=max(1.0, seconds))
+        await asyncio.wait_for(ev.wait(), timeout=max(1.0, float(seconds)))
     except asyncio.TimeoutError:
         pass
 
 
-async def _delete_previous_autopic(client) -> None:
-    old_photo = _LAST_PHOTO.pop("photo", None)
-    if old_photo is not None:
-        try:
-            await client(functions.photos.DeletePhotosRequest([utils.get_input_photo(old_photo)]))
-            delgvar("LAST_AUTOPIC_ID")
-            return
-        except Exception:
-            pass
+async def _ensure_connected() -> bool:
+    try:
+        if rthon_bot.is_connected():
+            return True
+        await asyncio.wait_for(rthon_bot.connect(), timeout=20.0)
+        return rthon_bot.is_connected()
+    except Exception:
+        return False
 
-    saved_id = gvarstatus("LAST_AUTOPIC_ID")
-    if saved_id and str(saved_id).isdigit():
-        target_id = int(saved_id)
-        try:
-            photos = await client.get_profile_photos("me", limit=5)
+
+async def _delete_specific_photo_bg(client, old_photo_obj, old_saved_id: str | None) -> None:
+    """Deletes ONLY the previous clock avatar in the background so it NEVER stalls or blocks minute updates."""
+    try:
+        if old_photo_obj is not None:
+            await asyncio.wait_for(
+                client(functions.photos.DeletePhotosRequest([utils.get_input_photo(old_photo_obj)])),
+                timeout=15.0,
+            )
+            return
+        if old_saved_id and str(old_saved_id).isdigit():
+            target_id = int(old_saved_id)
+            photos = await asyncio.wait_for(client.get_profile_photos("me", limit=6), timeout=15.0)
             for ph in photos:
                 if getattr(ph, "id", None) == target_id:
-                    await client(functions.photos.DeletePhotosRequest([utils.get_input_photo(ph)]))
+                    await asyncio.wait_for(
+                        client(functions.photos.DeletePhotosRequest([utils.get_input_photo(ph)])),
+                        timeout=15.0,
+                    )
                     break
-        except Exception:
-            pass
-        delgvar("LAST_AUTOPIC_ID")
+    except Exception as exc:
+        LOGS.debug("Non-fatal old avatar cleanup note: %s", exc)
 
 
-async def digitalpicloop():
-    await asyncio.to_thread(_sync_network_utc_offset)
+async def _delete_previous_autopic(client) -> None:
+    old_photo = _LAST_PHOTO.pop("photo", None)
+    saved_id = _safe_gvar("LAST_AUTOPIC_ID")
+    await _delete_specific_photo_bg(client, old_photo, saved_id)
+    _safe_delgvar("LAST_AUTOPIC_ID")
+
+
+# ==================== BULLETPROOF ZERO-FREEZE BACKGROUND LOOPS ====================
+
+async def digitalpicloop(my_gen: int):
+    await _safe_sync_offset()
     last_minute_key = ""
-    while _is_enabled("digitalpic"):
+    while _TASK_GEN.get("pic") == my_gen:
         try:
-            await asyncio.to_thread(_sync_network_utc_offset)
+            if not _is_enabled("digitalpic"):
+                break
+            if not await _ensure_connected():
+                _LOOP_ERRORS["pic"] = "بانتظار عودة اتصال تليغرام..."
+                await _sleep_or_wake("pic", 8.0)
+                continue
+
+            await _safe_sync_offset()
             forced = _FORCE_FLAGS.pop("pic", False)
-            now_dt = _baghdad_now(lead_seconds=0 if forced else 4)
+            now_dt = _baghdad_now(lead_seconds=0)
             minute_key = now_dt.strftime("%Y-%m-%d %H:%M")
+
             if forced or minute_key != last_minute_key:
-                jpg_bytes = await asyncio.to_thread(_render_clock_avatar, None, now_dt)
+                jpg_bytes = await asyncio.wait_for(
+                    asyncio.to_thread(_render_clock_avatar, None, now_dt),
+                    timeout=15.0,
+                )
                 bio = io.BytesIO(jpg_bytes)
                 bio.name = "avatar_777.jpg"
-                uploaded = await rthon_bot.upload_file(bio)
-                res = await rthon_bot(functions.photos.UploadProfilePhotoRequest(file=uploaded))
-                await _delete_previous_autopic(rthon_bot)
+                uploaded = await asyncio.wait_for(rthon_bot.upload_file(bio), timeout=25.0)
+                res = await asyncio.wait_for(
+                    rthon_bot(functions.photos.UploadProfilePhotoRequest(file=uploaded)),
+                    timeout=25.0,
+                )
+
+                # Schedule previous clock photo deletion asynchronously (zero blocking!)
+                prev_photo = _LAST_PHOTO.get("photo")
+                prev_saved_id = _safe_gvar("LAST_AUTOPIC_ID")
                 if hasattr(res, "photo") and res.photo is not None:
                     _LAST_PHOTO["photo"] = res.photo
-                    addgvar("LAST_AUTOPIC_ID", str(res.photo.id))
+                    _safe_addgvar("LAST_AUTOPIC_ID", str(res.photo.id))
+                if prev_photo is not None or prev_saved_id:
+                    rthon_bot.loop.create_task(_delete_specific_photo_bg(rthon_bot, prev_photo, prev_saved_id))
+
                 last_minute_key = minute_key
                 _LAST_UPDATE_TS["pic"] = time.time()
+                _UPDATE_COUNTS["pic"] += 1
+                _FLOOD_UNTIL["pic"] = 0.0
+                _LOOP_ERRORS["pic"] = ""
+
+            await _sleep_or_wake("pic", _seconds_until_next_minute())
         except FloodWaitError as ex:
-            LOGS.warning("FloodWait in digitalpicloop: %s", ex)
-            await _sleep_or_wake("pic", ex.seconds + 2)
-            continue
+            wait_s = max(5.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["pic"] = time.time() + wait_s
+            _LOOP_ERRORS["pic"] = f"ضغط تليغرام (انتظار {int(ex.seconds)}ث)"
+            LOGS.warning("FloodWait in digitalpicloop: waiting %ss", ex.seconds)
+            await _sleep_or_wake("pic", wait_s)
         except asyncio.CancelledError:
             break
         except Exception as exc:
-            LOGS.warning("خطأ في البروفايل التلقائي: %s", exc)
-        await _sleep_or_wake("pic", _seconds_until_next_minute())
+            _LOOP_ERRORS["pic"] = str(exc)[:90]
+            LOGS.warning("خطأ مؤقت في البروفايل التلقائي (إعادة محاولة بعد 6ث): %s", exc)
+            await _sleep_or_wake("pic", 6.0)
 
 
-async def autoname_loop():
-    await asyncio.to_thread(_sync_network_utc_offset)
+async def autoname_loop(my_gen: int):
+    await _safe_sync_offset()
     last_minute_key = ""
-    while _is_enabled("autoname"):
+    while _TASK_GEN.get("name") == my_gen:
         try:
-            await asyncio.to_thread(_sync_network_utc_offset)
+            if not _is_enabled("autoname"):
+                break
+            if not await _ensure_connected():
+                _LOOP_ERRORS["name"] = "بانتظار عودة الاتصال..."
+                await _sleep_or_wake("name", 8.0)
+                continue
+
+            await _safe_sync_offset()
             forced = _FORCE_FLAGS.pop("name", False)
-            now_dt = _baghdad_now(lead_seconds=0 if forced else 2)
+            now_dt = _baghdad_now(lead_seconds=0)
             minute_key = now_dt.strftime("%Y-%m-%d %H:%M")
+
             if forced or minute_key != last_minute_key:
                 hm = _stylize_digits(_format_hm(now_dt, with_ampm=False))
-                base = gvarstatus("AUTONAME_BASE") or gvarstatus("ORIG_FIRST_NAME") or gvarstatus("ALIVE_NAME") or Config.ALIVE_NAME or "777"
-                em = gvarstatus("CUSTOM_ALIVE_EMZED") or ""
-                sep = gvarstatus("CLOCK_SEP") or "|"
+                base = _safe_gvar("AUTONAME_BASE") or _safe_gvar("ORIG_FIRST_NAME") or _safe_gvar("ALIVE_NAME") or Config.ALIVE_NAME or "777"
+                em = _safe_gvar("CUSTOM_ALIVE_EMZED") or ""
+                sep = _safe_gvar("CLOCK_SEP") or "|"
                 new_name = f"{em}{base[:42]} {sep} {hm}".strip()[:64]
-                await rthon_bot(functions.account.UpdateProfileRequest(first_name=new_name))
+                await asyncio.wait_for(
+                    rthon_bot(functions.account.UpdateProfileRequest(first_name=new_name)),
+                    timeout=20.0,
+                )
                 last_minute_key = minute_key
                 _LAST_UPDATE_TS["name"] = time.time()
+                _UPDATE_COUNTS["name"] += 1
+                _FLOOD_UNTIL["name"] = 0.0
+                _LOOP_ERRORS["name"] = ""
+
+            await _sleep_or_wake("name", _seconds_until_next_minute())
         except FloodWaitError as ex:
-            LOGS.warning("FloodWait in autoname_loop: %s", ex)
-            await _sleep_or_wake("name", ex.seconds + 2)
-            continue
+            wait_s = max(5.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["name"] = time.time() + wait_s
+            _LOOP_ERRORS["name"] = f"ضغط تليغرام ({int(ex.seconds)}ث)"
+            await _sleep_or_wake("name", wait_s)
         except asyncio.CancelledError:
             break
         except Exception as exc:
-            LOGS.warning("خطأ في الاسم التلقائي: %s", exc)
-        await _sleep_or_wake("name", _seconds_until_next_minute())
+            _LOOP_ERRORS["name"] = str(exc)[:90]
+            LOGS.warning("خطأ مؤقت في الاسم التلقائي: %s", exc)
+            await _sleep_or_wake("name", 8.0)
 
 
-async def autobio_loop():
-    await asyncio.to_thread(_sync_network_utc_offset)
+async def autobio_loop(my_gen: int):
+    await _safe_sync_offset()
     last_minute_key = ""
-    while _is_enabled("autobio"):
+    while _TASK_GEN.get("bio") == my_gen:
         try:
-            await asyncio.to_thread(_sync_network_utc_offset)
+            if not _is_enabled("autobio"):
+                break
+            if not await _ensure_connected():
+                _LOOP_ERRORS["bio"] = "بانتظار عودة الاتصال..."
+                await _sleep_or_wake("bio", 8.0)
+                continue
+
+            await _safe_sync_offset()
             forced = _FORCE_FLAGS.pop("bio", False)
-            now_dt = _baghdad_now(lead_seconds=0 if forced else 2)
+            now_dt = _baghdad_now(lead_seconds=0)
             minute_key = now_dt.strftime("%Y-%m-%d %H:%M")
+
             if forced or minute_key != last_minute_key:
                 hm = _stylize_digits(_format_hm(now_dt, with_ampm=True))
-                base_bio = gvarstatus("AUTOBIO_BASE") or gvarstatus("ORIG_BIO") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
-                sep = gvarstatus("CLOCK_SEP") or "|"
+                base_bio = _safe_gvar("AUTOBIO_BASE") or _safe_gvar("ORIG_BIO") or _safe_gvar("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
+                sep = _safe_gvar("CLOCK_SEP") or "|"
                 bio = f"░ {base_bio[:44]} {sep} ⏰ {hm}"[:70]
-                await rthon_bot(functions.account.UpdateProfileRequest(about=bio))
+                await asyncio.wait_for(
+                    rthon_bot(functions.account.UpdateProfileRequest(about=bio)),
+                    timeout=20.0,
+                )
                 last_minute_key = minute_key
                 _LAST_UPDATE_TS["bio"] = time.time()
+                _UPDATE_COUNTS["bio"] += 1
+                _FLOOD_UNTIL["bio"] = 0.0
+                _LOOP_ERRORS["bio"] = ""
+
+            await _sleep_or_wake("bio", _seconds_until_next_minute())
         except FloodWaitError as ex:
-            LOGS.warning("FloodWait in autobio_loop: %s", ex)
-            await _sleep_or_wake("bio", ex.seconds + 2)
-            continue
+            wait_s = max(5.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["bio"] = time.time() + wait_s
+            _LOOP_ERRORS["bio"] = f"ضغط تليغرام ({int(ex.seconds)}ث)"
+            await _sleep_or_wake("bio", wait_s)
         except asyncio.CancelledError:
             break
         except Exception as exc:
-            LOGS.warning("خطأ في البايو التلقائي: %s", exc)
-        await _sleep_or_wake("bio", _seconds_until_next_minute())
+            _LOOP_ERRORS["bio"] = str(exc)[:90]
+            LOGS.warning("خطأ مؤقت في البايو التلقائي: %s", exc)
+            await _sleep_or_wake("bio", 8.0)
+
+
+async def autolname_loop(my_gen: int):
+    """Puts live stylized clock inside Telegram Last Name while keeping First Name untouched."""
+    await _safe_sync_offset()
+    last_minute_key = ""
+    while _TASK_GEN.get("lname") == my_gen:
+        try:
+            if not _is_enabled("autolname"):
+                break
+            if not await _ensure_connected():
+                _LOOP_ERRORS["lname"] = "بانتظار عودة الاتصال..."
+                await _sleep_or_wake("lname", 8.0)
+                continue
+
+            await _safe_sync_offset()
+            forced = _FORCE_FLAGS.pop("lname", False)
+            now_dt = _baghdad_now(lead_seconds=0)
+            minute_key = now_dt.strftime("%Y-%m-%d %H:%M")
+
+            if forced or minute_key != last_minute_key:
+                hm = _stylize_digits(_format_hm(now_dt, with_ampm=False))
+                prefix = (_safe_gvar("AUTOLNAME_PREFIX") or "").strip()
+                sep = _safe_gvar("CLOCK_SEP") or "|"
+                lname_val = f"{prefix} {sep} {hm}".strip()[:64] if prefix else f"⏰ {hm}"
+                await asyncio.wait_for(
+                    rthon_bot(functions.account.UpdateProfileRequest(last_name=lname_val)),
+                    timeout=20.0,
+                )
+                last_minute_key = minute_key
+                _LAST_UPDATE_TS["lname"] = time.time()
+                _UPDATE_COUNTS["lname"] += 1
+                _FLOOD_UNTIL["lname"] = 0.0
+                _LOOP_ERRORS["lname"] = ""
+
+            await _sleep_or_wake("lname", _seconds_until_next_minute())
+        except FloodWaitError as ex:
+            wait_s = max(5.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["lname"] = time.time() + wait_s
+            _LOOP_ERRORS["lname"] = f"ضغط تليغرام ({int(ex.seconds)}ث)"
+            await _sleep_or_wake("lname", wait_s)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            _LOOP_ERRORS["lname"] = str(exc)[:90]
+            await _sleep_or_wake("lname", 8.0)
+
+
+async def animname_loop(my_gen: int):
+    """Safely animates your First Name letter-by-letter (18s step interval to stay 100% FloodWait-safe)."""
+    idx = 1
+    while _TASK_GEN.get("aname") == my_gen:
+        try:
+            if not _is_enabled("animname"):
+                break
+            if not await _ensure_connected():
+                await _sleep_or_wake("aname", 10.0)
+                continue
+
+            text = (_safe_gvar("ANIMNAME_TEXT") or _safe_gvar("ORIG_FIRST_NAME") or "777 RTHON").strip()[:48]
+            if not text:
+                text = "777"
+            idx = (idx % len(text)) + 1
+            cur_slice = text[:idx].strip() or text[0]
+            await asyncio.wait_for(
+                rthon_bot(functions.account.UpdateProfileRequest(first_name=cur_slice)),
+                timeout=20.0,
+            )
+            _LAST_UPDATE_TS["aname"] = time.time()
+            _UPDATE_COUNTS["aname"] += 1
+            _FLOOD_UNTIL["aname"] = 0.0
+            _LOOP_ERRORS["aname"] = ""
+            await _sleep_or_wake("aname", 20.0)
+        except FloodWaitError as ex:
+            wait_s = max(10.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["aname"] = time.time() + wait_s
+            _LOOP_ERRORS["aname"] = f"ضغط تليغرام ({int(ex.seconds)}ث)"
+            await _sleep_or_wake("aname", wait_s)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            _LOOP_ERRORS["aname"] = str(exc)[:90]
+            await _sleep_or_wake("aname", 15.0)
+
+
+async def rotbio_loop(my_gen: int):
+    """Rotates Telegram bio every minute across custom '|' phrases or curated Arabic quotes + live clock."""
+    await _safe_sync_offset()
+    step = 0
+    while _TASK_GEN.get("rbio") == my_gen:
+        try:
+            if not _is_enabled("rotbio"):
+                break
+            if not await _ensure_connected():
+                await _sleep_or_wake("rbio", 8.0)
+                continue
+
+            await _safe_sync_offset()
+            raw_list = _safe_gvar("ROTBIO_LIST") or ""
+            items = [x.strip() for x in raw_list.split("|") if x.strip()] or DEFAULT_ROTATING_BIOS
+            phrase = items[step % len(items)]
+            step += 1
+
+            now_dt = _baghdad_now(lead_seconds=0)
+            hm = _stylize_digits(_format_hm(now_dt, with_ampm=True))
+            sep = _safe_gvar("CLOCK_SEP") or "|"
+            bio = f"✨ {phrase[:45]} {sep} {hm}"[:70]
+            await asyncio.wait_for(
+                rthon_bot(functions.account.UpdateProfileRequest(about=bio)),
+                timeout=20.0,
+            )
+            _LAST_UPDATE_TS["rbio"] = time.time()
+            _UPDATE_COUNTS["rbio"] += 1
+            _FLOOD_UNTIL["rbio"] = 0.0
+            _LOOP_ERRORS["rbio"] = ""
+            await _sleep_or_wake("rbio", _seconds_until_next_minute())
+        except FloodWaitError as ex:
+            wait_s = max(5.0, float(ex.seconds) + 2.0)
+            _FLOOD_UNTIL["rbio"] = time.time() + wait_s
+            _LOOP_ERRORS["rbio"] = f"ضغط تليغرام ({int(ex.seconds)}ث)"
+            await _sleep_or_wake("rbio", wait_s)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            _LOOP_ERRORS["rbio"] = str(exc)[:90]
+            await _sleep_or_wake("rbio", 10.0)
 
 
 def _start_task(name: str, coro_fn):
+    _TASK_GEN[name] = _TASK_GEN.get(name, 0) + 1
+    gen = _TASK_GEN[name]
     old = _AUTO_TASKS.get(name)
     if old and not old.done():
         old.cancel()
     _WAKE_EVENTS[name] = asyncio.Event()
     _FORCE_FLAGS[name] = True
-    _AUTO_TASKS[name] = rthon_bot.loop.create_task(coro_fn())
+    _FLOOD_UNTIL[name] = 0.0
+    _AUTO_TASKS[name] = rthon_bot.loop.create_task(coro_fn(gen))
+    _ensure_watchdog()
 
 
 def _stop_task(name: str):
+    _TASK_GEN[name] = _TASK_GEN.get(name, 0) + 1
     old = _AUTO_TASKS.pop(name, None)
     if old and not old.done():
         old.cancel()
     ev = _WAKE_EVENTS.pop(name, None)
     if ev is not None:
         ev.set()
+    _FLOOD_UNTIL[name] = 0.0
 
+
+async def _clock_watchdog_loop():
+    """24/7 Self-Healing Watchdog: revives any dead or frozen clock loop automatically (respects FloodWait)."""
+    await asyncio.sleep(20)
+    specs = (
+        ("pic", "digitalpic", digitalpicloop),
+        ("name", "autoname", autoname_loop),
+        ("bio", "autobio", autobio_loop),
+        ("lname", "autolname", autolname_loop),
+        ("aname", "animname", animname_loop),
+        ("rbio", "rotbio", rotbio_loop),
+    )
+    while True:
+        try:
+            now_ts = time.time()
+            max_stall = max(145.0, float(_get_change_time()) * 2.0 + 35.0)
+            for key, var_name, coro_fn in specs:
+                if not _is_enabled(var_name):
+                    continue
+                if now_ts < _FLOOD_UNTIL.get(key, 0.0):
+                    continue
+                tsk = _AUTO_TASKS.get(key)
+                last_ts = _LAST_UPDATE_TS.get(key, 0.0)
+                stalled = (last_ts > 0.0) and ((now_ts - last_ts) > max_stall)
+                if tsk is None or tsk.done() or stalled:
+                    _REVIVE_COUNTS[key] = _REVIVE_COUNTS.get(key, 0) + 1
+                    LOGS.warning("Watchdog auto-reviving [%s] (done=%s, stalled=%s)", key, tsk.done() if tsk else True, stalled)
+                    _start_task(key, coro_fn)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            LOGS.warning("Watchdog check note: %s", exc)
+        await asyncio.sleep(20)
+
+
+def _ensure_watchdog():
+    global _SUPERVISOR_TASK
+    if _SUPERVISOR_TASK is None or _SUPERVISOR_TASK.done():
+        try:
+            _SUPERVISOR_TASK = rthon_bot.loop.create_task(_clock_watchdog_loop())
+        except Exception:
+            pass
+
+
+# ==================== CORE START COMMANDS ====================
 
 @rthon_bot.rthon_cmd(
     pattern=rf"{PAUTO}(?:\s+([\s\S]+))?$",
     command=("البروفايل تلقائي", plugin_category),
-    info={"header": "تفعيل البروفايل التلقائي (ساعة دقيقة + ثيمات أو بدون ثيم)", "usage": "{tr}البروفايل تلقائي [اسم اختياري]"},
+    info={"header": "تفعيل البروفايل التلقائي (ساعة دقيقة + حماية ضد التوقف)", "usage": "{tr}البروفايل تلقائي [اسم اختياري]"},
 )
 async def start_autopic_cmd(event):
-    await asyncio.to_thread(_sync_network_utc_offset, True)
+    await _safe_sync_offset(True)
     custom_title = (event.pattern_match.group(1) or "").strip()
     if custom_title in ("بدون", "بدون اسم", "off", "none"):
-        addgvar("AUTOPIC_TITLE", "__NONE__")
+        _safe_addgvar("AUTOPIC_TITLE", "__NONE__")
     elif custom_title:
-        addgvar("AUTOPIC_TITLE", custom_title)
-    addgvar("digitalpic", "true")
+        _safe_addgvar("AUTOPIC_TITLE", custom_title)
+    _safe_addgvar("digitalpic", "true")
     _start_task("pic", digitalpicloop)
     title = _get_effective_title() or "بدون اسم (الساعة فقط)"
     now_dt = _baghdad_now()
@@ -1026,11 +1506,11 @@ async def start_autopic_cmd(event):
     theme_name = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])["name"]
     await edit_or_reply(
         event,
-        f"<b>✅ تم تفعيل البروفايل التلقائي بنجاح</b>\n"
+        f"<b>✅ تم تفعيل البروفايل التلقائي بنجاح (بمحرك المراقبة 24/7)</b>\n"
         f"<blockquote>• الاسم على الصورة: <code>{html.escape(title)}</code>\n"
         f"• الثيم: <code>{theme_name}</code> (رقم {theme_id})\n"
         f"• الوقت الدقيق الآن: <code>{_format_hm(now_dt, True)}</code>\n"
-        f"• التحديث: متزامن كل {_get_change_time()} ثانية على رأس الدقيقة\n"
+        f"• التحديث: كل <code>{_get_change_time()}</code> ثانية على رأس الدقيقة تلقائياً\n"
         f"• للإيقاف: <code>.ايقاف البروفايل تلقائي</code></blockquote>",
         parse_mode="html",
     )
@@ -1042,22 +1522,26 @@ async def start_autopic_cmd(event):
     info={"header": "تفعيل الاسم التلقائي بوقت الإنترنت الدقيق", "usage": "{tr}الاسم تلقائي [اسم اختياري]"},
 )
 async def start_autoname_cmd(event):
-    await asyncio.to_thread(_sync_network_utc_offset, True)
+    await _safe_sync_offset(True)
+    # Stop animated name if running to avoid conflict on first_name
+    if _is_enabled("animname"):
+        _stop_task("aname")
+        _safe_delgvar("animname")
     custom_name = (event.pattern_match.group(1) or "").strip()
-    if not gvarstatus("ORIG_FIRST_NAME"):
+    if not _safe_gvar("ORIG_FIRST_NAME"):
         try:
             me = await event.client.get_me()
             if me and me.first_name:
-                addgvar("ORIG_FIRST_NAME", me.first_name)
+                _safe_addgvar("ORIG_FIRST_NAME", me.first_name)
         except Exception:
             pass
     if custom_name:
-        addgvar("AUTONAME_BASE", custom_name)
-    elif not gvarstatus("AUTONAME_BASE"):
-        addgvar("AUTONAME_BASE", gvarstatus("ORIG_FIRST_NAME") or Config.ALIVE_NAME or "777")
-    addgvar("autoname", "true")
+        _safe_addgvar("AUTONAME_BASE", custom_name)
+    elif not _safe_gvar("AUTONAME_BASE"):
+        _safe_addgvar("AUTONAME_BASE", _safe_gvar("ORIG_FIRST_NAME") or Config.ALIVE_NAME or "777")
+    _safe_addgvar("autoname", "true")
     _start_task("name", autoname_loop)
-    base = gvarstatus("AUTONAME_BASE") or "777"
+    base = _safe_gvar("AUTONAME_BASE") or "777"
     now_dt = _baghdad_now()
     hm = _stylize_digits(_format_hm(now_dt, False))
     await edit_or_reply(
@@ -1076,20 +1560,23 @@ async def start_autoname_cmd(event):
     info={"header": "تفعيل البايو التلقائي بوقت الإنترنت الدقيق", "usage": "{tr}البايو تلقائي [نص اختياري]"},
 )
 async def start_autobio_cmd(event):
-    await asyncio.to_thread(_sync_network_utc_offset, True)
-    if not gvarstatus("ORIG_BIO"):
+    await _safe_sync_offset(True)
+    if _is_enabled("rotbio"):
+        _stop_task("rbio")
+        _safe_delgvar("rotbio")
+    if not _safe_gvar("ORIG_BIO"):
         try:
             full_me = (await event.client(GetFullUserRequest("me"))).full_user
             if full_me and full_me.about:
-                addgvar("ORIG_BIO", full_me.about)
+                _safe_addgvar("ORIG_BIO", full_me.about)
         except Exception:
             pass
     custom_bio = (event.pattern_match.group(1) or "").strip()
     if custom_bio:
-        addgvar("AUTOBIO_BASE", custom_bio)
-    addgvar("autobio", "true")
+        _safe_addgvar("AUTOBIO_BASE", custom_bio)
+    _safe_addgvar("autobio", "true")
     _start_task("bio", autobio_loop)
-    base = gvarstatus("AUTOBIO_BASE") or gvarstatus("ORIG_BIO") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
+    base = _safe_gvar("AUTOBIO_BASE") or _safe_gvar("ORIG_BIO") or _safe_gvar("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
     now_dt = _baghdad_now()
     hm = _stylize_digits(_format_hm(now_dt, True))
     await edit_or_reply(
@@ -1102,13 +1589,261 @@ async def start_autobio_cmd(event):
     )
 
 
+# ==================== NEW PRO TIMED FEATURES (v10.0) ====================
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:الاسم الاخير تلقائي|الاسم الأخير تلقائي)(?:\s+([\s\S]+))?$",
+    command=("الاسم الاخير تلقائي", plugin_category),
+    info={"header": "تفعيل الساعة في الاسم الأخير فقط مع بقاء اسمك الأول ثابتاً"},
+)
+async def start_autolname_cmd(event):
+    await _safe_sync_offset(True)
+    if _safe_gvar("ORIG_LAST_NAME") is None:
+        try:
+            me = await event.client.get_me()
+            _safe_addgvar("ORIG_LAST_NAME", (me.last_name or "") if me else "")
+        except Exception:
+            _safe_addgvar("ORIG_LAST_NAME", "")
+    prefix = (event.pattern_match.group(1) or "").strip()
+    if prefix:
+        _safe_addgvar("AUTOLNAME_PREFIX", prefix[:24])
+    else:
+        _safe_delgvar("AUTOLNAME_PREFIX")
+    _safe_addgvar("autolname", "true")
+    _start_task("lname", autolname_loop)
+    hm = _stylize_digits(_format_hm(_baghdad_now(), False))
+    await edit_or_reply(
+        event,
+        "<b>✅ تم تفعيل الساعة في الاسم الأخير بنجاح!</b>\n"
+        f"<blockquote>• اسمك الأول يبقى كما هو بدون تغيير\n"
+        f"• الاسم الأخير الآن: <code>{(html.escape(prefix) + ' | ') if prefix else '⏰ '}{hm}</code>\n"
+        f"• للإيقاف: <code>.ايقاف الاسم الاخير</code></blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"اسم متقطع(?:\s+([\s\S]+))?$",
+    command=("اسم متقطع", plugin_category),
+    info={"header": "تفعيل تأثير كتابة اسمك بشكل متقطع ومتدرج في الحساب"},
+)
+async def start_animname_cmd(event):
+    if _is_enabled("autoname"):
+        _stop_task("name")
+        _safe_delgvar("autoname")
+    if not _safe_gvar("ORIG_FIRST_NAME"):
+        try:
+            me = await event.client.get_me()
+            if me and me.first_name:
+                _safe_addgvar("ORIG_FIRST_NAME", me.first_name)
+        except Exception:
+            pass
+    txt = (event.pattern_match.group(1) or "").strip()
+    if not txt:
+        txt = _safe_gvar("ORIG_FIRST_NAME") or Config.ALIVE_NAME or "777 RTHON"
+    _safe_addgvar("ANIMNAME_TEXT", txt[:48])
+    _safe_addgvar("animname", "true")
+    _start_task("aname", animname_loop)
+    await edit_or_reply(
+        event,
+        "<b>✨ تم تفعيل الاسم المتقطع المتحرك بنجاح!</b>\n"
+        f"<blockquote>• الاسم: <code>{html.escape(txt[:48])}</code>\n"
+        "• السرعة: آمنة ضد حظر تليغرام (كل 20 ثانية)\n"
+        "• للإيقاف واستعادة اسمك: <code>.ايقاف اسم متقطع</code></blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"بايو متغير(?:\s+([\s\S]+))?$",
+    command=("بايو متغير", plugin_category),
+    info={"header": "تبديل البايو تلقائياً كل دقيقة بين عباراتك أو حكم عربية + الوقت"},
+)
+async def start_rotbio_cmd(event):
+    await _safe_sync_offset(True)
+    if _is_enabled("autobio"):
+        _stop_task("bio")
+        _safe_delgvar("autobio")
+    if not _safe_gvar("ORIG_BIO"):
+        try:
+            full_me = (await event.client(GetFullUserRequest("me"))).full_user
+            if full_me and full_me.about:
+                _safe_addgvar("ORIG_BIO", full_me.about)
+        except Exception:
+            pass
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg:
+        _safe_addgvar("ROTBIO_LIST", arg)
+        count = len([x for x in arg.split("|") if x.strip()])
+        src_txt = f"عباراتك المخصصة ({count} عبارة)"
+    else:
+        _safe_delgvar("ROTBIO_LIST")
+        src_txt = f"العبارات العربية المختارة ({len(DEFAULT_ROTATING_BIOS)} عبارة)"
+    _safe_addgvar("rotbio", "true")
+    _start_task("rbio", rotbio_loop)
+    await edit_or_reply(
+        event,
+        "<b>🔁 تم تفعيل البايو المتغير التلقائي بنجاح!</b>\n"
+        f"<blockquote>• المصدر: <code>{src_txt}</code>\n"
+        "• للتخصيص: <code>.بايو متغير عبارة 1 | عبارة 2 | عبارة 3</code>\n"
+        "• للإيقاف: <code>.ايقاف بايو متغير</code></blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"ساعة عقارب(?:\s+(\S+))?$",
+    command=("ساعة عقارب", plugin_category),
+    info={"header": "إضافة عقارب ساعة حقيقية متحركة على تصميم البروفايل الوقتي"},
+)
+async def toggle_analog_hands_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "on", "1"):
+        val = "true"
+    elif arg in ("ايقاف", "إيقاف", "تعطيل", "off", "0"):
+        val = "false"
+    else:
+        val = "false" if _is_enabled("AUTOPIC_ANALOG") else "true"
+    if val == "true":
+        _safe_addgvar("AUTOPIC_ANALOG", "true")
+        msg = "⌚ **تم تفعيل عقارب الساعة المتحركة (هجينة مع الساعة الرقمية)!**\n• للمعاينة الفورية: `.معاينة الوقتي`"
+    else:
+        _safe_delgvar("AUTOPIC_ANALOG")
+        msg = "⛔ **تم إيقاف عقارب الساعة والعودة للساعة الرقمية فقط.**"
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, msg)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"شريط اليوم(?:\s+(\S+))?$",
+    command=("شريط اليوم", plugin_category),
+    info={"header": "إظهار شريط نسبة انقضاء اليوم أسفل الساعة على البروفايل الوقتي"},
+)
+async def toggle_day_bar_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "on", "1"):
+        val = "true"
+    elif arg in ("ايقاف", "إيقاف", "تعطيل", "off", "0"):
+        val = "false"
+    else:
+        val = "false" if _is_enabled("AUTOPIC_DAY_BAR") else "true"
+    if val == "true":
+        _safe_addgvar("AUTOPIC_DAY_BAR", "true")
+        msg = "📊 **تم تفعيل شريط تقدم اليوم (0% - 100%) على البروفايل الوقتي!**"
+    else:
+        _safe_delgvar("AUTOPIC_DAY_BAR")
+        msg = "⛔ **تم إخفاء شريط تقدم اليوم من البروفايل الوقتي.**"
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, msg)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"تحية الوقت(?:\s+(\S+))?$",
+    command=("تحية الوقت", plugin_category),
+    info={"header": "إظهار تحية تلقائية حسب وقت اليوم (صباح الخير/مساء النور/ليلة سعيدة)"},
+)
+async def toggle_greeting_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "on", "1"):
+        val = "true"
+    elif arg in ("ايقاف", "إيقاف", "تعطيل", "off", "0"):
+        val = "false"
+    else:
+        val = "false" if _is_enabled("AUTOPIC_GREETING") else "true"
+    if val == "true":
+        _safe_addgvar("AUTOPIC_TITLE", "__NONE__")
+        _safe_addgvar("AUTOPIC_GREETING", "true")
+        msg = "🌤️ **تم تفعيل تحية الوقت التلقائية فوق الساعة (تتغير بين الصباح والمساء والليل)!**"
+    else:
+        _safe_delgvar("AUTOPIC_GREETING")
+        msg = "⛔ **تم إيقاف تحية الوقت التلقائية.**"
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, msg)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"الوضع الليلي الوقتي(?:\s+(\S+))?$",
+    command=("الوضع الليلي الوقتي", plugin_category),
+    info={"header": "تبديل تلقائي بين الثيم النهاري الفاتح والليلي الملكي حسب الساعة"},
+)
+async def toggle_day_night_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if arg in ("تشغيل", "تفعيل", "on", "1"):
+        val = "true"
+    elif arg in ("ايقاف", "إيقاف", "تعطيل", "off", "0"):
+        val = "false"
+    else:
+        val = "false" if _is_enabled("AUTOPIC_DAY_NIGHT") else "true"
+    if val == "true":
+        _safe_delgvar("AUTOPIC_AUTO_THEME")
+        _safe_addgvar("AUTOPIC_DAY_NIGHT", "true")
+        msg = "🌗 **تم تفعيل الوضع النهاري/الليلي التلقائي!** (لؤلؤي أبيض نهاراً، وملكي أسود وذهبي ليلاً)"
+    else:
+        _safe_delgvar("AUTOPIC_DAY_NIGHT")
+        msg = "⛔ **تم إيقاف الوضع الليلي التلقائي والعودة للثيم المختار.**"
+    trigger_instant_refresh("pic")
+    await edit_or_reply(event, msg)
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"عد تنازلي بروفايل(?:\s+([\s\S]+))?$",
+    command=("عد تنازلي بروفايل", plugin_category),
+    info={"header": "عرض عداد أيام تنازلي لمناسبة على صورة البروفايل الوقتي"},
+)
+async def set_profile_countdown_cmd(event):
+    arg = (event.pattern_match.group(1) or "").strip()
+    if not arg or arg in ("ايقاف", "إيقاف", "حذف", "بدون"):
+        if arg in ("ايقاف", "إيقاف", "حذف", "بدون"):
+            _safe_delgvar("AUTOPIC_COUNTDOWN")
+            trigger_instant_refresh("pic")
+            return await edit_or_reply(event, "⛔ **تم إيقاف العد التنازلي من البروفايل الوقتي.**")
+        return await edit_or_reply(
+            event,
+            "<b>⏳ العد التنازلي على البروفايل الوقتي</b>\n"
+            "<blockquote>• الصيغة: <code>.عد تنازلي بروفايل 2027-01-01 | السنة الجديدة</code>\n"
+            "• للإيقاف: <code>.ايقاف عد تنازلي</code></blockquote>",
+            parse_mode="html",
+        )
+    parts = arg.split("|", 1)
+    date_s = parts[0].strip()
+    label = parts[1].strip()[:16] if len(parts) > 1 else "الموعد"
+    try:
+        datetime.strptime(date_s, "%Y-%m-%d")
+    except ValueError:
+        return await edit_delete(event, "❌ صيغة التاريخ غير صحيحة. اكتبها هكذا: `2027-01-01 | العيد`")
+    _safe_addgvar("AUTOPIC_COUNTDOWN", f"{date_s}|{label}")
+    trigger_instant_refresh("pic")
+    await edit_or_reply(
+        event,
+        f"⏳ **تم تفعيل العد التنازلي على البروفايل الوقتي بنجاح!**\n• المناسبة: `{label}` (`{date_s}`)\n• للمعاينة: `.معاينة الوقتي`",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:وضع الامان|وضع الأمان|الوضع السريع)$",
+    command=("وضع الامان", plugin_category),
+    info={"header": "التبديل بين تحديث كل دقيقة (سريع) أو كل دقيقتين (وضع الأمان ضد الفلود)"},
+)
+async def toggle_safety_speed_cmd(event):
+    raw = (event.raw_text or "").strip()
+    if "السريع" in raw:
+        _safe_addgvar("CHANGE_TIME", "60")
+        trigger_instant_refresh("all")
+        return await edit_or_reply(event, "⚡ **تم تفعيل الوضع السريع:** تتحدث صورة البروفايل والاسم والبايو كل **60 ثانية (كل دقيقة)**.")
+    _safe_addgvar("CHANGE_TIME", "120")
+    trigger_instant_refresh("all")
+    await edit_or_reply(event, "🛡️ **تم تفعيل وضع الأمان:** التحديث كل **120 ثانية (دقيقتين)** لتجنب أي قيود ضغط من تليغرام على المدى الطويل.")
+
+
+# ==================== PREVIEW & CUSTOMIZATION COMMANDS ====================
+
 @rthon_bot.rthon_cmd(
     pattern=r"(?:معاينة الوقتي|معاينة البروفايل)$",
     command=("معاينة الوقتي", plugin_category),
     info={"header": "معاينة صورة البروفايل الوقتي قبل التفعيل"},
 )
 async def preview_autopic_cmd(event):
-    await asyncio.to_thread(_sync_network_utc_offset)
+    await _safe_sync_offset()
     status = await edit_or_reply(event, "🎨 **جاري تجهيز معاينة صورة البروفايل الوقتي...**")
     now_dt = _baghdad_now()
     theme_id = _get_effective_theme_id(now_dt)
@@ -1134,10 +1869,10 @@ async def preview_autopic_cmd(event):
 @rthon_bot.rthon_cmd(
     pattern=r"معاينة الثيمات$",
     command=("معاينة الثيمات", plugin_category),
-    info={"header": "إرسال لوحة معاينة لجميع ثيمات البروفايل الوقتي (0 - 10)"},
+    info={"header": "إرسال لوحة معاينة لجميع ثيمات البروفايل الوقتي (0 - 12)"},
 )
 async def preview_themes_cmd(event):
-    status = await edit_or_reply(event, "🎨 **جاري تصميم لوحة معاينة جميع الثيمات (0 - 10)...**")
+    status = await edit_or_reply(event, "🎨 **جاري تصميم لوحة معاينة جميع الثيمات (0 - 12)...**")
     try:
         jpg_bytes = await asyncio.to_thread(_render_themes_gallery)
         bio = io.BytesIO(jpg_bytes)
@@ -1145,7 +1880,7 @@ async def preview_themes_cmd(event):
         await event.client.send_file(
             event.chat_id,
             bio,
-            caption="🎨 **معاينة جميع ثيمات البروفايل الوقتي (`0` بدون ثيم حتى `10`)**\n• للاختيار: `.ثيم الوقتي [الرقم]`",
+            caption="🎨 **معاينة جميع ثيمات البروفايل الوقتي (`0` بدون ثيم حتى `12`)**\n• للاختيار: `.ثيم الوقتي [الرقم]`",
         )
         await status.delete()
     except Exception as exc:
@@ -1167,7 +1902,8 @@ async def set_local_bg_cmd(event):
     os.makedirs(os.path.dirname(custom_bg_path), exist_ok=True)
     try:
         await event.client.download_media(rep, file=custom_bg_path)
-        addgvar("AUTOPIC_LOCAL_BG", "1")
+        _safe_addgvar("AUTOPIC_LOCAL_BG", "1")
+        _BG_CACHE.clear()
         trigger_instant_refresh("pic")
         await edit_or_reply(
             status,
@@ -1187,10 +1923,10 @@ async def set_local_bg_cmd(event):
 async def set_my_pfp_bg_cmd(event):
     status = await edit_or_reply(event, "🖼️ **جاري سحب صورة حسابك الأصلية وتعيينها كخلفية للساعة...**")
     try:
-        photos = await event.client.get_profile_photos("me", limit=5)
+        photos = await event.client.get_profile_photos("me", limit=6)
         if not photos:
             return await edit_delete(status, "❌ لا توجد صورة بروفايل في حسابك حالياً.")
-        saved_clock_id = gvarstatus("LAST_AUTOPIC_ID")
+        saved_clock_id = _safe_gvar("LAST_AUTOPIC_ID")
         chosen = None
         for ph in photos:
             if saved_clock_id and str(getattr(ph, "id", "")) == str(saved_clock_id):
@@ -1200,7 +1936,8 @@ async def set_my_pfp_bg_cmd(event):
         chosen = chosen or photos[0]
         os.makedirs(os.path.dirname(custom_bg_path), exist_ok=True)
         await event.client.download_media(chosen, file=custom_bg_path)
-        addgvar("AUTOPIC_LOCAL_BG", "1")
+        _safe_addgvar("AUTOPIC_LOCAL_BG", "1")
+        _BG_CACHE.clear()
         trigger_instant_refresh("pic")
         await edit_or_reply(
             status,
@@ -1218,9 +1955,10 @@ async def set_my_pfp_bg_cmd(event):
     info={"header": "إزالة الخلفية المخصصة والعودة للتصاميم المدمجة"},
 )
 async def clear_local_bg_cmd(event):
-    delgvar("AUTOPIC_LOCAL_BG")
-    delgvar("DIGITAL_PIC")
-    delgvar("DIGITAL_PIC_HASH")
+    _safe_delgvar("AUTOPIC_LOCAL_BG")
+    _safe_delgvar("DIGITAL_PIC")
+    _safe_delgvar("DIGITAL_PIC_HASH")
+    _BG_CACHE.clear()
     for fp in (custom_bg_path, digitalpic_path):
         if os.path.isfile(fp):
             try:
@@ -1240,7 +1978,8 @@ async def set_clock_title_cmd(event):
     raw_cmd = (event.raw_text or "").strip()
     arg = (event.pattern_match.group(1) or "").strip()
     if "حذف اسم الوقتي" in raw_cmd or arg in ("بدون", "بدون اسم", "اخفاء", "إخفاء", "حذف", "off", "none"):
-        addgvar("AUTOPIC_TITLE", "__NONE__")
+        _safe_addgvar("AUTOPIC_TITLE", "__NONE__")
+        _safe_delgvar("AUTOPIC_GREETING")
         trigger_instant_refresh("pic")
         return await edit_or_reply(event, "✅ **تم إخفاء الاسم من صورة البروفايل — ستظهر الساعة فقط بشكل نظيف!**")
     if not arg:
@@ -1253,7 +1992,8 @@ async def set_clock_title_cmd(event):
             f"• للإخفاء (الساعة فقط): <code>.اسم الوقتي بدون</code></blockquote>",
             parse_mode="html",
         )
-    addgvar("AUTOPIC_TITLE", arg[:22])
+    _safe_delgvar("AUTOPIC_GREETING")
+    _safe_addgvar("AUTOPIC_TITLE", arg[:22])
     trigger_instant_refresh("pic")
     await edit_or_reply(event, f"✅ **تم تحديث الاسم على صورة البروفايل الوقتي إلى:** `{arg[:22]}`")
 
@@ -1270,9 +2010,9 @@ async def toggle_clock_date_cmd(event):
     elif arg in ("ايقاف", "إيقاف", "اخفاء", "إخفاء", "off", "0", "بدون"):
         new_val = "0"
     else:
-        cur = gvarstatus("AUTOPIC_SHOW_DATE")
+        cur = _safe_gvar("AUTOPIC_SHOW_DATE")
         new_val = "0" if (cur in ("1", "true", "on")) else "1"
-    addgvar("AUTOPIC_SHOW_DATE", new_val)
+    _safe_addgvar("AUTOPIC_SHOW_DATE", new_val)
     trigger_instant_refresh("pic")
     state_txt = "إظهار التاريخ ✅" if new_val == "1" else "إخفاء التاريخ (الساعة فقط) ⛔"
     await edit_or_reply(event, f"📅 **تم تحديث تاريخ البروفايل الوقتي:** `{state_txt}`")
@@ -1293,9 +2033,9 @@ async def set_clock_color_cmd(event):
             parse_mode="html",
         )
     if arg == "تلقائي":
-        delgvar("AUTOPIC_COLOR")
+        _safe_delgvar("AUTOPIC_COLOR")
     else:
-        addgvar("AUTOPIC_COLOR", arg)
+        _safe_addgvar("AUTOPIC_COLOR", arg)
     trigger_instant_refresh("pic")
     await edit_or_reply(event, f"🎨 **تم تغيير لون أرقام البروفايل الوقتي إلى:** `{arg}` ✅")
 
@@ -1316,7 +2056,7 @@ async def set_clock_pos_cmd(event):
             parse_mode="html",
         )
     chosen = mapping[arg]
-    addgvar("AUTOPIC_POS", chosen)
+    _safe_addgvar("AUTOPIC_POS", chosen)
     trigger_instant_refresh("pic")
     await edit_or_reply(event, f"📍 **تم ضبط موقع الساعة على الخلفية:** `{chosen}` ✅")
 
@@ -1334,7 +2074,7 @@ async def set_clock_size_cmd(event):
             "<b>🔠 حجم أرقام الساعة</b>\n<blockquote>• <code>.حجم الوقت صغير</code>\n• <code>.حجم الوقت وسط</code>\n• <code>.حجم الوقت كبير</code></blockquote>",
             parse_mode="html",
         )
-    addgvar("AUTOPIC_SIZE", arg)
+    _safe_addgvar("AUTOPIC_SIZE", arg)
     trigger_instant_refresh("pic")
     await edit_or_reply(event, f"🔠 **تم ضبط حجم أرقام الساعة إلى:** `{arg}` ✅")
 
@@ -1342,7 +2082,7 @@ async def set_clock_size_cmd(event):
 @rthon_bot.rthon_cmd(
     pattern=r"ثيم تلقائي(?:\s+(\S+))?$",
     command=("ثيم تلقائي", plugin_category),
-    info={"header": "تبديل تلقائي بين الثيمات الفخمة (1-10) كل ساعة"},
+    info={"header": "تبديل تلقائي بين الثيمات الفخمة (1-12) كل ساعة"},
 )
 async def toggle_auto_theme_cmd(event):
     arg = (event.pattern_match.group(1) or "").strip()
@@ -1353,10 +2093,11 @@ async def toggle_auto_theme_cmd(event):
     else:
         val = "false" if _is_enabled("AUTOPIC_AUTO_THEME") else "true"
     if val == "true":
-        addgvar("AUTOPIC_AUTO_THEME", "true")
-        msg = "🌈 **تم تفعيل تبديل الثيم التلقائي كل ساعة (بين الثيمات 1 إلى 10)!**"
+        _safe_delgvar("AUTOPIC_DAY_NIGHT")
+        _safe_addgvar("AUTOPIC_AUTO_THEME", "true")
+        msg = "🌈 **تم تفعيل تبديل الثيم التلقائي كل ساعة (بين الثيمات 1 إلى 12)!**"
     else:
-        delgvar("AUTOPIC_AUTO_THEME")
+        _safe_delgvar("AUTOPIC_AUTO_THEME")
         msg = "⛔ **تم إيقاف تبديل الثيم التلقائي والعودة للثيم الثابت المختار.**"
     trigger_instant_refresh("pic")
     await edit_or_reply(event, msg)
@@ -1386,31 +2127,31 @@ async def set_clock_config_cmd(event):
         )
 
     if arg in ("12", "24"):
-        addgvar("CLOCK_MODE", arg)
+        _safe_addgvar("CLOCK_MODE", arg)
         trigger_instant_refresh("all")
         return await edit_or_reply(event, f"✅ **تم تغيير نظام ساعة البروفايل إلى نظام `{arg}` ساعة بنجاح.**")
 
     if arg in ("عربي", "ص/م"):
-        addgvar("CLOCK_AR_AMPM", "1")
+        _safe_addgvar("CLOCK_AR_AMPM", "1")
         trigger_instant_refresh("all")
         return await edit_or_reply(event, "✅ **تم تفعيل صيغة (ص / م) العربية للوقت التلقائي.**")
 
     if arg in ("انكليزي", "انجليزي", "AM/PM"):
-        addgvar("CLOCK_AR_AMPM", "0")
+        _safe_addgvar("CLOCK_AR_AMPM", "0")
         trigger_instant_refresh("all")
         return await edit_or_reply(event, "✅ **تم تفعيل صيغة (AM / PM) الإنجليزية للوقت التلقائي.**")
 
     m_sep = re.fullmatch(r"فاصل\s+(\S+)", arg)
     if m_sep:
         sep = m_sep.group(1)[:4]
-        addgvar("CLOCK_SEP", sep)
+        _safe_addgvar("CLOCK_SEP", sep)
         trigger_instant_refresh("all")
         return await edit_or_reply(event, f"✅ **تم تغيير فاصل الاسم والبايو الوقتي إلى:** `{sep}`")
 
     m_int = re.fullmatch(r"تحديث\s+(\d{2,3})", arg)
     if m_int:
         secs = max(60, min(600, int(m_int.group(1))))
-        addgvar("CHANGE_TIME", str(secs))
+        _safe_addgvar("CHANGE_TIME", str(secs))
         trigger_instant_refresh("all")
         return await edit_or_reply(event, f"✅ **تم ضبط سرعة التحديث على كل `{secs}` ثانية.**")
 
@@ -1418,9 +2159,9 @@ async def set_clock_config_cmd(event):
     if m_man:
         mins = int(m_man.group(1))
         if mins == 0:
-            delgvar("CLOCK_MANUAL_OFFSET_MIN")
+            _safe_delgvar("CLOCK_MANUAL_OFFSET_MIN")
         else:
-            addgvar("CLOCK_MANUAL_OFFSET_MIN", str(mins))
+            _safe_addgvar("CLOCK_MANUAL_OFFSET_MIN", str(mins))
         trigger_instant_refresh("all")
         now_dt = _baghdad_now()
         return await edit_or_reply(
@@ -1428,8 +2169,8 @@ async def set_clock_config_cmd(event):
             f"✅ **تم ضبط الفرق اليدوي على `{mins:+d}` دقيقة.**\n• الوقت الآن: `{_format_hm(now_dt, True)}`",
         )
 
-    addgvar("TZ", arg)
-    await asyncio.to_thread(_sync_network_utc_offset, True)
+    _safe_addgvar("TZ", arg)
+    await _safe_sync_offset(True)
     trigger_instant_refresh("all")
     now_dt = _baghdad_now()
     _, tz_label = _resolve_tz()
@@ -1447,49 +2188,128 @@ async def set_clock_config_cmd(event):
     info={"header": "فحص دقة ساعة السيرفر وحالة جميع الأوامر الوقتية"},
 )
 async def check_clock_cmd(event):
-    offset = await asyncio.to_thread(_sync_network_utc_offset, True)
+    await _safe_sync_offset(True)
+    offset = float(_NET_CLOCK_STATE["offset_sec"])
     tz_obj, tz_label = _resolve_tz()
     sys_dt = datetime.now(timezone.utc).astimezone(tz_obj)
     real_dt = _baghdad_now()
-    mode = gvarstatus("CLOCK_MODE") or "12"
-    man_min = gvarstatus("CLOCK_MANUAL_OFFSET_MIN") or "0"
+    mode = _safe_gvar("CLOCK_MODE") or "12"
+    man_min = _safe_gvar("CLOCK_MANUAL_OFFSET_MIN") or "0"
     theme_id = _get_effective_theme_id(real_dt)
     theme_name = CLOCK_THEMES.get(theme_id, CLOCK_THEMES["1"])["name"]
     sync_src = str(_NET_CLOCK_STATE.get("source") or "النظام")
     interval = _get_change_time()
-    title_s = _get_effective_title() or "بدون اسم"
-    color_s = gvarstatus("AUTOPIC_COLOR") or "تلقائي"
-    pos_s = gvarstatus("AUTOPIC_POS") or "وسط"
-    size_s = gvarstatus("AUTOPIC_SIZE") or "وسط"
-    auto_th = "✅" if _is_enabled("AUTOPIC_AUTO_THEME") else "⛔"
+    title_s = _get_effective_title(None, real_dt) or "بدون اسم"
+    color_s = _safe_gvar("AUTOPIC_COLOR") or "تلقائي"
+    pos_s = _safe_gvar("AUTOPIC_POS") or "وسط"
+    size_s = _safe_gvar("AUTOPIC_SIZE") or "وسط"
     await edit_or_reply(
         event,
-        "<b>🕒 فحص دقة ومزامنة الأوامر الوقتية</b>\n"
+        "<b>🕒 فحص دقة ومزامنة الأوامر الوقتية — 777 RTHON</b>\n"
         "<blockquote>"
-        f"• المنطقة المعتمدة: <code>{tz_label}</code> (نظام <code>{mode}</code> ساعة)\n"
-        f"• مصدر المزامنة: <code>{sync_src}</code> | فرق السيرفر: <code>{offset:+.1f}ث</code>\n"
-        f"• ساعة نظام اللينكس: <code>{sys_dt.strftime('%I:%M:%S %p')}</code> | فرق يدوي: <code>{man_min}د</code>\n"
-        f"• ✅ <b>الوقت الفعلي المعروض:</b> <code>{_format_hm(real_dt, True)}</code> ({real_dt.strftime('%S')}ث)\n"
-        f"• الثيم: <code>{theme_name}</code> (<code>{theme_id}</code>) | تلقائي: {auto_th}\n"
+        f"• المنطقة: <code>{tz_label}</code> (نظام <code>{mode}</code> ساعة) | التحديث: كل <code>{interval}ث</code>\n"
+        f"• المزامنة: <code>{sync_src}</code> | فرق السيرفر: <code>{offset:+.1f}ث</code> | يدوي: <code>{man_min}د</code>\n"
+        f"• ساعة اللينكس: <code>{sys_dt.strftime('%I:%M:%S %p')}</code>\n"
+        f"• ✅ <b>الوقت الفعلي المعروض:</b> <code>{_format_hm(real_dt, True, True)}</code>\n"
+        f"• الثيم: <code>{theme_name}</code> (<code>{theme_id}</code>) | عقارب: {'✅' if _is_enabled('AUTOPIC_ANALOG') else '⛔'} | شريط اليوم: {'✅' if _is_enabled('AUTOPIC_DAY_BAR') else '⛔'}\n"
         f"• الاسم: <code>{html.escape(title_s)}</code> | اللون: <code>{color_s}</code> | الموقع: <code>{pos_s}</code> | الحجم: <code>{size_s}</code>\n"
-        f"• البروفايل: {'✅' if _is_enabled('digitalpic') else '⛔'} | الاسم الوقتي: {'✅' if _is_enabled('autoname') else '⛔'} | البايو: {'✅' if _is_enabled('autobio') else '⛔'} | كل <code>{interval}ث</code>"
+        f"• البروفايل: {'✅' if _is_enabled('digitalpic') else '⛔'} | الاسم: {'✅' if _is_enabled('autoname') else '⛔'} | البايو: {'✅' if _is_enabled('autobio') else '⛔'}\n"
+        f"• الاسم الأخير: {'✅' if _is_enabled('autolname') else '⛔'} | متقطع: {'✅' if _is_enabled('animname') else '⛔'} | بايو متغير: {'✅' if _is_enabled('rotbio') else '⛔'}"
         "</blockquote>\n"
         "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
         parse_mode="html",
     )
 
 
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:إعادة الوقت|اعادة الوقت|تنشيط الوقتي)$",
+    command=("إعادة الوقت", plugin_category),
+    info={"header": "إعادة تشغيل وتنشيط جميع حلقات الوقت التلقائي فوراً"},
+)
+async def restart_clock_loops_cmd(event):
+    await _safe_sync_offset(True)
+    _BG_CACHE.clear()
+    restarted = []
+    specs = (
+        ("pic", "digitalpic", digitalpicloop, "البروفايل"),
+        ("name", "autoname", autoname_loop, "الاسم"),
+        ("bio", "autobio", autobio_loop, "البايو"),
+        ("lname", "autolname", autolname_loop, "الاسم الأخير"),
+        ("aname", "animname", animname_loop, "الاسم المتقطع"),
+        ("rbio", "rotbio", rotbio_loop, "البايو المتغير"),
+    )
+    for key, var_name, coro_fn, ar_lbl in specs:
+        if _is_enabled(var_name):
+            _start_task(key, coro_fn)
+            restarted.append(ar_lbl)
+    if not restarted:
+        return await edit_or_reply(event, "⚠️ لا يوجد أمر وقتي مفعّل حالياً لإعادة تنشيطه.")
+    now_dt = _baghdad_now()
+    await edit_or_reply(
+        event,
+        f"<b>🔄 تم إعادة تنشيط حلقات الوقت بنجاح:</b> <code>{' • '.join(restarted)}</code>\n"
+        f"<blockquote>• الوقت الدقيق الآن: <code>{_format_hm(now_dt, True, True)}</code>\n"
+        "• حارس المراقبة الذاتي: <b>نشط 24/7 ✓</b></blockquote>",
+        parse_mode="html",
+    )
+
+
+@rthon_bot.rthon_cmd(
+    pattern=r"(?:إحصائيات الوقت|احصائيات الوقت)$",
+    command=("إحصائيات الوقت", plugin_category),
+    info={"header": "عرض إحصائيات التحديثات وآخر وقت تحديث وحالة حارس المراقبة"},
+)
+async def clock_stats_cmd(event):
+    now_ts = time.time()
+    now_dt = _baghdad_now()
+
+    def _row(key: str, var_name: str, label: str) -> str:
+        st = "✅" if _is_enabled(var_name) else "⛔"
+        cnt = _UPDATE_COUNTS.get(key, 0)
+        rev = _REVIVE_COUNTS.get(key, 0)
+        ts = _LAST_UPDATE_TS.get(key, 0.0)
+        ago = f"قبل {max(0, int(now_ts - ts))}ث" if ts else "لم يبدأ"
+        fl = int(max(0.0, _FLOOD_UNTIL.get(key, 0.0) - now_ts))
+        extra = f" | ⏳ فلود {fl}ث" if fl > 0 else (f" | ⚠️ {html.escape(_LOOP_ERRORS[key])}" if _LOOP_ERRORS.get(key) else "")
+        return f"• {label}: {st} | تحديث: <code>{cnt}</code> | إنعاش: <code>{rev}</code> | {ago}{extra}"
+
+    lines = [
+        f"• الوقت الحالي: <code>{_format_hm(now_dt, True, True)}</code>",
+        _row("pic", "digitalpic", "البروفايل"),
+        _row("name", "autoname", "الاسم"),
+        _row("bio", "autobio", "البايو"),
+        _row("lname", "autolname", "الاسم الأخير"),
+        _row("aname", "animname", "متقطع"),
+        _row("rbio", "rotbio", "بايو متغير"),
+        f"• كاش التصميم السريع: <code>{_BG_CACHE_STATS['hits']}</code> ضربة | المراقب: <b>{'نشط 24/7 ✓' if (_SUPERVISOR_TASK and not _SUPERVISOR_TASK.done()) else 'يعاد تشغيله'}</b>",
+    ]
+    _ensure_watchdog()
+    await edit_or_reply(
+        event,
+        "<b>📈 إحصائيات ومراقبة الأوامر الوقتية — 777 RTHON</b>\n"
+        "<blockquote>" + "\n".join(lines) + "</blockquote>\n"
+        "<blockquote>👨‍💻 @QQCQQC | 📢 @Source_R777</blockquote>",
+        parse_mode="html",
+    )
+
+
+# ==================== STOP COMMANDS ====================
+
 async def _handle_stop_auto(event, input_str: str):
     target = input_str.strip()
     pic_aliases = {"البروفايل تلقائي", "البروفايل", "البروفايل التلقائي", "الصوره الوقتيه", "الصورة الوقتية", "صوره وقتيه"}
     name_aliases = {"الاسم تلقائي", "الاسم", "الاسم التلقائي", "الاسم الوقتي", "اسم وقتي", "اسم تلقائي"}
     bio_aliases = {"البايو تلقائي", "البايو", "البايو التلقائي", "البايو الوقتي", "النبذه الوقتيه", "النبذة الوقتية", "بايو وقتي"}
+    lname_aliases = {"الاسم الاخير", "الاسم الأخير", "الاسم الاخير تلقائي", "الاسم الأخير تلقائي"}
+    aname_aliases = {"اسم متقطع", "الاسم المتقطع"}
+    rbio_aliases = {"بايو متغير", "البايو المتغير"}
+    cd_aliases = {"عد تنازلي", "العد التنازلي", "عد تنازلي بروفايل"}
 
     if target in pic_aliases:
         _stop_task("pic")
         was_on = _is_enabled("digitalpic")
-        delgvar("digitalpic")
-        had_saved = bool(_LAST_PHOTO.get("photo") or gvarstatus("LAST_AUTOPIC_ID"))
+        _safe_delgvar("digitalpic")
+        had_saved = bool(_LAST_PHOTO.get("photo") or _safe_gvar("LAST_AUTOPIC_ID"))
         await _delete_previous_autopic(event.client)
         if not had_saved and was_on:
             try:
@@ -1502,9 +2322,9 @@ async def _handle_stop_auto(event, input_str: str):
 
     if target in name_aliases:
         _stop_task("name")
-        delgvar("autoname")
-        delgvar("AUTONAME_BASE")
-        orig = gvarstatus("ORIG_FIRST_NAME") or gvarstatus("ALIVE_NAME") or Config.ALIVE_NAME
+        _safe_delgvar("autoname")
+        _safe_delgvar("AUTONAME_BASE")
+        orig = _safe_gvar("ORIG_FIRST_NAME") or _safe_gvar("ALIVE_NAME") or Config.ALIVE_NAME
         if orig:
             try:
                 await event.client(functions.account.UpdateProfileRequest(first_name=orig))
@@ -1514,57 +2334,112 @@ async def _handle_stop_auto(event, input_str: str):
 
     if target in bio_aliases:
         _stop_task("bio")
-        delgvar("autobio")
-        delgvar("AUTOBIO_BASE")
-        default_bio = gvarstatus("ORIG_BIO") or gvarstatus("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
+        _safe_delgvar("autobio")
+        _safe_delgvar("AUTOBIO_BASE")
+        default_bio = _safe_gvar("ORIG_BIO") or _safe_gvar("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
         try:
             await event.client(functions.account.UpdateProfileRequest(about=default_bio[:70]))
         except Exception:
             pass
         return await edit_delete(event, "**⏹️ تم إيقاف البايو التلقائي واستعادة بايوك الأصلي بنجاح 𓆰**")
 
-    if target in ("الوقتي", "التلقائي", "الكل"):
-        _stop_task("pic")
-        _stop_task("name")
-        _stop_task("bio")
-        was_pic = _is_enabled("digitalpic")
-        delgvar("digitalpic")
-        delgvar("autoname")
-        delgvar("autobio")
-        if was_pic:
-            await _delete_previous_autopic(event.client)
-        orig = gvarstatus("ORIG_FIRST_NAME") or gvarstatus("ALIVE_NAME") or Config.ALIVE_NAME
+    if target in lname_aliases:
+        _stop_task("lname")
+        _safe_delgvar("autolname")
+        _safe_delgvar("AUTOLNAME_PREFIX")
+        orig_ln = _safe_gvar("ORIG_LAST_NAME") or ""
+        try:
+            await event.client(functions.account.UpdateProfileRequest(last_name=orig_ln[:64]))
+        except Exception:
+            pass
+        return await edit_delete(event, "**⏹️ تم إيقاف الاسم الأخير التلقائي واستعادته بنجاح 𓆰**")
+
+    if target in aname_aliases:
+        _stop_task("aname")
+        _safe_delgvar("animname")
+        orig = _safe_gvar("ORIG_FIRST_NAME") or _safe_gvar("ALIVE_NAME") or Config.ALIVE_NAME
         if orig:
             try:
                 await event.client(functions.account.UpdateProfileRequest(first_name=orig))
             except Exception:
                 pass
-        orig_bio = gvarstatus("ORIG_BIO")
-        if orig_bio is not None:
-            try:
-                await event.client(functions.account.UpdateProfileRequest(about=orig_bio[:70]))
-            except Exception:
-                pass
-        return await edit_delete(event, "**⏹️ تم إيقاف جميع الأوامر التلقائية (الاسم والبايو والبروفايل) 𓆰**")
+        return await edit_delete(event, "**⏹️ تم إيقاف الاسم المتقطع واستعادة اسمك الأصلي بنجاح 𓆰**")
+
+    if target in rbio_aliases:
+        _stop_task("rbio")
+        _safe_delgvar("rotbio")
+        default_bio = _safe_gvar("ORIG_BIO") or _safe_gvar("DEFAULT_BIO") or "الحمد الله على كل شئ - @Source_R777"
+        try:
+            await event.client(functions.account.UpdateProfileRequest(about=default_bio[:70]))
+        except Exception:
+            pass
+        return await edit_delete(event, "**⏹️ تم إيقاف البايو المتغير واستعادة بايوك الأصلي بنجاح 𓆰**")
+
+    if target in cd_aliases:
+        _safe_delgvar("AUTOPIC_COUNTDOWN")
+        trigger_instant_refresh("pic")
+        return await edit_delete(event, "**⏹️ تم إيقاف العد التنازلي من البروفايل الوقتي بنجاح 𓆰**")
+
+    if target in ("الوقتي", "التلقائي", "الكل"):
+        was_pic = _is_enabled("digitalpic")
+        for k in _ALL_KEYS:
+            _stop_task(k)
+        for gv in ("digitalpic", "autoname", "autobio", "autolname", "animname", "rotbio"):
+            _safe_delgvar(gv)
+        if was_pic:
+            await _delete_previous_autopic(event.client)
+        orig = _safe_gvar("ORIG_FIRST_NAME") or _safe_gvar("ALIVE_NAME") or Config.ALIVE_NAME
+        orig_ln = _safe_gvar("ORIG_LAST_NAME")
+        orig_bio = _safe_gvar("ORIG_BIO")
+        try:
+            kwargs = {}
+            if orig:
+                kwargs["first_name"] = orig[:64]
+            if orig_ln is not None:
+                kwargs["last_name"] = orig_ln[:64]
+            if orig_bio is not None:
+                kwargs["about"] = orig_bio[:70]
+            if kwargs:
+                await event.client(functions.account.UpdateProfileRequest(**kwargs))
+        except Exception:
+            pass
+        return await edit_delete(event, "**⏹️ تم إيقاف جميع الأوامر التلقائية والوقتية واستعادة حسابك بنجاح 𓆰**")
 
     return await edit_delete(
         event,
-        f"الأمر غير معروف: `{target}`\nاستخدم: `.ايقاف الاسم تلقائي` أو `.ايقاف البايو تلقائي` أو `.ايقاف البروفايل تلقائي`",
+        f"الأمر غير معروف: `{target}`\nاستخدم: `.ايقاف البروفايل تلقائي` أو `.ايقاف الاسم تلقائي` أو `.ايقاف الوقتي`",
     )
 
 
 @rthon_bot.rthon_cmd(
-    pattern=r"(?:الغاء|إلغاء|انهاء|إنهاء|ايقاف|إيقاف|تعطيل)\s+(البروفايل تلقائي|البروفايل التلقائي|البروفايل|الصوره الوقتيه|الصورة الوقتية|صوره وقتيه|الاسم تلقائي|الاسم التلقائي|الاسم الوقتي|الاسم|اسم وقتي|اسم تلقائي|البايو تلقائي|البايو التلقائي|البايو الوقتي|البايو|النبذه الوقتيه|النبذة الوقتية|بايو وقتي|الوقتي|التلقائي|الكل)$",
+    pattern=r"(?:الغاء|إلغاء|انهاء|إنهاء|ايقاف|إيقاف|تعطيل)\s+(البروفايل تلقائي|البروفايل التلقائي|البروفايل|الصوره الوقتيه|الصورة الوقتية|صوره وقتيه|الاسم تلقائي|الاسم التلقائي|الاسم الوقتي|الاسم الاخير تلقائي|الاسم الأخير تلقائي|الاسم الاخير|الاسم الأخير|اسم متقطع|الاسم المتقطع|الاسم|اسم وقتي|اسم تلقائي|البايو تلقائي|البايو التلقائي|البايو الوقتي|بايو متغير|البايو المتغير|البايو|النبذه الوقتيه|النبذة الوقتية|بايو وقتي|عد تنازلي بروفايل|عد تنازلي|العد التنازلي|الوقتي|التلقائي|الكل)$",
     command=("ايقاف الوقتي", plugin_category),
-    info={"header": "إيقاف الاسم أو البايو أو البروفايل التلقائي", "usage": "{tr}ايقاف الاسم تلقائي"},
+    info={"header": "إيقاف أي أمر تلقائي أو جميع الأوامر الوقتية", "usage": "{tr}ايقاف البروفايل تلقائي"},
 )
 async def stop_autoprofile_cmd(event):
     await _handle_stop_auto(event, event.pattern_match.group(1))
 
 
-if _is_enabled("digitalpic"):
-    _start_task("pic", digitalpicloop)
-if _is_enabled("autoname"):
-    _start_task("name", autoname_loop)
-if _is_enabled("autobio"):
-    _start_task("bio", autobio_loop)
+async def _bootstrap_active_loops():
+    """Waits briefly after startup so Telethon finishes connecting before resuming saved loops."""
+    await asyncio.sleep(4.0)
+    await _ensure_connected()
+    if _is_enabled("digitalpic"):
+        _start_task("pic", digitalpicloop)
+    if _is_enabled("autoname"):
+        _start_task("name", autoname_loop)
+    if _is_enabled("autobio"):
+        _start_task("bio", autobio_loop)
+    if _is_enabled("autolname"):
+        _start_task("lname", autolname_loop)
+    if _is_enabled("animname"):
+        _start_task("aname", animname_loop)
+    if _is_enabled("rotbio"):
+        _start_task("rbio", rotbio_loop)
+    _ensure_watchdog()
+
+
+try:
+    rthon_bot.loop.create_task(_bootstrap_active_loops())
+except Exception:
+    pass

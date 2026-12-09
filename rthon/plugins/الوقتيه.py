@@ -66,6 +66,8 @@ THEME_NAMES = {
     "8": "أوشن فيروزي نيون 🌊",
     "9": "كاربون رياضي برتقالي 🏎️",
     "10": "لؤلؤي أبيض ملكي 🤍",
+    "11": "نيون ماتريكس أخضر 💻",
+    "12": "غروب ذهبي بنفسجي 🌅",
 }
 
 RTHON_VP_cmd = (
@@ -73,19 +75,25 @@ RTHON_VP_cmd = (
     "<blockquote expandable>"
     "<b>🕒 تشغيل وإيقاف التلقائي:</b>\n"
     "• <code>.الاسم تلقائي</code> + اسم | <code>.ايقاف الاسم تلقائي</code>\n"
+    "• <code>.الاسم الاخير تلقائي</code> + نص | <code>.ايقاف الاسم الاخير</code>\n"
+    "• <code>.اسم متقطع</code> + اسم | <code>.ايقاف اسم متقطع</code>\n"
     "• <code>.البايو تلقائي</code> + نص | <code>.ايقاف البايو تلقائي</code>\n"
+    "• <code>.بايو متغير</code> + عبارات بـ | | <code>.ايقاف بايو متغير</code>\n"
     "• <code>.البروفايل تلقائي</code> + اسم | <code>.ايقاف البروفايل تلقائي</code>\n\n"
     "<b>🎨 تغيير خط صورة البروفايل الوقتي:</b>\n"
     "• <code>.وقتيه 1</code> حتى <code>.وقتيه 17</code> | <code>.معاينة الخطوط</code>\n\n"
     "<b>🔢 تغيير زخرفة أرقام الاسم والبايو الوقتي:</b>\n"
     "• <code>.الوقتي 1</code> حتى <code>.الوقتي 14</code>\n\n"
-    "<b>✨ الثيمات والوضع الصافي (بدون ثيم) والتخصيص:</b>\n"
-    "• <code>.ثيم الوقتي 0</code> (بدون ثيم) أو <code>1</code> حتى <code>10</code> | <code>.معاينة الثيمات</code>\n"
-    "• <code>.ثيم تلقائي</code> | <code>.معاينة الوقتي</code>\n"
+    "<b>✨ الثيمات والوضع الصافي والتخصيص المتقدم:</b>\n"
+    "• <code>.ثيم الوقتي 0</code> (بدون ثيم) أو <code>1</code> حتى <code>12</code> | <code>.معاينة الثيمات</code>\n"
+    "• <code>.ثيم تلقائي</code> | <code>.الوضع الليلي الوقتي</code> | <code>.معاينة الوقتي</code>\n"
+    "• <code>.ساعة عقارب</code> | <code>.شريط اليوم</code> | <code>.تحية الوقت</code>\n"
+    "• <code>.عد تنازلي بروفايل</code> + تاريخ | عنوان | <code>.ايقاف عد تنازلي</code>\n"
     "• <code>.اسم الوقتي</code> + اسم/بدون | <code>.تاريخ الوقتي</code>\n"
     "• <code>.لون الوقت</code> + لون | <code>.موقع الوقت</code> + فوق/وسط/تحت | <code>.حجم الوقت</code> + صغير/وسط/كبير\n"
     "• <code>.خلفية الوقتي</code> (بالرد) | <code>.خلفية حسابي</code> | <code>.حذف خلفية الوقتي</code>\n"
-    "• <code>.ضبط الوقت</code> | <code>.فحص الوقت</code> | <code>.حالة الوقتي</code>\n"
+    "• <code>.الوضع السريع</code> | <code>.وضع الامان</code> | <code>.ضبط الوقت</code>\n"
+    "• <code>.فحص الوقت</code> | <code>.حالة الوقتي</code> | <code>.إعادة الوقت</code> | <code>.إحصائيات الوقت</code>\n"
     "</blockquote>\n"
     "👨‍💻 @QQCQQC | 📢 @Source_R777"
 )
@@ -197,11 +205,13 @@ async def set_digit_style(event):
     addgvar("ZI_FN", style)
     _trigger_live_refresh("name")
     _trigger_live_refresh("bio")
+    _trigger_live_refresh("lname")
+    _trigger_live_refresh("rbio")
     await edit_or_reply(
         event,
         f"<b>✅ تم تفعيل زخرفة الأرقام رقم ({choice}) بنجاح</b>\n"
         f"<blockquote>• الشكل: <code>{style}</code>\n"
-        f"• يعمل تلقائياً وفوراً مع <code>.الاسم تلقائي</code> و <code>.البايو تلقائي</code> بدون إعادة تشغيل.</blockquote>",
+        f"• يعمل تلقائياً وفوراً مع الاسم والاسم الأخير والبايو والبايو المتغير بدون إعادة تشغيل.</blockquote>",
         parse_mode="html",
     )
 
@@ -209,7 +219,7 @@ async def set_digit_style(event):
 @rthon_bot.rthon_cmd(
     pattern=r"ثيم الوقتي(?:\s|$)([\s\S]*)",
     command=("ثيم الوقتي", plugin_category),
-    info={"header": "اختيار ثيم البروفايل الوقتي (0 بدون ثيم، أو 1-10)", "usage": "{tr}ثيم الوقتي 0"},
+    info={"header": "اختيار ثيم البروفايل الوقتي (0 بدون ثيم، أو 1-12)", "usage": "{tr}ثيم الوقتي 0"},
 )
 async def set_pic_theme(event):
     choice = (event.pattern_match.group(1) or "").strip()
@@ -219,12 +229,13 @@ async def set_pic_theme(event):
         lines = "\n".join(f"• <code>.ثيم الوقتي {k}</code> ➪ {v}" for k, v in THEME_NAMES.items())
         return await edit_or_reply(
             event,
-            f"<b>🎨 ثيمات البروفايل الوقتي الفخمة (0 - 10)</b>\n"
+            f"<b>🎨 ثيمات البروفايل الوقتي الفخمة (0 - 12)</b>\n"
             f"<blockquote>{lines}\n\n"
             f"• لمعاينة جميع الثيمات بصورة واحدة: <code>.معاينة الثيمات</code></blockquote>",
             parse_mode="html",
         )
     delgvar("AUTOPIC_AUTO_THEME")
+    delgvar("AUTOPIC_DAY_NIGHT")
     addgvar("AUTOPIC_THEME", choice)
     _trigger_live_refresh("pic")
     extra_hint = (
